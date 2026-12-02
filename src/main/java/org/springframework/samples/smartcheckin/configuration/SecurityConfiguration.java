@@ -92,7 +92,7 @@ public class SecurityConfiguration {
                                 "/api/v1/auth/signup",
                                 "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/reset-password",
-                                "/api/v1/auth/2fa/verify",
+                                "/api/v1/auth/verify-2fa",
                                 "/api/v1/auth/webauthn/login/**")
                         .ignoringRequestMatchers(statelessBearerMatcher))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -217,7 +217,10 @@ public class SecurityConfiguration {
         @Override
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
                 throws ServletException, IOException {
-            CsrfToken csrfToken = (CsrfToken) request.getAttribute("_csrf");
+            CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+            if (csrfToken == null) {
+                csrfToken = (CsrfToken) request.getAttribute("_csrf");
+            }
             if (csrfToken != null) {
                 csrfToken.getToken();
             }

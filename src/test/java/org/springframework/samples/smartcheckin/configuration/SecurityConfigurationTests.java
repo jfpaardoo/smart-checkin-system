@@ -61,6 +61,21 @@ class SecurityConfigurationTests {
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
         CsrfToken csrfToken = mock(CsrfToken.class);
+        request.setAttribute(CsrfToken.class.getName(), csrfToken);
+        FilterChain filterChain = mock(FilterChain.class);
+
+        filter.doFilter(request, response, filterChain);
+
+        verify(csrfToken, times(1)).getToken();
+        verify(filterChain, times(1)).doFilter(request, response);
+    }
+
+    @Test
+    void testCsrfCookieFilterFallsBackToLegacyUnderscoreAttribute() throws Exception {
+        SecurityConfiguration.CsrfCookieFilter filter = new SecurityConfiguration.CsrfCookieFilter();
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        CsrfToken csrfToken = mock(CsrfToken.class);
         request.setAttribute("_csrf", csrfToken);
         FilterChain filterChain = mock(FilterChain.class);
 

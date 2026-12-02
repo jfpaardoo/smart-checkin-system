@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FaSignOutAlt, FaSpinner } from "react-icons/fa";
+import api from "../../services/api";
 import tokenService from "../../services/token.service";
 
 export default function Logout() {
@@ -11,13 +12,7 @@ export default function Logout() {
   const handleLogout = async () => {
     setLoading(true);
     try {
-      await fetch("/api/v1/auth/logout", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json"
-        }
-      });
+      await api.post("/auth/logout");
     } catch (error) {
       console.error("Error logging out on server", error);
     } finally {
