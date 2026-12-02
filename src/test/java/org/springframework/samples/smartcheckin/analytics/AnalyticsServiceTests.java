@@ -429,4 +429,50 @@ class AnalyticsServiceTests {
         assertTrue(r.getDurationHoursFormatted().contains("2h 30m"));
         assertTrue(r.getHasSignature());
     }
+
+    @Test
+    void testGetAllUsersAnalyticsSkipsPerUserFallbackWhenBatchReturnsData() {
+        Authorities empAuth = new Authorities();
+        empAuth.setAuthority("EMPLOYEE");
+
+        User u1 = new User();
+        u1.setId(1);
+        u1.setUsername("u1");
+        u1.setFirstName("Alice");
+        u1.setLastName("One");
+        u1.setPersonalCode("1001");
+        u1.setAuthority(empAuth);
+
+        User u2 = new User();
+        u2.setId(2);
+        u2.setUsername("u2");
+        u2.setFirstName("Bob");
+        u2.setLastName("Two");
+        u2.setPersonalCode("1002");
+        u2.setAuthority(empAuth);
+
+        Checkin c1 = new Checkin();
+        c1.setUser(u1);
+        c1.setCheckInType(CheckinType.ENTRADA);
+        c1.setCheckInDate(LocalDateTime.of(2026, Month.AUGUST, 1, 9, 0));
+
+        Formation f1 = new Formation();
+        f1.setId(10);
+        f1.setName(COURSE_NAME);
+
+        FormationAttendance att1 = new FormationAttendance();
+        att1.setUser(u1);
+        att1.setFormation(f1);
+        att1.setCheckInDate(LocalDateTime.of(2026, Month.AUGUST, 1, 10, 0));
+
+        when(userRepository.findAll()).thenReturn(List.of(u1, u2));
+        when(checkinRepository.findAllByUserIdIn(List.of(1, 2))).thenReturn(List.of(c1));
+        when(attendanceRepository.findByUserIdIn(List.of(1, 2))).thenReturn(List.of(att1));
+
+        List<UserAnalyticsDTO> result = analyticsService.getAllUsersAnalytics(null);
+
+        assertEquals(2, result.size());
+        verify(checkinRepository, never()).findByUserIdOrderByCheckInDateDesc(2);
+        verify(attendanceRepository, never()).findByUserId(2);
+    }
 }

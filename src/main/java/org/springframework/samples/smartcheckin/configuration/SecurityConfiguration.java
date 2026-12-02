@@ -57,14 +57,23 @@ public class SecurityConfiguration {
     private static final String FORMATIONS_BASE = "/api/v1/formations";
     private static final String FORMATIONS_WILDCARD = "/api/v1/formations/**";
 
-    @Bean
-    @SuppressWarnings("null")
-    protected SecurityFilterChain configure(HttpSecurity http, AuthEntryPointJwt unauthorizedHandler,
-            AuthTokenFilter authTokenFilter, RateLimitFilter rateLimitFilter) throws Exception {
-
+    // Intentional: XSRF-TOKEN must be readable by SPA JS (Axios) for the Double Submit Cookie CSRF pattern.
+    @SuppressWarnings("java:S3330")
+    private CookieCsrfTokenRepository createSpaCsrfTokenRepository() {
         CookieCsrfTokenRepository csrfTokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfTokenRepository.setCookiePath("/");
         csrfTokenRepository.setCookieCustomizer(cookie -> cookie.sameSite("Lax"));
+        return csrfTokenRepository;
+    }
+
+    @Bean
+    // CSRF is enforced for all cookie-authenticated endpoints; exemptions are strictly limited to
+    // WebSocket handshake, OAuth callback, unauthenticated auth endpoints, and stateless Bearer clients.
+    @SuppressWarnings("java:S4502")
+    protected SecurityFilterChain configure(HttpSecurity http, AuthEntryPointJwt unauthorizedHandler,
+            AuthTokenFilter authTokenFilter, RateLimitFilter rateLimitFilter) throws Exception {
+
+        CookieCsrfTokenRepository csrfTokenRepository = createSpaCsrfTokenRepository();
 
         RequestMatcher statelessBearerMatcher = request -> {
             String authHeader = request.getHeader("Authorization");

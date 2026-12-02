@@ -246,6 +246,35 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
   );
 }
 
+function renderAttendanceSignature(attendance, t) {
+  if (attendance.signature === 'ADMIN_MANUAL_CHECKOUT') {
+    return (
+      <div className="text-center p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+        <small className="text-emerald-700 dark:text-emerald-300 font-semibold">
+          {t('formationDetails.adminManualCheckoutBadge', 'Salida registrada manualmente por administración (sin firma gráfica)')}
+        </small>
+      </div>
+    );
+  }
+  if (attendance.signature) {
+    return (
+      <div className="mx-auto max-w-[265px] bg-white rounded-xl border border-dashed border-slate-300 p-2 shadow-inner overflow-hidden flex justify-center items-center">
+        <SecureImage 
+          src={attendance.signature.startsWith('data:image') ? attendance.signature : `/api/v1/signatures/${attendance.signature}`} 
+          alt={`Firma de ${attendance.user.firstName}`}
+          className="w-full h-[110px] object-contain block mx-auto" 
+          loading="lazy"
+        />
+      </div>
+    );
+  }
+  return (
+    <div className="text-center p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+      <small className="text-slate-400">{t('formationDetails.noSignature')}</small>
+    </div>
+  );
+}
+
 export function AttendanceDetailsModal({ isOpen, toggle, attendance, formationName }) {
   const { t } = useTranslation();
 
@@ -327,26 +356,7 @@ export function AttendanceDetailsModal({ isOpen, toggle, attendance, formationNa
 
             <div>
               <span className="text-slate-400 text-xs font-semibold block mb-1">{t('formationDetails.digitalSignature')}:</span>
-              {attendance.signature === 'ADMIN_MANUAL_CHECKOUT' ? (
-                <div className="text-center p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                  <small className="text-emerald-700 dark:text-emerald-300 font-semibold">
-                    {t('formationDetails.adminManualCheckoutBadge', 'Salida registrada manualmente por administración (sin firma gráfica)')}
-                  </small>
-                </div>
-              ) : attendance.signature ? (
-                <div className="mx-auto max-w-[265px] bg-white rounded-xl border border-dashed border-slate-300 p-2 shadow-inner overflow-hidden flex justify-center items-center">
-                  <SecureImage 
-                    src={attendance.signature.startsWith('data:image') ? attendance.signature : `/api/v1/signatures/${attendance.signature}`} 
-                    alt={`Firma de ${attendance.user.firstName}`}
-                    className="w-full h-[110px] object-contain block mx-auto" 
-                    loading="lazy"
-                  />
-                </div>
-              ) : (
-                <div className="text-center p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                  <small className="text-slate-400">{t('formationDetails.noSignature')}</small>
-                </div>
-              )}
+              {renderAttendanceSignature(attendance, t)}
             </div>
           </div>
         )}

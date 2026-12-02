@@ -48,6 +48,9 @@ public class CheckinRestController {
     private final SignatureStorageService signatureStorageService;
     private final NotificationContext notificationContext;
     private static final String MESSAGE_KEY = "message";
+    private static final String FORMATION_ID_KEY = "formationId";
+    private static final String FORMATION_NAME_KEY = "formationName";
+    private static final String CHECKIN_KEY = "checkin";
 
     @Autowired
     public CheckinRestController(CheckinService checkInService, UserService userService, TotpService totpService, FormationService formationService, SimpMessagingTemplate messagingTemplate, SignatureStorageService signatureStorageService, NotificationContext notificationContext) {
@@ -170,12 +173,12 @@ public class CheckinRestController {
             messagingTemplate.convertAndSend("/topic/formations", "UPDATED");
 
             Map<String, Object> responseBody = new HashMap<>();
-            responseBody.put("formationId", targetFormation.getId());
-            responseBody.put("formationName", targetFormation.getName());
+            responseBody.put(FORMATION_ID_KEY, targetFormation.getId());
+            responseBody.put(FORMATION_NAME_KEY, targetFormation.getName());
 
             Map<String, String> checkinInfo = new HashMap<>();
             checkinInfo.put("type", "ENTRADA");
-            responseBody.put("checkin", checkinInfo);
+            responseBody.put(CHECKIN_KEY, checkinInfo);
 
             return new ResponseEntity<>(responseBody, HttpStatus.CREATED);
 
@@ -189,8 +192,8 @@ public class CheckinRestController {
         if (isSignatureMissing(request)) {
             Map<String, Object> pendingBody = new HashMap<>();
             pendingBody.put("needsSignature", true);
-            pendingBody.put("formationId", targetFormation.getId());
-            pendingBody.put("formationName", targetFormation.getName());
+            pendingBody.put(FORMATION_ID_KEY, targetFormation.getId());
+            pendingBody.put(FORMATION_NAME_KEY, targetFormation.getName());
             pendingBody.put(MESSAGE_KEY, "Se requiere su firma para registrar la salida de la formación.");
             return ResponseEntity.status(HttpStatus.ACCEPTED).body(pendingBody);
         }
@@ -203,12 +206,12 @@ public class CheckinRestController {
             messagingTemplate.convertAndSend("/topic/formations", "UPDATED");
 
             Map<String, Object> responseBody = new HashMap<>();
-            responseBody.put("formationId", targetFormation.getId());
-            responseBody.put("formationName", targetFormation.getName());
+            responseBody.put(FORMATION_ID_KEY, targetFormation.getId());
+            responseBody.put(FORMATION_NAME_KEY, targetFormation.getName());
 
             Map<String, String> checkinInfo = new HashMap<>();
             checkinInfo.put("type", "SALIDA");
-            responseBody.put("checkin", checkinInfo);
+            responseBody.put(CHECKIN_KEY, checkinInfo);
 
             return new ResponseEntity<>(responseBody, HttpStatus.CREATED);
         } catch (Exception e) {
@@ -257,7 +260,7 @@ public class CheckinRestController {
         }
 
         Map<String, Object> responseBody = new HashMap<>();
-        responseBody.put("checkin", saved);
+        responseBody.put(CHECKIN_KEY, saved);
 
         return new ResponseEntity<>(responseBody, HttpStatus.CREATED);
     }

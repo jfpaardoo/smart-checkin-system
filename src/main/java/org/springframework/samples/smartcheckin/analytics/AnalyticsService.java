@@ -73,14 +73,16 @@ public class AnalyticsService {
         List<Integer> userIds = eligibleUsers.stream().map(User::getId).filter(Objects::nonNull).toList();
         Map<Integer, List<Checkin>> checkinMap = fetchBatchCheckins(userIds);
         Map<Integer, List<FormationAttendance>> attendanceMap = fetchBatchAttendances(userIds);
+        boolean hasBatchCheckins = !checkinMap.isEmpty();
+        boolean hasBatchAttendances = !attendanceMap.isEmpty();
 
         List<UserAnalyticsDTO> dtos = new ArrayList<>();
         for (User user : eligibleUsers) {
-            List<Checkin> userCheckins = checkinMap.containsKey(user.getId())
-                    ? checkinMap.get(user.getId())
+            List<Checkin> userCheckins = hasBatchCheckins
+                    ? checkinMap.getOrDefault(user.getId(), Collections.emptyList())
                     : checkinRepository.findByUserIdOrderByCheckInDateDesc(user.getId());
-            List<FormationAttendance> userAttendances = attendanceMap.containsKey(user.getId())
-                    ? attendanceMap.get(user.getId())
+            List<FormationAttendance> userAttendances = hasBatchAttendances
+                    ? attendanceMap.getOrDefault(user.getId(), Collections.emptyList())
                     : attendanceRepository.findByUserId(user.getId());
 
             dtos.add(buildUserAnalyticsDTO(user, false, userCheckins, userAttendances));

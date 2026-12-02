@@ -137,7 +137,7 @@ export default function ScannerCheckin() {
   const handleCloseSuccess = () => {
     setSuccessModal(false);
     resetScanner();
-    navigate('/dashboard');
+    void navigate('/dashboard');
   };
 
   const prepareCheckinPayload = async (rawInput, signature) => {

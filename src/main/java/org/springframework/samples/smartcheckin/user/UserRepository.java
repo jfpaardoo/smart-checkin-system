@@ -14,11 +14,14 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends  CrudRepository<User, Integer>{
     
-    Optional<User> findByUsername(String username);
+    @Query("SELECT u FROM User u LEFT JOIN FETCH u.authority LEFT JOIN FETCH u.company WHERE u.username = :username")
+    Optional<User> findByUsername(@Param("username") String username);
 
-    Optional<User> findByEmail(String email);
+    @Query("SELECT u FROM User u LEFT JOIN FETCH u.authority LEFT JOIN FETCH u.company WHERE u.email = :email")
+    Optional<User> findByEmail(@Param("email") String email);
 
-    Optional<User> findByUsernameOrEmail(String username, String email);
+    @Query("SELECT u FROM User u LEFT JOIN FETCH u.authority LEFT JOIN FETCH u.company WHERE u.username = :username OR u.email = :email")
+    Optional<User> findByUsernameOrEmail(@Param("username") String username, @Param("email") String email);
 
     Boolean existsByUsername(String username);
 
@@ -26,7 +29,8 @@ public interface UserRepository extends  CrudRepository<User, Integer>{
 
     Boolean existsByPersonalCode(String personalCode);
 
-    Optional<User> findByPersonalCode(String personalCode);
+    @Query("SELECT u FROM User u LEFT JOIN FETCH u.authority LEFT JOIN FETCH u.company WHERE u.personalCode = :personalCode")
+    Optional<User> findByPersonalCode(@Param("personalCode") String personalCode);
 
     @NonNull
     Optional<User> findById(@NonNull Integer id);

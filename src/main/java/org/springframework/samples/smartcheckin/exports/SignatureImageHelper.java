@@ -89,7 +89,7 @@ public class SignatureImageHelper {
     private static int[] calculateSignatureBounds(BufferedImage img) {
         int width = img.getWidth();
         int height = img.getHeight();
-        int[] bounds = new int[]{width, height, -1, -1};
+        int[] bounds = {width, height, -1, -1};
 
         for (int y = 0; y < height; y++) {
             updateRowBounds(img, y, width, bounds);

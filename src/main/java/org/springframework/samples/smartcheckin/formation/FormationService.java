@@ -175,11 +175,10 @@ public class FormationService {
 
     @Transactional(readOnly = true)
     public Optional<FormationAttendance> findAttendanceByFormationAndUser(Integer formationId, User user) {
-        if (formationId == null || user == null) {
+        if (formationId == null || user == null || user.getId() == null) {
             return Optional.empty();
         }
-        return formationRepository.findById(formationId)
-                .flatMap(formation -> attendanceRepository.findByFormationAndUser(formation, user));
+        return attendanceRepository.findByFormationIdAndUserId(formationId, user.getId());
     }
 
     private Formation doRegisterAttendance(Integer formationId, User user, Boolean withinWorkingHours) {

@@ -53,11 +53,11 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
   const handleClose = () => {
     const el = document.getElementById('checkout-qr-reader');
     if (el) el.innerHTML = '';
-    stopScannerSafely();
+    void stopScannerSafely();
     setStep(initialStep);
     setIsManualCheckout(false);
     validatedTokenRef.current = '';
-    resetScannerState();
+    void resetScannerState();
     onClose();
   };
 

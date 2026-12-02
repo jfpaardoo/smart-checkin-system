@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import dayjs from 'dayjs';
 import api from '../../../services/api';
 import useFetchState from '../../../util/useFetchState';
@@ -32,14 +32,34 @@ export function useFormationDetails(id) {
 
   const [isAddingUser, setIsAddingUser] = useState(false);
 
+  const reloadTimerRef = useRef(null);
+
   const reloadFormation = useCallback(() => {
     api.get(`/formations/${id}`)
       .then((response) => setFormation(response.data))
       .catch((e) => console.error("Error refreshing formation", e));
   }, [id, setFormation]);
 
-  useSubscription(`/topic/formations/${id}`, reloadFormation);
-  useSubscription('/topic/formations', reloadFormation);
+  const scheduleReload = useCallback(() => {
+    if (reloadTimerRef.current) {
+      clearTimeout(reloadTimerRef.current);
+    }
+    reloadTimerRef.current = setTimeout(() => {
+      reloadTimerRef.current = null;
+      reloadFormation();
+    }, 300);
+  }, [reloadFormation]);
+
+  useEffect(() => {
+    return () => {
+      if (reloadTimerRef.current) {
+        clearTimeout(reloadTimerRef.current);
+      }
+    };
+  }, []);
+
+  useSubscription(`/topic/formations/${id}`, scheduleReload);
+  useSubscription('/topic/formations', scheduleReload);
 
   const handleAddUser = async (userId) => {
     if (!userId || isAddingUser) return;

@@ -34,6 +34,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - **Fluidez GPU y responsividad móvil (`index.css`, `GlassModal.js`, `FormationModals.js`)**:
   - Eliminado `background-attachment: fixed` y animaciones infinitas de blur en móviles (`<=768px`), reducido radio de blur en desktop (`64px`) y respetado `prefers-reduced-motion`.
   - Contador de bloqueo de scroll para modales anidados en `GlassModal`, uso de `92dvh` / `55dvh` en visores de PDF/imágenes y canvas de firma adaptados a pantallas estrechas.
+- **Optimización de consultas SQL, caché JPA, índices V16 y limpieza SonarQube (`AnalyticsService.java`, `UserRepository.java`, `FormationAttendanceRepository.java`, `FormationService.java`, `V16__add_query_performance_indexes.sql`, `UserDashboard.js`, `useFormationDetails.js`)**:
+  - Eliminado el fallo a consultas individuales N+1 en `AnalyticsService.executeGetAllUsersAnalytics` cuando la carga por lotes ya se ejecutó.
+  - Añadido `JOIN FETCH` en consultas calientes de `UserRepository` (`findByUsername`, `findByEmail`, `findByUsernameOrEmail`, `findByPersonalCode`) y `FormationAttendanceRepository` (`findByUser`, `findByUserId`, `findByUserIdIn`), además de `findByFormationIdAndUserId` directo en `FormationService`.
+  - Añadida migración Flyway `V16__add_query_performance_indexes.sql` con 5 índices compuestos para formaciones activas, fechas de check-in, rectificaciones pendientes, auditoría offline y documentos de formación.
+  - Añadido debounce de 300ms a las recargas por WebSocket en `UserDashboard.js` y `useFormationDetails.js`, y resueltas todas las alertas SonarQube/IDE en controladores, configuración de seguridad y frontend.
 
 ## [1.5.0](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v1.5.0) - 2026-11-24
 

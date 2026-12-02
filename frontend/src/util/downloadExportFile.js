@@ -59,6 +59,31 @@ export async function saveBlobFile(blobData, filename, mimeType = 'application/o
   }
 }
 
+async function attemptNativeFileShare(blob, filename, mimeType, title, text) {
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+    return null;
+  }
+  try {
+    const file = new File([blob], filename, { type: blob.type || mimeType });
+    const canShare = typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] });
+    if (!canShare) {
+      return null;
+    }
+    await navigator.share({
+      files: [file],
+      title: title || filename,
+      ...(text ? { text } : {})
+    });
+    return { shared: true, cancelled: false, fallbackDownloaded: false };
+  } catch (shareErr) {
+    if (shareErr?.name === 'AbortError') {
+      return { shared: false, cancelled: true, fallbackDownloaded: false };
+    }
+    console.debug('Web Share failed, falling back to direct download:', shareErr);
+    return null;
+  }
+}
+
 /**
  * Explicitly shares a file via the Web Share API (`navigator.share`) when supported,
  * falling back to direct download with an informational toast if file sharing is unavailable.
@@ -77,24 +102,9 @@ export async function shareBlobFile(blobData, filename, mimeType = 'application/
   const { title, text, toast, t } = options;
   const blob = blobData instanceof Blob ? blobData : new Blob([blobData], { type: mimeType });
 
-  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-    try {
-      const file = new File([blob], filename, { type: blob.type || mimeType });
-      const canShare = typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] });
-      if (canShare) {
-        await navigator.share({
-          files: [file],
-          title: title || filename,
-          ...(text ? { text } : {})
-        });
-        return { shared: true, cancelled: false, fallbackDownloaded: false };
-      }
-    } catch (shareErr) {
-      if (shareErr?.name === 'AbortError') {
-        return { shared: false, cancelled: true, fallbackDownloaded: false };
-      }
-      console.debug('Web Share failed, falling back to direct download:', shareErr);
-    }
+  const nativeResult = await attemptNativeFileShare(blob, filename, mimeType, title, text);
+  if (nativeResult) {
+    return nativeResult;
   }
 
   const downloaded = triggerAnchorDownload(blob, filename);

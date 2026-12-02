@@ -714,12 +714,12 @@ class FormationRestControllerTests {
     @Test
     @WithMockUser(authorities = {"ADMIN"})
     void testDownloadFormationDocumentAsAdminSuccess() throws Exception {
-        Formation formation = new Formation();
-        formation.setId(1);
-        formation.setStatus(FormationStatus.DRAFT);
-        formation.setDocumentUrls(List.of(FILE1_ONEDRIVE_URL));
+        Formation targetFormation = new Formation();
+        targetFormation.setId(1);
+        targetFormation.setStatus(FormationStatus.DRAFT);
+        targetFormation.setDocumentUrls(List.of(FILE1_ONEDRIVE_URL));
 
-        when(formationService.findById(1)).thenReturn(Optional.of(formation));
+        when(formationService.findById(1)).thenReturn(Optional.of(targetFormation));
         when(formationService.downloadDocument("item123")).thenReturn("pdf-bytes".getBytes());
 
         mockMvc.perform(get(BASE_URL + "/1/documents/download").param("itemId", "item123"))
@@ -736,14 +736,14 @@ class FormationRestControllerTests {
         User emp = new User();
         emp.setId(10);
 
-        Formation formation = new Formation();
-        formation.setId(1);
-        formation.setStatus(FormationStatus.PUBLISHED);
-        formation.setIsClosed(false);
-        formation.setDocumentUrls(List.of(FILE1_ONEDRIVE_URL));
-        formation.setAttendances(List.of());
+        Formation targetFormation = new Formation();
+        targetFormation.setId(1);
+        targetFormation.setStatus(FormationStatus.PUBLISHED);
+        targetFormation.setIsClosed(false);
+        targetFormation.setDocumentUrls(List.of(FILE1_ONEDRIVE_URL));
+        targetFormation.setAttendances(List.of());
 
-        when(formationService.findById(1)).thenReturn(Optional.of(formation));
+        when(formationService.findById(1)).thenReturn(Optional.of(targetFormation));
         when(userService.findCurrentUser()).thenReturn(emp);
 
         mockMvc.perform(get(BASE_URL + "/1/documents/download").param("itemId", "item123"))
@@ -760,14 +760,14 @@ class FormationRestControllerTests {
         att.setUser(emp);
         att.setCheckInDate(LocalDateTime.now());
 
-        Formation formation = new Formation();
-        formation.setId(1);
-        formation.setStatus(FormationStatus.PUBLISHED);
-        formation.setIsClosed(false);
-        formation.setDocumentUrls(List.of("FOR_99_sheet.pdf||http://onedrive.link/sheet||officialItem"));
-        formation.setAttendances(List.of(att));
+        Formation targetFormation = new Formation();
+        targetFormation.setId(1);
+        targetFormation.setStatus(FormationStatus.PUBLISHED);
+        targetFormation.setIsClosed(false);
+        targetFormation.setDocumentUrls(List.of("FOR_99_sheet.pdf||http://onedrive.link/sheet||officialItem"));
+        targetFormation.setAttendances(List.of(att));
 
-        when(formationService.findById(1)).thenReturn(Optional.of(formation));
+        when(formationService.findById(1)).thenReturn(Optional.of(targetFormation));
         when(userService.findCurrentUser()).thenReturn(emp);
 
         mockMvc.perform(get(BASE_URL + "/1/documents/download").param("itemId", "officialItem"))
