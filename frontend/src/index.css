@@ -69,7 +69,7 @@ body::before {
   height: 60vw;
   background: radial-gradient(circle, rgba(179, 195, 76, 0.16) 0%, rgba(179, 195, 76, 0) 70%);
   border-radius: 50%;
-  filter: blur(120px);
+  filter: blur(64px);
   z-index: -1;
   pointer-events: none;
   will-change: transform;
@@ -87,7 +87,7 @@ body::after {
   height: 65vw;
   background: radial-gradient(circle, rgba(30, 41, 59, 0.16) 0%, rgba(30, 41, 59, 0) 75%);
   border-radius: 50%;
-  filter: blur(120px);
+  filter: blur(64px);
   z-index: -1;
   pointer-events: none;
   will-change: transform;
@@ -153,4 +153,25 @@ body.has-pwa-top-banner .da-navbar-sticky {
 
 .da-pwa-top-banner-safe {
   padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 768px) {
+  body,
+  html.dark body {
+    background-attachment: scroll;
+  }
+
+  body::before,
+  body::after {
+    filter: blur(32px);
+    animation: none;
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none !important;
+  }
 }

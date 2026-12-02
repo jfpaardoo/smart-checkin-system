@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { createMockJwt } = require('./helpers/mockJwt');
 
 test.describe('Flujo de Aprobación por Administrador (Admin Approval E2E)', () => {
 
@@ -68,7 +69,7 @@ test.describe('Flujo de Aprobación por Administrador (Admin Approval E2E)', () 
     });
 
     // Inyectar Admin JWT y Usuario en localStorage
-  const validAdminJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbiIsImF1dGhvcml0aWVzIjpbIkFETUlOIl0sImV4cCI6MjUzNDAyMzAwNzk5fQ.mock";
+  const validAdminJwt = createMockJwt({ sub: 'admin', authorities: ['ADMIN'], exp: 253402300799 });
   await page.addInitScript((token) => {
     window.localStorage.setItem('jwt', JSON.stringify(token));
     window.localStorage.setItem('user', JSON.stringify({ username: 'admin', roles: ['ADMIN'], authority: { authority: 'ADMIN' } }));

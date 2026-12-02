@@ -1,6 +1,6 @@
 {
   "name": "smartcheckin",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "reactDoctor": {
     "rules": {
@@ -17,7 +17,7 @@
     "dayjs": "^1.11.21",
     "framer-motion": "^13.1.1",
     "html5-qrcode": "^2.3.8",
-    "i18next": "^23.16.8",
+    "i18next": "^27.2.6",
     "i18next-browser-languagedetector": "^8.2.1",
     "i18next-http-backend": "^4.0.4",
     "leaflet": "^1.9.4",
@@ -26,7 +26,7 @@
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-error-boundary": "^3.1.4",
-    "react-i18next": "^14.1.3",
+    "react-i18next": "^18.0.0",
     "react-icons": "^4.12.0",
     "react-router-dom": "^7.18.2",
     "react-signature-canvas": "^1.1.0-alpha.2",
@@ -52,6 +52,12 @@
     "tailwindcss": "^3.4.1",
     "vite": "^6.4.6",
     "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "minimatch": "^11.0.1",
+    "msw": {
+      "cookie": "^0.7.2"
+    }
   },
   "scripts": {
     "prestart": "node scripts/generate-version.js",

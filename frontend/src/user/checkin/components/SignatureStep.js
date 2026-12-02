@@ -45,7 +45,7 @@ export const getOptimizedSignatureBase64 = (canvasRef) => {
   }
 };
 
-const SignatureStep = forwardRef(({ onSubmit, onCancel, submitLabel }, ref) => {
+const SignatureStep = forwardRef(({ onSubmit, onCancel, submitLabel, cancelLabel }, ref) => {
   const { t } = useTranslation();
   const toast = useToast();
   const sigCanvas = useRef(null);
@@ -141,7 +141,7 @@ const SignatureStep = forwardRef(({ onSubmit, onCancel, submitLabel }, ref) => {
             className="da-btn da-btn-secondary py-2.5 px-5 rounded-xl font-semibold text-xs sm:text-sm" 
             onClick={onCancel}
           >
-            {t('checkin.cancel', 'Cancelar')}
+            {cancelLabel || t('checkin.cancel', 'Cancelar')}
           </button>
         )}
         <button 

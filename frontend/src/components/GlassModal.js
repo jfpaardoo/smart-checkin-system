@@ -1,6 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, LazyMotion, domAnimation, m } from 'framer-motion';
+import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
+
+let openModalCount = 0;
 
 /**
  * GlassModal — Modal nativo con glassmorphism + Framer Motion.
@@ -36,19 +39,24 @@ export default function GlassModal({
   backdrop = true,
   className = '',
 }) {
+  const { t } = useTranslation();
+  const shouldReduceMotion = useReducedMotion();
   const closeCallback = toggle || onClose;
   const resolvedSizeClass = SIZE_CLASS_MAP[size] || SIZE_CLASS_MAP.md;
   const panelRef = useRef(null);
 
-  // Bloquear scroll del body cuando el modal está abierto
+  // Bloquear scroll del body cuando hay al menos un modal abierto (soporte anidado)
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return undefined;
+    openModalCount += 1;
+    if (openModalCount === 1) {
       document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
     }
     return () => {
-      document.body.style.overflow = '';
+      openModalCount = Math.max(0, openModalCount - 1);
+      if (openModalCount === 0) {
+        document.body.style.overflow = '';
+      }
     };
   }, [isOpen]);
 
@@ -85,8 +93,8 @@ export default function GlassModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[1050] flex items-center justify-center p-4 bg-slate-900/45 dark:bg-slate-950/65 backdrop-blur-md backdrop-saturate-150"
+            transition={{ duration: shouldReduceMotion ? 0.05 : 0.2 }}
+            className="fixed inset-0 z-[1050] flex items-center justify-center p-3 sm:p-4 bg-slate-900/45 dark:bg-slate-950/65 backdrop-blur-md backdrop-saturate-150"
             onClick={handleBackdropClick}
             aria-modal="true"
             role="dialog"
@@ -95,18 +103,18 @@ export default function GlassModal({
             <m.div
               ref={panelRef}
               key="glass-modal-panel"
-              initial={{ opacity: 0, scale: 0.96, y: 16 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 10 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 16 }}
+              animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
+              transition={shouldReduceMotion ? { duration: 0.05 } : { type: 'spring', stiffness: 400, damping: 30 }}
               onClick={(e) => e.stopPropagation()}
-              className={`w-full ${resolvedSizeClass} max-h-[92vh] relative flex flex-col overflow-hidden rounded-[28px] bg-white/80 dark:bg-slate-900/85 backdrop-blur-2xl backdrop-saturate-180 border-[1.5px] border-white/75 dark:border-white/15 shadow-[0_25px_60px_rgba(15,23,42,0.18),inset_0_1.5px_2px_rgba(255,255,255,0.95),inset_0_-1px_1.5px_rgba(255,255,255,0.3)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.65),inset_0_1px_1.5px_rgba(255,255,255,0.12)] ${className}`}
+              className={`w-full ${resolvedSizeClass} max-h-[92dvh] relative flex flex-col overflow-hidden rounded-[24px] sm:rounded-[28px] bg-white/80 dark:bg-slate-900/85 backdrop-blur-2xl backdrop-saturate-180 border-[1.5px] border-white/75 dark:border-white/15 shadow-[0_25px_60px_rgba(15,23,42,0.18),inset_0_1.5px_2px_rgba(255,255,255,0.95),inset_0_-1px_1.5px_rgba(255,255,255,0.3)] dark:shadow-[0_25px_60px_rgba(0,0,0,0.65),inset_0_1px_1.5px_rgba(255,255,255,0.12)] ${className}`}
               style={maxWidth ? { maxWidth } : undefined}
             >
               {/* Header */}
               {title !== undefined && (
                 <div
-                  className="flex items-center justify-between px-6 py-4 flex-shrink-0 border-b border-white/60 dark:border-white/10 bg-white/20 dark:bg-white/[0.03]"
+                  className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 flex-shrink-0 border-b border-white/60 dark:border-white/10 bg-white/20 dark:bg-white/[0.03]"
                 >
                   <h5
                     className="m-0 font-bold text-slate-800 dark:text-slate-100 text-base leading-snug"
@@ -117,7 +125,7 @@ export default function GlassModal({
                     <button
                       type="button"
                       onClick={closeCallback}
-                      aria-label="Cerrar"
+                      aria-label={t('common.close', 'Cerrar')}
                       className="ml-3 flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-white/50 hover:bg-white/80 dark:bg-white/10 dark:hover:bg-white/20 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white border border-white/70 dark:border-white/15 shadow-2xs transition-colors duration-150 focus:outline-none cursor-pointer p-0"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -130,7 +138,7 @@ export default function GlassModal({
 
               {/* Body */}
               <div
-                className="px-6 py-5 overflow-y-auto overscroll-contain flex-1 text-slate-800 dark:text-slate-100"
+                className="px-4 sm:px-6 py-4 sm:py-5 overflow-y-auto overscroll-contain flex-1 text-slate-800 dark:text-slate-100"
               >
                 {children}
               </div>
@@ -138,7 +146,7 @@ export default function GlassModal({
               {/* Footer */}
               {footer && (
                 <div
-                  className="px-6 py-4 flex-shrink-0 flex justify-end gap-2 border-t border-white/60 dark:border-white/10 bg-white/15 dark:bg-white/[0.02]"
+                  className="px-4 sm:px-6 py-3.5 sm:py-4 flex-shrink-0 flex justify-end gap-2 border-t border-white/60 dark:border-white/10 bg-white/15 dark:bg-white/[0.02]"
                 >
                   {footer}
                 </div>

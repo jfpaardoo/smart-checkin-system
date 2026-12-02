@@ -4,6 +4,37 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto sigue [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [1.6.0](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v1.6.0) - 2026-12-02
+
+### Nuevas Funcionalidades (Check-out Manual y Descarga/Compartición Directa)
+- **Check-out manual completo para empleados y administración (`CheckinRestController.java`, `FormationService.java`, `ScannerCheckin.js`, `CheckoutModal.js`, `FormationDetailsModal.js`, `UserDashboard.js`, `FormationAttendeesTable.js`)**:
+  - Soporte bidireccional en `/api/v1/checkins/qr-fichaje`: si el empleado ya tiene entrada abierta en la formación y envía el QR o código manual de 6 dígitos desde el escáner, solicita su firma digital (`202 Accepted` sin consumir el token TOTP aún) y completa el check-out (`SALIDA`) conservando `formationId`.
+  - Selector directo de 2 pestañas (**Escanear QR** / **Código Manual**) en `CheckoutModal`, botón directo de **Fichar Salida** en `FormationDetailsModal`, y validación de cierre seguro (mantiene el modal abierto con opción **Cambiar código** si falla).
+  - Botón etiquetado **Check-out manual** en la tabla y tarjetas móviles de asistentes (`FormationAttendeesTable.js`).
+- **Separación explícita de Descargar y Compartir documentos (`downloadExportFile.js`, `DocumentPreviewModal`, `FormationDetailsModal.js`, `FormationDetailsAdmin.js`)**:
+  - `saveBlobFile` ahora ejecuta siempre descarga directa sin secuestrar la acción hacia el menú nativo de compartir en iOS/PWA.
+  - Nueva función `shareBlobFile` con Web Share API (`navigator.share`) y fallback automático a descarga directa con notificación informativa si el navegador no soporta compartir archivos.
+  - Dos botones diferenciados (**Descargar** y **Compartir**) en el previsualizador de documentos (`DocumentPreviewModal`), en la ficha de detalles del alumno (documentos + diploma PDF) y en la sección de documentación del administrador (`FormationDetailsAdmin.js`).
+
+### Seguridad & Remediación de Alertas (CodeQL, Trivy, Dependabot)
+- **Protección CSRF para SPA en Spring Security 6 (`SecurityConfiguration.java`, `api.js`, `pushNotificationUtil.js`, `SecurityConfigurationTests.java`)**:
+  - Activada la protección CSRF con `CookieCsrfTokenRepository.withHttpOnlyFalse()`, `SpaCsrfTokenRequestHandler` y `CsrfCookieFilter` (remediando la alerta High #7 de CodeQL), manteniendo exentos exclusivamente WebSockets, OAuth callback, endpoints públicos sin sesión y clientes Bearer sin cookie `jwt`.
+  - Configurado Axios (`XSRF-TOKEN` / `X-XSRF-TOKEN`) y migradas las peticiones `fetch` de notificaciones push (`pushNotificationUtil.js`) a `api`.
+- **Eliminación de JWT literales en pruebas E2E (`frontend/e2e/helpers/mockJwt.js` y specs E2E)**:
+  - Reemplazados los tokens JWT codificados literalmente en los 5 specs Playwright por el helper dinámico `createMockJwt(...)` (alertas Trivy #145–#149).
+- **Parches de dependencias Frontend y triaje Trivy (`frontend/package.json`, `frontend/package-lock.json`, `.trivyignore`, `.github/workflows/trivy.yml`, `SECURITY.md`)**:
+  - Actualizados `i18next` (`^27.2.6`) y `react-i18next` (`^18.0.0`) (CVE-2026-63402, Dependabot #153 / Trivy #143), y añadidos overrides para `minimatch` (`^11.0.1`, Trivy #144) y `msw.cookie` (`^0.7.2`, Dependabot #15).
+  - Documentadas en `.trivyignore` y `SECURITY.md` las alertas `CVE-2026-47884`, `CVE-2026-47890` y `CVE-2026-59313` sobre Spring Framework `6.2.19` (última versión OSS de Spring Boot `3.5.16`) como no alcanzables al no usar `XsltView` ni endpoints SSE.
+
+### Correcciones de Bugs, Rendimiento y Fluidez UI
+- **Corrección de roles y firmas manuales (`FormationRestController.java`, `FormationModals.js`, `SignatureImageHelper.java`, `CertificateGeneratorService.java`)**:
+  - Corregido acceso de `HR_MANAGER` para visualizar formaciones en borrador y lista completa de asistentes igual que `ADMIN`.
+  - Evitada la carga de imagen rota `/api/v1/signatures/ADMIN_MANUAL_CHECKOUT` en `AttendanceDetailsModal` y en la generación de certificados PDF.
+  - Optimizada la verificación de formación alternativa en `FormationService.doCheckoutAttendance` priorizando `findActiveFormationsForToday()`.
+- **Fluidez GPU y responsividad móvil (`index.css`, `GlassModal.js`, `FormationModals.js`)**:
+  - Eliminado `background-attachment: fixed` y animaciones infinitas de blur en móviles (`<=768px`), reducido radio de blur en desktop (`64px`) y respetado `prefers-reduced-motion`.
+  - Contador de bloqueo de scroll para modales anidados en `GlassModal`, uso de `92dvh` / `55dvh` en visores de PDF/imágenes y canvas de firma adaptados a pantallas estrechas.
+
 ## [1.5.0](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v1.5.0) - 2026-11-24
 
 ### Nuevas Funcionalidades y Correcciones (Formaciones & Documentos)

@@ -375,7 +375,9 @@
     "manualCheckoutHint": "You can capture the signature on screen or confirm the manual check-out directly.",
     "confirmManualCheckout": "Confirm Check-out",
     "manualCheckoutSuccess": "Manual check-out recorded successfully.",
-    "manualCheckoutError": "Error recording manual check-out."
+    "manualCheckoutError": "Error recording manual check-out.",
+    "manualCheckoutShort": "Manual check-out",
+    "adminManualCheckoutBadge": "Exit manually recorded by administration (no graphical signature)"
   },
   "qr": {
     "title": "Formation QR",
@@ -491,7 +493,12 @@
     "docLockedBadge": "Locked until Check-in or Completion",
     "docLockedDesc": "Course materials and presentations will be automatically unlocked when you confirm attendance via Check-in or when the trainer concludes the session.",
     "unlockedPostSession": "Unlocked after session completion",
-    "clickToPreview": "Click to preview"
+    "clickToPreview": "Click to preview",
+    "scanQrTab": "Scan QR",
+    "manualCodeTab": "Manual Code",
+    "backToCode": "Change code",
+    "frontCameraShort": "Front",
+    "backCameraShort": "Back"
   },
   "checkin": {
     "invalidOrExpiredQr": "Invalid or expired QR code",
@@ -552,7 +559,8 @@
     "dateTime": "Date and Time",
     "signatureStatus": "Signature",
     "entry": "ENTRY",
-    "exit": "EXIT"
+    "exit": "EXIT",
+    "manualCheckinOrOut": "Manual Entry (Check-in / Check-out)"
   },
   "common": {
     "clear": "Clear",
@@ -615,7 +623,14 @@
     "verifying": "Verifying...",
     "deleting": "Deleting...",
     "download": "Download",
-    "openInNewTab": "Open in new tab"
+    "openInNewTab": "Open in new tab",
+    "share": "Share",
+    "sharing": "Sharing...",
+    "downloadSuccess": "Document downloaded successfully",
+    "downloadError": "Failed to download document",
+    "shareError": "Failed to share document",
+    "shareNotSupportedFallback": "Your browser does not support direct file sharing. The file has been downloaded instead.",
+    "preview": "Preview"
   },
   "lang": {
     "es": "Español",
@@ -872,7 +887,8 @@
     "regenerateBackupCodes": "Regenerate Codes",
     "disablePromptMsg": "To disable 2FA, enter a current verification code:",
     "incorrectPassword": "The password entered is incorrect.",
-    "readTerms": "Terms of Use"
+    "readTerms": "Terms of Use",
+    "shareCertificate": "Share Certificate"
   },
   "register": {
     "company": "Company / Workspace",

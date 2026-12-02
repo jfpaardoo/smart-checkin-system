@@ -110,25 +110,30 @@ public class FormationRestController {
         }
     }
 
+    private boolean isStaffRole(Authentication auth) {
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ADMIN".equals(a.getAuthority()) || "HR_MANAGER".equals(a.getAuthority()));
+    }
+
     @GetMapping
     public ResponseEntity<Object> getAllFormations(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false, defaultValue = "10") Integer size) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ADMIN"));
-        User currentUser = !isAdmin ? getCurrentUserSafe() : null;
+        boolean isStaff = isStaffRole(auth);
+        User currentUser = !isStaff ? getCurrentUserSafe() : null;
 
         if (page != null) {
-            Page<Formation> paged = formationService.findAllVisiblePaged(isAdmin, search, PageRequest.of(Math.max(0, page), Math.max(1, size)));
-            if (!isAdmin) {
+            Page<Formation> paged = formationService.findAllVisiblePaged(isStaff, search, PageRequest.of(Math.max(0, page), Math.max(1, size)));
+            if (!isStaff) {
                 paged = paged.map(f -> sanitizeFormationForUser(f, false, currentUser));
             }
             return ResponseEntity.ok(paged);
         }
 
-        List<Formation> list = formationService.findAllVisible(isAdmin, search);
-        if (!isAdmin) {
+        List<Formation> list = formationService.findAllVisible(isStaff, search);
+        if (!isStaff) {
             list = list.stream().map(f -> sanitizeFormationForUser(f, false, currentUser)).toList();
         }
         return ResponseEntity.ok(list);
@@ -137,11 +142,11 @@ public class FormationRestController {
     @GetMapping("/{id}")
     public ResponseEntity<Formation> getFormationById(@PathVariable Integer id) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ADMIN"));
-        User currentUser = !isAdmin ? getCurrentUserSafe() : null;
+        boolean isStaff = isStaffRole(auth);
+        User currentUser = !isStaff ? getCurrentUserSafe() : null;
         return formationService.findById(id)
-            .filter(f -> isAdmin || !FormationStatus.DRAFT.equals(f.getStatus()))
-            .map(f -> sanitizeFormationForUser(f, isAdmin, currentUser))
+            .filter(f -> isStaff || !FormationStatus.DRAFT.equals(f.getStatus()))
+            .map(f -> sanitizeFormationForUser(f, isStaff, currentUser))
             .map(ResponseEntity::ok)
             .orElse(ResponseEntity.notFound().build());
     }
@@ -248,8 +253,7 @@ public class FormationRestController {
         }
 
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null && auth.getAuthorities().stream()
-            .anyMatch(a -> a.getAuthority().equals("ADMIN") || a.getAuthority().equals("HR_MANAGER"));
+        boolean isAdmin = isStaffRole(auth);
 
         if (!isAdmin) {
             if (FormationStatus.DRAFT.equals(f.getStatus())) {

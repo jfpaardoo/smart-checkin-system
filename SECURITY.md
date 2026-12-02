@@ -6,8 +6,8 @@ Currently, only the latest active release branch receives security patches and u
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.5.x   | :white_check_mark: |
-| < 1.5.0 | :x:                |
+| 1.6.x   | :white_check_mark: |
+| < 1.6.0 | :x:                |
 
 ---
 
@@ -45,3 +45,7 @@ We take the security of **Smart Check-in System (Distribution Academy)** serious
 - **Two-Factor Authentication (2FA)**: Time-based One-Time Password (TOTP) support with encrypted secrets.
 - **Audit Logging**: Cryptographic tamper-evident hash chaining (SHA-256 + HMAC) for audit trails.
 - **Automated Scanning**: Continuous CI/CD security scanning using CodeQL, Trivy, Gitleaks, and Dependabot.
+
+### Known Upstream EOL / Non-Reachable Advisories
+
+- **Spring Boot `3.5.16` / Spring Framework `6.2.19`**: `3.5.16` is the final open-source release of the Spring Boot `3.5.x` line (OSS support ended June 30, 2026; `6.2.20+` patches are commercial-only). Upstream advisories `CVE-2026-47884` (`XsltView`), `CVE-2026-47890`, and `CVE-2026-59313` (SSE view fragments / `ServerResponse.sse`) are documented in `.trivyignore` as non-reachable because the application does not use `XsltView` or SSE view/functional endpoints (real-time updates use STOMP over WebSocket). Long-term remediation is tracked for a future major upgrade to Spring Boot `4.x`.

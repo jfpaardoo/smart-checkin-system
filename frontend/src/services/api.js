@@ -1,9 +1,32 @@
 import axios from "axios";
 import TokenService from "./token.service";
 
+function getCookieValue(name) {
+    if (typeof document === "undefined" || !document.cookie) {
+        return null;
+    }
+    const prefix = `${name}=`;
+    const parts = document.cookie.split(";");
+    for (const part of parts) {
+        const trimmed = part.trim();
+        if (trimmed.startsWith(prefix)) {
+            try {
+                return decodeURIComponent(trimmed.slice(prefix.length));
+            } catch {
+                return trimmed.slice(prefix.length);
+            }
+        }
+    }
+    return null;
+}
+
+const MUTATING_METHODS = new Set(["post", "put", "patch", "delete"]);
+
 const instance = axios.create({
     baseURL: "/api/v1",
     withCredentials: true,
+    xsrfCookieName: "XSRF-TOKEN",
+    xsrfHeaderName: "X-XSRF-TOKEN",
     timeout: 30000,
     headers: {
         "Content-Type": "application/json",
@@ -16,6 +39,16 @@ instance.interceptors.request.use((config) => {
     } catch {
         // Ignorar
     }
+
+    const method = config.method?.toLowerCase();
+    if (method && MUTATING_METHODS.has(method)) {
+        const xsrfToken = getCookieValue("XSRF-TOKEN");
+        if (xsrfToken && !config.headers?.["X-XSRF-TOKEN"]) {
+            config.headers = config.headers || {};
+            config.headers["X-XSRF-TOKEN"] = xsrfToken;
+        }
+    }
+
     return config;
 });
 

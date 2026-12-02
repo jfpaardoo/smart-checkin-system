@@ -375,7 +375,9 @@
     "manualCheckoutHint": "Puedes capturar la firma en pantalla o confirmar directamente la salida manual.",
     "confirmManualCheckout": "Confirmar Salida",
     "manualCheckoutSuccess": "Salida registrada manualmente con éxito.",
-    "manualCheckoutError": "Error al registrar la salida manual."
+    "manualCheckoutError": "Error al registrar la salida manual.",
+    "manualCheckoutShort": "Check-out manual",
+    "adminManualCheckoutBadge": "Salida registrada manualmente por administración (sin firma gráfica)"
   },
   "qr": {
     "title": "QR de Formación",
@@ -491,7 +493,12 @@
     "docLockedBadge": "Bloqueado hasta Check-in o Finalización",
     "docLockedDesc": "El material didáctico y presentaciones adjuntas se desbloquearán automáticamente cuando confirmes tu asistencia realizando el Check-in o cuando el formador finalice la sesión.",
     "unlockedPostSession": "Desbloqueado tras finalización",
-    "clickToPreview": "Haz clic para previsualizar"
+    "clickToPreview": "Haz clic para previsualizar",
+    "scanQrTab": "Escanear QR",
+    "manualCodeTab": "Código Manual",
+    "backToCode": "Cambiar código",
+    "frontCameraShort": "Frontal",
+    "backCameraShort": "Trasera"
   },
   "checkin": {
     "invalidOrExpiredQr": "Código QR no válido o expirado",
@@ -552,7 +559,8 @@
     "dateTime": "Fecha y Hora",
     "signatureStatus": "Firma",
     "entry": "ENTRADA",
-    "exit": "SALIDA"
+    "exit": "SALIDA",
+    "manualCheckinOrOut": "Registro Manual (Entrada / Salida)"
   },
   "common": {
     "clear": "Limpiar",
@@ -615,7 +623,14 @@
     "verifying": "Verificando...",
     "deleting": "Eliminando...",
     "download": "Descargar",
-    "openInNewTab": "Abrir en pestaña nueva"
+    "openInNewTab": "Abrir en pestaña nueva",
+    "share": "Compartir",
+    "sharing": "Compartiendo...",
+    "downloadSuccess": "Documento descargado con éxito",
+    "downloadError": "Error al descargar el documento",
+    "shareError": "Error al compartir el documento",
+    "shareNotSupportedFallback": "Tu navegador no permite compartir archivos directamente. Se ha descargado el archivo.",
+    "preview": "Previsualizar"
   },
   "lang": {
     "es": "Español",
@@ -872,7 +887,8 @@
     "regenerateBackupCodes": "Regenerar Códigos",
     "disablePromptMsg": "Para desactivar 2FA, introduce un código de verificación actual:",
     "incorrectPassword": "La contraseña introducida no es correcta.",
-    "readTerms": "Términos de Uso"
+    "readTerms": "Términos de Uso",
+    "shareCertificate": "Compartir Diploma"
   },
   "register": {
     "company": "Empresa / Centro de Trabajo",

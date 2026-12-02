@@ -34,6 +34,7 @@ jobs:
           output: 'trivy-image-results.sarif'
           severity: 'CRITICAL,HIGH'
           ignore-unfixed: true
+          trivyignores: '.trivyignore'
           exit-code: '0'
 
       - name: Upload Trivy Image Scan SARIF
@@ -51,6 +52,7 @@ jobs:
           scan-type: 'fs'
           scanners: 'vuln,misconfig,secret'
           ignore-unfixed: true
+          trivyignores: '.trivyignore'
           format: 'sarif'
           output: 'trivy-fs-results.sarif'
           severity: 'CRITICAL,HIGH'

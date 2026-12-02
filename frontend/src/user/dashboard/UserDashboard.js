@@ -67,12 +67,14 @@ export default function UserDashboard() {
       toast.success(t('dashboard.checkoutSuccess', '¡Checkout completado con éxito!'));
       setCheckoutModal(false);
       loadData();
+      return true;
     } catch (error) {
       const msg = error.response?.data?.message 
         || (typeof error.response?.data === 'string' ? error.response.data : null) 
         || error.message 
         || t('dashboard.checkoutError', 'Error al realizar el checkout.');
       toast.error(msg);
+      return false;
     }
   };
 
@@ -118,6 +120,7 @@ export default function UserDashboard() {
         isOpen={detailsModal}
         onClose={() => setDetailsModal(false)}
         selectedAtt={selectedAtt}
+        onCheckout={handleOpenCheckout}
       />
 
       <CheckoutModal 

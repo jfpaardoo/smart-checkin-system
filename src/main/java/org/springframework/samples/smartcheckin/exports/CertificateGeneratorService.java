@@ -12,6 +12,7 @@ import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.samples.smartcheckin.formation.FormationAttendance;
+import org.springframework.samples.smartcheckin.formation.FormationService;
 import org.springframework.samples.smartcheckin.storage.SignatureStorageService;
 import org.springframework.samples.smartcheckin.util.HashUtils;
 import org.springframework.stereotype.Service;
@@ -297,8 +298,10 @@ public class CertificateGeneratorService {
         PdfPCell studentCell = new PdfPCell();
         studentCell.setBorder(Rectangle.NO_BORDER);
         studentCell.setHorizontalAlignment(Element.ALIGN_CENTER);
-        if (attendance.getSignature() != null && !attendance.getSignature().trim().isEmpty()) {
-            addSignatureToCell(studentCell, attendance.getSignature(), "Firma del Alumno / Empleado", studentName);
+        String studentSig = attendance.getSignature();
+        if (studentSig != null && !studentSig.trim().isEmpty()
+                && !FormationService.ADMIN_MANUAL_CHECKOUT_MARKER.equals(studentSig.trim())) {
+            addSignatureToCell(studentCell, studentSig, "Firma del Alumno / Empleado", studentName);
         } else {
             addSignaturePlaceholder(studentCell, "Firma del Alumno / Empleado", studentName);
         }

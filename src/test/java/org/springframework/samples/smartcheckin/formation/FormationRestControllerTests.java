@@ -773,4 +773,30 @@ class FormationRestControllerTests {
         mockMvc.perform(get(BASE_URL + "/1/documents/download").param("itemId", "officialItem"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    @WithMockUser(authorities = {"HR_MANAGER"})
+    void testHrManagerReceivesUnsanitizedDraftFormationAndAttendances() throws Exception {
+        Formation draftFormation = new Formation();
+        draftFormation.setId(99);
+        draftFormation.setName("Draft HR Course");
+        draftFormation.setStatus(FormationStatus.DRAFT);
+        draftFormation.setDocumentUrls(List.of("FOR_99_sheet.pdf||http://onedrive.link/sheet||officialItem"));
+        FormationAttendance att = new FormationAttendance();
+        att.setId(501);
+        draftFormation.setAttendances(List.of(att));
+
+        when(formationService.findAllVisible(eq(true), nullable(String.class))).thenReturn(List.of(draftFormation));
+        when(formationService.findById(99)).thenReturn(Optional.of(draftFormation));
+
+        mockMvc.perform(get(BASE_URL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(99))
+                .andExpect(jsonPath("$[0].documentUrls[0]").value("FOR_99_sheet.pdf||http://onedrive.link/sheet||officialItem"));
+
+        mockMvc.perform(get(BASE_URL + "/99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(99))
+                .andExpect(jsonPath("$.attendances[0].id").value(501));
+    }
 }

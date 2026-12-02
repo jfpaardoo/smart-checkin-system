@@ -39,6 +39,7 @@ export default function ScannerCheckin() {
   const [loading, setLoading] = useState(false);
   const [needsSignature, setNeedsSignature] = useState(false);
   const pendingTokenRef = useRef('');
+  const pendingFormationIdRef = useRef(null);
 
   const [withinWorkingHours, setWithinWorkingHours] = useState(true);
 
@@ -128,6 +129,7 @@ export default function ScannerCheckin() {
   const resetScanner = () => {
     setNeedsSignature(false);
     pendingTokenRef.current = '';
+    pendingFormationIdRef.current = null;
     setIsManualInput(false);
     resumeScanning();
   };
@@ -179,6 +181,7 @@ export default function ScannerCheckin() {
 
       if (res.status === 202 && res.data?.needsSignature) {
         pendingTokenRef.current = payload.token;
+        pendingFormationIdRef.current = res.data.formationId || payload.formationId || null;
         setIsManualInput(false);
         setNeedsSignature(true);
         toast.info(t('checkin.signatureRequiredInfo', 'Se requiere su firma para registrar la salida.'));
@@ -363,7 +366,7 @@ export default function ScannerCheckin() {
             <div className="text-center mb-6">
               <FontAwesomeIcon icon={faKeyboard} size="3x" className="mb-4 text-[#b3c34c]" />
               <h2 className="text-slate-800 dark:text-slate-100 font-bold text-3xl mb-2">
-                {t('checkin.manualCheckin', 'Check-in Manual')}
+                {t('checkin.manualCheckinOrOut', 'Registro Manual (Entrada / Salida)')}
               </h2>
               <p className="text-slate-600 dark:text-slate-300 text-lg">
                 {t('checkin.manualSubtitle', 'Introduce el código que te proporcionó el administrador')}
@@ -378,7 +381,12 @@ export default function ScannerCheckin() {
 
         {needsSignature && (
           <SignatureStep 
-            onSubmit={(signatureBase64) => handleCheckinExecution(pendingTokenRef.current, signatureBase64)}
+            onSubmit={(signatureBase64) => {
+              const rawInput = pendingFormationIdRef.current
+                ? JSON.stringify({ token: pendingTokenRef.current, formationId: pendingFormationIdRef.current })
+                : pendingTokenRef.current;
+              return handleCheckinExecution(rawInput, signatureBase64);
+            }}
             onCancel={resetScanner}
             submitLabel={t('checkin.confirmSignature', 'Confirmar Firma y Registrar Salida')}
           />

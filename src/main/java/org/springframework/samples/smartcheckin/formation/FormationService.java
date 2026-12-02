@@ -66,6 +66,7 @@ public class FormationService {
         this.webhookIntegrationService = webhookIntegrationService;
     }
 
+    public static final String ADMIN_MANUAL_CHECKOUT_MARKER = "ADMIN_MANUAL_CHECKOUT";
     private static final String FORMATION_NOT_FOUND_MSG = "Formation not found";
 
     @Transactional
@@ -172,6 +173,15 @@ public class FormationService {
         return attendanceRepository.findByFormationAndUser(formation, user);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<FormationAttendance> findAttendanceByFormationAndUser(Integer formationId, User user) {
+        if (formationId == null || user == null) {
+            return Optional.empty();
+        }
+        return formationRepository.findById(formationId)
+                .flatMap(formation -> attendanceRepository.findByFormationAndUser(formation, user));
+    }
+
     private Formation doRegisterAttendance(Integer formationId, User user, Boolean withinWorkingHours) {
         Formation formation = formationRepository.findById(formationId)
             .orElseThrow(() -> new IllegalArgumentException(FORMATION_NOT_FOUND_MSG));
@@ -253,8 +263,11 @@ public class FormationService {
 
     private Formation doCheckoutAttendance(Integer formationId, String personalCode, String signature, String token) {
         if (token != null && !token.isBlank() && !totpService.verifyToken(token, formationId)) {
-            Iterable<Formation> allFormations = formationRepository.findAll();
-            boolean isOtherFormation = StreamSupport.stream(allFormations.spliterator(), false)
+            List<Formation> candidates = findActiveFormationsForToday();
+            Iterable<Formation> searchPool = (candidates != null && !candidates.isEmpty())
+                    ? candidates
+                    : formationRepository.findAll();
+            boolean isOtherFormation = StreamSupport.stream(searchPool.spliterator(), false)
                 .filter(f -> !f.getId().equals(formationId))
                 .anyMatch(f -> totpService.verifyToken(token, f.getId()));
             if (isOtherFormation) {
@@ -296,7 +309,7 @@ public class FormationService {
             String fileName = signatureStorageService.saveSignature(signature, pathContext);
             att.setSignature(fileName);
         } else {
-            att.setSignature("ADMIN_MANUAL_CHECKOUT");
+            att.setSignature(ADMIN_MANUAL_CHECKOUT_MARKER);
         }
         attendanceRepository.save(att);
 

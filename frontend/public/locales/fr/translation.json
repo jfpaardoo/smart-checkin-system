@@ -353,7 +353,9 @@
     "manualCheckoutHint": "Vous pouvez capturer la signature à l'écran ou confirmer directement la sortie manuelle.",
     "confirmManualCheckout": "Confirmer la sortie",
     "manualCheckoutSuccess": "Sortie manuelle enregistrée avec succès.",
-    "manualCheckoutError": "Erreur lors de l'enregistrement de la sortie manuelle."
+    "manualCheckoutError": "Erreur lors de l'enregistrement de la sortie manuelle.",
+    "manualCheckoutShort": "Check-out manuel",
+    "adminManualCheckoutBadge": "Sortie enregistrée manuellement par l’administration (sans signature graphique)"
   },
   "qr": {
     "title": "QR de Formation",
@@ -469,7 +471,12 @@
     "docLockedBadge": "Verrouillé jusqu'au Check-in ou clôture",
     "docLockedDesc": "Le matériel pédagogique et les présentations seront automatiquement débloqués lorsque vous confirmerez votre présence lors du Check-in ou lorsque le formateur clôturera la session.",
     "unlockedPostSession": "Débloqué après la fin de session",
-    "clickToPreview": "Cliquez pour prévisualiser"
+    "clickToPreview": "Cliquez pour prévisualiser",
+    "scanQrTab": "Scanner QR",
+    "manualCodeTab": "Code Manuel",
+    "backToCode": "Changer de code",
+    "frontCameraShort": "Avant",
+    "backCameraShort": "Arrière"
   },
   "checkin": {
     "schedulePrompt": "En ce moment, je suis :",
@@ -530,7 +537,8 @@
     "dateTime": "Date et heure",
     "signatureStatus": "Signature",
     "entry": "ENTRÉE",
-    "exit": "SORTIE"
+    "exit": "SORTIE",
+    "manualCheckinOrOut": "Saisie Manuelle (Entrée / Sortie)"
   },
   "common": {
     "clear": "Effacer",
@@ -593,7 +601,14 @@
     "verifying": "Vérification...",
     "deleting": "Suppression...",
     "download": "Télécharger",
-    "openInNewTab": "Ouvrir dans un nouvel onglet"
+    "openInNewTab": "Ouvrir dans un nouvel onglet",
+    "share": "Partager",
+    "sharing": "Partage en cours...",
+    "downloadSuccess": "Document téléchargé avec succès",
+    "downloadError": "Erreur lors du téléchargement du document",
+    "shareError": "Erreur lors du partage du document",
+    "shareNotSupportedFallback": "Votre navigateur ne prend pas en charge le partage direct de fichiers. Le fichier a été téléchargé.",
+    "preview": "Aperçu"
   },
   "lang": {
     "es": "Español",
@@ -850,7 +865,8 @@
     "regenerateBackupCodes": "Régénérer les codes",
     "disablePromptMsg": "Pour désactiver le 2FA, entrez un code de vérification actuel :",
     "incorrectPassword": "Le mot de passe saisi est incorrect.",
-    "readTerms": "Conditions d'Utilisation"
+    "readTerms": "Conditions d'Utilisation",
+    "shareCertificate": "Partager le Diplôme"
   },
   "register": {
     "company": "Entreprise / Centre de Travail",

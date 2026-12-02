@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faQrcode, faPencil, faTrash, faFileLines, faChevronDown, faChevronUp, faArrowLeft, faFileExcel, faFilePdf, faCheckDouble, faLock, faSpinner, faRocket } from "@fortawesome/free-solid-svg-icons";
+import { faQrcode, faPencil, faTrash, faFileLines, faChevronDown, faChevronUp, faArrowLeft, faFileExcel, faFilePdf, faCheckDouble, faLock, faSpinner, faRocket, faDownload, faShareNodes } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from "react-i18next";
 import dayjs from "dayjs";
 import getIdFromUrl from "../../util/getIdFromUrl";
 import { CardGhostLoader } from "../../components/GhostLoader";
-import { getFileIconAndType, getCleanFileInfo } from "../../util/fileUtils";
+import { getCleanFileInfo } from "../../util/fileUtils";
+import api from "../../services/api";
+import { saveBlobFile, shareBlobFile } from "../../util/downloadExportFile";
 import SecureImage from "../../components/SecureImage";
 import { useToast } from "../../components/ToastProvider";
 import GlassButton from "../../components/GlassButton";
@@ -47,6 +49,38 @@ export default function FormationDetailsAdmin() {
   const [documentModalOpen, setDocumentModalOpen] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState({ url: "", name: "", itemId: null, type: "unknown" });
   const [docsOpen, setDocsOpen] = useState(false);
+  const [docActionKey, setDocActionKey] = useState(null);
+
+  const handleQuickDocAction = async (e, fileMeta, mode) => {
+    e.stopPropagation();
+    if (!formation?.id || !fileMeta?.itemId || docActionKey) return;
+    const key = `${mode}:${fileMeta.itemId}`;
+    setDocActionKey(key);
+    try {
+      const res = await api.get(`/formations/${formation.id}/documents/download`, {
+        params: { itemId: fileMeta.itemId },
+        responseType: 'blob'
+      });
+      const mimeType = res.data?.type || 'application/octet-stream';
+      if (mode === 'share') {
+        await shareBlobFile(res.data, fileMeta.name, mimeType, { toast, t });
+      } else {
+        const saved = await saveBlobFile(res.data, fileMeta.name, mimeType);
+        if (saved) {
+          toast.success(t('common.downloadSuccess', 'Documento descargado con éxito'));
+        }
+      }
+    } catch (err) {
+      console.error(`Error ${mode}ing formation document:`, err);
+      toast.error(
+        mode === 'share'
+          ? t('common.shareError', 'Error al compartir el documento')
+          : t('common.downloadError', 'Error al descargar el documento')
+      );
+    } finally {
+      setDocActionKey(null);
+    }
+  };
 
   const renderStatusBadge = () => {
     if (formation.status === 'DRAFT') {
@@ -311,17 +345,49 @@ export default function FormationDetailsAdmin() {
                 <div className="mt-3 flex flex-wrap gap-2.5">
                   {formation.documentUrls.map((item) => {
                     const fileMeta = getCleanFileInfo(item);
+                    const isDownloadingThis = docActionKey === `download:${fileMeta.itemId}`;
+                    const isSharingThis = docActionKey === `share:${fileMeta.itemId}`;
 
                     return (
-                      <button
+                      <div
                         key={item}
-                        type="button"
-                        className="px-3.5 py-2 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-600 flex items-center gap-2 text-xs font-bold shadow-xs hover:scale-105 active:scale-95 transition cursor-pointer"
-                        onClick={(e) => openDocumentModal(e, fileMeta)}
+                        className="px-3 py-2 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 shadow-xs inline-flex items-center gap-2 max-w-full"
                       >
-                        <FontAwesomeIcon icon={fileMeta.icon} style={{ color: fileMeta.color }} />
-                        <span className="truncate max-w-[200px]">{fileMeta.name}</span>
-                      </button>
+                        <button
+                          type="button"
+                          className="bg-transparent border-0 p-0 m-0 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-2 text-xs font-bold cursor-pointer min-w-0"
+                          onClick={(e) => openDocumentModal(e, fileMeta)}
+                          title={`${t('common.preview', 'Previsualizar')} ${fileMeta.name}`}
+                        >
+                          <FontAwesomeIcon icon={fileMeta.icon} style={{ color: fileMeta.color }} />
+                          <span className="truncate max-w-[180px] sm:max-w-[220px]">{fileMeta.name}</span>
+                        </button>
+
+                        {fileMeta.itemId && (
+                          <div className="inline-flex items-center gap-1 pl-1.5 border-l border-slate-300/60 dark:border-slate-600/60 shrink-0">
+                            <button
+                              type="button"
+                              disabled={Boolean(docActionKey)}
+                              onClick={(e) => handleQuickDocAction(e, fileMeta, 'download')}
+                              className="p-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border-0 cursor-pointer inline-flex items-center justify-center disabled:opacity-50"
+                              title={t('common.download', 'Descargar')}
+                              aria-label={`${t('common.download', 'Descargar')} ${fileMeta.name}`}
+                            >
+                              <FontAwesomeIcon icon={isDownloadingThis ? faSpinner : faDownload} spin={isDownloadingThis} size="xs" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={Boolean(docActionKey)}
+                              onClick={(e) => handleQuickDocAction(e, fileMeta, 'share')}
+                              className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-0 cursor-pointer inline-flex items-center justify-center disabled:opacity-50"
+                              title={t('common.share', 'Compartir')}
+                              aria-label={`${t('common.share', 'Compartir')} ${fileMeta.name}`}
+                            >
+                              <FontAwesomeIcon icon={isSharingThis ? faSpinner : faShareNodes} spin={isSharingThis} size="xs" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
