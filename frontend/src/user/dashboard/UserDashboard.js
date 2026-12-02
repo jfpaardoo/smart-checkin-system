@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -20,26 +20,46 @@ export default function UserDashboard() {
   const [allPublishedFormations, setAllPublishedFormations] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  const reloadTimerRef = useRef(null);
+
   const loadData = useCallback((showGhost = false) => {
     if (showGhost) setIsLoading(true);
-    Promise.all([
+    void Promise.all([
       api.get("/users/me/formations").catch(() => ({ data: [] })),
       api.get("/formations").catch(() => ({ data: [] }))
-    ]).then(([attRes, formRes]) => {
-      setAttendances(attRes.data || []);
-      setAllPublishedFormations(formRes.data || []);
-    }).finally(() => {
-      setIsLoading(false);
-    });
+    ])
+      .then(([attRes, formRes]) => {
+        setAttendances(attRes.data || []);
+        setAllPublishedFormations(formRes.data || []);
+      })
+      .catch(() => {})
+      .finally(() => {
+        setIsLoading(false);
+      });
   }, []);
+
+  const scheduleReload = useCallback(() => {
+    if (reloadTimerRef.current) {
+      clearTimeout(reloadTimerRef.current);
+    }
+    reloadTimerRef.current = setTimeout(() => {
+      reloadTimerRef.current = null;
+      loadData(false);
+    }, 300);
+  }, [loadData]);
 
   useEffect(() => {
     loadData(true);
+    return () => {
+      if (reloadTimerRef.current) {
+        clearTimeout(reloadTimerRef.current);
+      }
+    };
   }, [loadData]);
 
-  // Sincronización en tiempo real vía WebSockets (STOMP)
-  useSubscription('/topic/formations', () => loadData(false));
-  useSubscription(user?.username ? `/topic/notifications/${user.username}` : null, () => loadData(false));
+  // Sincronización en tiempo real vía WebSockets (STOMP con debounce para evitar ráfagas)
+  useSubscription('/topic/formations', scheduleReload);
+  useSubscription(user?.username ? `/topic/notifications/${user.username}` : null, scheduleReload);
 
   const [detailsModal, setDetailsModal] = useState(false);
   const [checkoutModal, setCheckoutModal] = useState(false);
@@ -67,12 +87,14 @@ export default function UserDashboard() {
       toast.success(t('dashboard.checkoutSuccess', '¡Checkout completado con éxito!'));
       setCheckoutModal(false);
       loadData();
+      return true;
     } catch (error) {
       const msg = error.response?.data?.message 
         || (typeof error.response?.data === 'string' ? error.response.data : null) 
         || error.message 
         || t('dashboard.checkoutError', 'Error al realizar el checkout.');
       toast.error(msg);
+      return false;
     }
   };
 
@@ -118,6 +140,7 @@ export default function UserDashboard() {
         isOpen={detailsModal}
         onClose={() => setDetailsModal(false)}
         selectedAtt={selectedAtt}
+        onCheckout={handleOpenCheckout}
       />
 
       <CheckoutModal 

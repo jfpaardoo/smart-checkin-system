@@ -4,6 +4,55 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto sigue [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [1.6.0](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v1.6.0) - 2026-12-02
+
+### Nuevas Funcionalidades (Check-out Manual y Descarga/Compartición Directa)
+- **Check-out manual completo para empleados y administración (`CheckinRestController.java`, `FormationService.java`, `ScannerCheckin.js`, `CheckoutModal.js`, `FormationDetailsModal.js`, `UserDashboard.js`, `FormationAttendeesTable.js`)**:
+  - Soporte bidireccional en `/api/v1/checkins/qr-fichaje`: si el empleado ya tiene entrada abierta en la formación y envía el QR o código manual de 6 dígitos desde el escáner, solicita su firma digital (`202 Accepted` sin consumir el token TOTP aún) y completa el check-out (`SALIDA`) conservando `formationId`.
+  - Selector directo de 2 pestañas (**Escanear QR** / **Código Manual**) en `CheckoutModal`, botón directo de **Fichar Salida** en `FormationDetailsModal`, y validación de cierre seguro (mantiene el modal abierto con opción **Cambiar código** si falla).
+  - Botón etiquetado **Check-out manual** en la tabla y tarjetas móviles de asistentes (`FormationAttendeesTable.js`).
+- **Separación explícita de Descargar y Compartir documentos (`downloadExportFile.js`, `DocumentPreviewModal`, `FormationDetailsModal.js`, `FormationDetailsAdmin.js`)**:
+  - `saveBlobFile` ahora ejecuta siempre descarga directa sin secuestrar la acción hacia el menú nativo de compartir en iOS/PWA.
+  - Nueva función `shareBlobFile` con Web Share API (`navigator.share`) y fallback automático a descarga directa con notificación informativa si el navegador no soporta compartir archivos.
+  - Dos botones diferenciados (**Descargar** y **Compartir**) en el previsualizador de documentos (`DocumentPreviewModal`), en la ficha de detalles del alumno (documentos + diploma PDF) y en la sección de documentación del administrador (`FormationDetailsAdmin.js`).
+- **Dock móvil Liquid Glass interactivo con lente/lupa (`BottomTabBar.js`, `common.css`, `BottomTabBar.test.js`)**:
+  - Soporte de deslizamiento continuo sobre la cápsula del dock inferior (`PointerEvents` con `touch-action: pan-y`) para cambiar de pestaña arrastrando con feedback háptico, manteniendo el toque directo tradicional.
+  - Efecto de lente de cristal líquido con refracción elevada y ampliación tipo lupa sobre icono y texto durante el arrastre/pulsación (`.da-tab-lens-active` en modo claro y oscuro).
+
+### Seguridad & Remediación de Alertas (CodeQL, Trivy, Dependabot)
+- **Protección CSRF para SPA en Spring Security 6 (`SecurityConfiguration.java`, `api.js`, `pushNotificationUtil.js`, `SecurityConfigurationTests.java`)**:
+  - Activada la protección CSRF con `CookieCsrfTokenRepository.withHttpOnlyFalse()`, `SpaCsrfTokenRequestHandler` y `CsrfCookieFilter` (remediando la alerta High #7 de CodeQL), manteniendo exentos exclusivamente WebSockets, OAuth callback, endpoints públicos sin sesión y clientes Bearer sin cookie `jwt`.
+  - Configurado Axios (`XSRF-TOKEN` / `X-XSRF-TOKEN`) y migradas las peticiones `fetch` de notificaciones push (`pushNotificationUtil.js`) a `api`.
+  - Endurecido el flujo CSRF para SPA (`api.js`, `logout/index.js`, `WebSocketProvider.js`, `SecurityCsrfIntegrationTests.java`, `api.test.js`): corregida la exención `/api/v1/auth/verify-2fa`, lectura de `CsrfToken.class.getName()` en `CsrfCookieFilter`, bootstrap automático de cookie `XSRF-TOKEN` con reintento único ante `403` CSRF genérico, `logout` vía `api.post` y WebSocket local enrutado por proxy same-origin `/ws`.
+- **Eliminación de JWT literales en pruebas E2E (`frontend/e2e/helpers/mockJwt.js` y specs E2E)**:
+  - Reemplazados los tokens JWT codificados literalmente en los 5 specs Playwright por el helper dinámico `createMockJwt(...)` (alertas Trivy #145–#149).
+- **Parches de dependencias Frontend y triaje Trivy (`frontend/package.json`, `frontend/package-lock.json`, `.trivyignore`, `.github/workflows/trivy.yml`, `SECURITY.md`)**:
+  - Actualizados `i18next` (`^27.2.6`) y `react-i18next` (`^18.0.0`) (CVE-2026-63402, Dependabot #153 / Trivy #143), y añadidos overrides para `minimatch` (`^11.0.1`, Trivy #144) y `msw.cookie` (`^0.7.2`, Dependabot #15).
+  - Documentadas en `.trivyignore` y `SECURITY.md` las alertas `CVE-2026-47884`, `CVE-2026-47890` y `CVE-2026-59313` sobre Spring Framework `6.2.19` (última versión OSS de Spring Boot `3.5.16`) como no alcanzables al no usar `XsltView` ni endpoints SSE.
+
+### Correcciones de Bugs, Rendimiento y Fluidez UI
+- **Corrección de roles y firmas manuales (`FormationRestController.java`, `FormationModals.js`, `SignatureImageHelper.java`, `CertificateGeneratorService.java`)**:
+  - Corregido acceso de `HR_MANAGER` para visualizar formaciones en borrador y lista completa de asistentes igual que `ADMIN`.
+  - Evitada la carga de imagen rota `/api/v1/signatures/ADMIN_MANUAL_CHECKOUT` en `AttendanceDetailsModal` y en la generación de certificados PDF.
+  - Optimizada la verificación de formación alternativa en `FormationService.doCheckoutAttendance` priorizando `findActiveFormationsForToday()`.
+- **Fluidez GPU y responsividad móvil (`index.css`, `GlassModal.js`, `FormationModals.js`)**:
+  - Eliminado `background-attachment: fixed` y animaciones infinitas de blur en móviles (`<=768px`), reducido radio de blur en desktop (`64px`) y respetado `prefers-reduced-motion`.
+  - Contador de bloqueo de scroll para modales anidados en `GlassModal`, uso de `92dvh` / `55dvh` en visores de PDF/imágenes y canvas de firma adaptados a pantallas estrechas.
+- **Optimización de consultas SQL, caché JPA, índices V16 y limpieza SonarQube (`AnalyticsService.java`, `UserRepository.java`, `FormationAttendanceRepository.java`, `FormationService.java`, `V16__add_query_performance_indexes.sql`, `UserDashboard.js`, `useFormationDetails.js`)**:
+  - Eliminado el fallo a consultas individuales N+1 en `AnalyticsService.executeGetAllUsersAnalytics` cuando la carga por lotes ya se ejecutó.
+  - Añadido `JOIN FETCH` en consultas calientes de `UserRepository` (`findByUsername`, `findByEmail`, `findByUsernameOrEmail`, `findByPersonalCode`) y `FormationAttendanceRepository` (`findByUser`, `findByUserId`, `findByUserIdIn`), además de `findByFormationIdAndUserId` directo en `FormationService`.
+  - Añadida migración Flyway `V16__add_query_performance_indexes.sql` con 5 índices compuestos para formaciones activas, fechas de check-in, rectificaciones pendientes, auditoría offline y documentos de formación.
+  - Añadido debounce de 300ms a las recargas por WebSocket en `UserDashboard.js` y `useFormationDetails.js`, y resueltas todas las alertas SonarQube/IDE en controladores, configuración de seguridad y frontend.
+- **Sincronización completa de esquema PostgreSQL con entidades JPA (`V17__sync_jpa_schema_audit_columns_and_sequences.sql`)**:
+  - Añadida la secuencia `entity_sequence` (`START WITH 100 INCREMENT BY 50`) y las columnas de auditoría heredadas de `BaseEntity` (`created_at`, `updated_at`) en todas las tablas correspondientes, evitando el fallo de arranque en bases de datos limpias (`column created_at does not exist` en `audit_logs`).
+  - Alineados los tipos de columna `platform_statistics.active_formations` (`BIGINT`) y `jwt_blacklisted_tokens.token` (`VARCHAR(1000)`) para compatibilidad estricta con Hibernate `ddl-auto=validate`.
+- **Roles estándar en BD limpia y visor de documentos móvil (`V18__seed_standard_authorities.sql`, `UserEditAdmin.js`, `FormationModals.js`, locales i18n)**:
+  - Añadida migración Flyway `V18__seed_standard_authorities.sql` para sembrar `EMPLOYEE` y `HR_MANAGER` en `authorities`, y habilitado `HR_MANAGER` en el selector de roles de `UserEditAdmin.js`.
+  - Corregido el desbordamiento horizontal de nombres largos con guiones bajos en `DocumentPreviewModal` (`break-all`), eliminado `sandbox` en `<iframe>` `blob:` locales de PDF y añadido aviso dedicado en dispositivos táctiles (`formationDetails.mobilePdfHint` sincronizado en los 8 idiomas).
+- **Actualizaciones seguras de dependencias Maven y GitHub Actions (`pom.xml`, `maven-wrapper.properties`, `.github/workflows/`)**:
+  - Actualizados `lombok` (`1.18.48`), `jose4j` (`0.9.7`), `bcprov-jdk18on` / `bcpkix-jdk18on` (`1.87`), `jacoco-maven-plugin` (`0.8.16`), `allure-bom` (`3.1.1`), `allure-maven` (`3.1.0`), `pitest-maven` (`1.30.2`), `git-commit-id-maven-plugin` (`10.0.1`) y Maven Wrapper (`3.10.2`).
+  - Actualizados en CI `actions/checkout` (`v7`), `actions/setup-java` (`v6`), `actions/cache` (`v6`), `gitleaks/gitleaks-action` (`v3`) y `millionco/react-doctor` (`2.4.0`).
+
 ## [1.5.0](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v1.5.0) - 2026-11-24
 
 ### Nuevas Funcionalidades y Correcciones (Formaciones & Documentos)

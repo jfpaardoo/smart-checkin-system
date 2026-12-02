@@ -10,10 +10,6 @@ const resolveSocketUrl = () => {
     if (import.meta.env.REACT_APP_WS_URL) {
         return import.meta.env.REACT_APP_WS_URL;
     }
-    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    if (isLocalhost) {
-        return 'http://localhost:8080/ws';
-    }
     const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
     return `${protocol}//${window.location.host}/ws`;
 };

@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { createMockJwt } = require('./helpers/mockJwt');
 
 test.describe('Flujo GDPR: Derecho al Olvido y Revocación de Sesión (GDPR Account Deletion E2E)', () => {
 
@@ -37,7 +38,7 @@ test.describe('Flujo GDPR: Derecho al Olvido y Revocación de Sesión (GDPR Acco
     });
 
     // Inject valid session token into localStorage
-    const validEmployeeJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyX2dkcHJfdGVzdCIsImF1dGhvcml0aWVzIjpbIkVNUExPWUVFIl19.mock";
+    const validEmployeeJwt = createMockJwt({ sub: 'user_gdpr_test', authorities: ['EMPLOYEE'] });
     await page.addInitScript((token) => {
       window.localStorage.setItem('jwt', JSON.stringify(token));
     }, validEmployeeJwt);

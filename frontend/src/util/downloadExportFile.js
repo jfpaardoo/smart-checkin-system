@@ -3,40 +3,6 @@ import api from '../services/api';
 // Set tracking all currently ongoing downloads to prevent duplicate clicks
 const activeExports = new Set();
 
-function isIOSOrPWA() {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') {
-    return false;
-  }
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || 
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isPWA = window.navigator.standalone === true || 
-    window.matchMedia('(display-mode: standalone)').matches;
-  return isIOS || isPWA;
-}
-
-async function tryWebShareFile(blob, filename, mimeType) {
-  if (!isIOSOrPWA() || typeof navigator === 'undefined' || !navigator.canShare) {
-    return false;
-  }
-
-  try {
-    const file = new File([blob], filename, { type: blob.type || mimeType });
-    if (navigator.canShare({ files: [file] })) {
-      await navigator.share({
-        files: [file],
-        title: filename
-      });
-      return true;
-    }
-  } catch (shareErr) {
-    if (shareErr.name === 'AbortError') {
-      return true; // Usuario canceló el modal nativo
-    }
-    console.debug('Web Share fallback to anchor click:', shareErr);
-  }
-  return false;
-}
-
 function triggerAnchorDownload(blob, filename) {
   if (typeof window === 'undefined' || !window.URL) {
     return false;
@@ -54,16 +20,25 @@ function triggerAnchorDownload(blob, filename) {
     try {
       a.remove();
       window.URL.revokeObjectURL(downloadUrl);
-    } catch {}
-  }, 15000);
+    } catch {
+      // Ignore cleanup errors
+    }
+  }, 30000);
 
   return true;
 }
 
 /**
- * Universal blob downloader compatible with Desktop, Android, iOS Safari, and iOS PWA standalone mode.
- * On iOS / PWA, if Web Share API supports file sharing, it opens the native iOS Share Sheet ("Guardar en Archivos").
- * Otherwise, it triggers the standard download mechanism.
+ * Checks whether the current browser exposes the Web Share API.
+ * @returns {boolean}
+ */
+export function canShareFiles() {
+  return Boolean(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+}
+
+/**
+ * Direct blob downloader compatible with Desktop, Android, iOS Safari, and iOS PWA standalone mode.
+ * Always triggers a direct download without hijacking to the native Share Sheet.
  *
  * @param {Blob|ArrayBuffer|any} blobData - Binary data
  * @param {string} filename - Desired filename
@@ -77,17 +52,71 @@ export async function saveBlobFile(blobData, filename, mimeType = 'application/o
 
   try {
     const blob = blobData instanceof Blob ? blobData : new Blob([blobData], { type: mimeType });
-
-    const shared = await tryWebShareFile(blob, filename, mimeType);
-    if (shared) {
-      return true;
-    }
-
     return triggerAnchorDownload(blob, filename);
   } catch (error) {
     console.error('Failed to save blob file:', error);
     return false;
   }
+}
+
+async function attemptNativeFileShare(blob, filename, mimeType, title, text) {
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+    return null;
+  }
+  try {
+    const file = new File([blob], filename, { type: blob.type || mimeType });
+    const canShare = typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] });
+    if (!canShare) {
+      return null;
+    }
+    await navigator.share({
+      files: [file],
+      title: title || filename,
+      ...(text ? { text } : {})
+    });
+    return { shared: true, cancelled: false, fallbackDownloaded: false };
+  } catch (shareErr) {
+    if (shareErr?.name === 'AbortError') {
+      return { shared: false, cancelled: true, fallbackDownloaded: false };
+    }
+    console.debug('Web Share failed, falling back to direct download:', shareErr);
+    return null;
+  }
+}
+
+/**
+ * Explicitly shares a file via the Web Share API (`navigator.share`) when supported,
+ * falling back to direct download with an informational toast if file sharing is unavailable.
+ *
+ * @param {Blob|ArrayBuffer|any} blobData - Binary data
+ * @param {string} filename - Desired filename
+ * @param {string} [mimeType='application/octet-stream'] - Mime type
+ * @param {object} [options] - Optional { title, text, toast, t }
+ * @returns {Promise<{ shared: boolean, cancelled: boolean, fallbackDownloaded: boolean }>}
+ */
+export async function shareBlobFile(blobData, filename, mimeType = 'application/octet-stream', options = {}) {
+  if (!blobData) {
+    return { shared: false, cancelled: false, fallbackDownloaded: false };
+  }
+
+  const { title, text, toast, t } = options;
+  const blob = blobData instanceof Blob ? blobData : new Blob([blobData], { type: mimeType });
+
+  const nativeResult = await attemptNativeFileShare(blob, filename, mimeType, title, text);
+  if (nativeResult) {
+    return nativeResult;
+  }
+
+  const downloaded = triggerAnchorDownload(blob, filename);
+  if (downloaded && toast && t) {
+    toast.info(
+      t(
+        'common.shareNotSupportedFallback',
+        'Tu navegador no permite compartir archivos directamente. Se ha descargado el archivo.'
+      )
+    );
+  }
+  return { shared: false, cancelled: false, fallbackDownloaded: downloaded };
 }
 
 const notifyDownloadSuccess = (toast, t) => {
@@ -133,13 +162,13 @@ export async function downloadExportFile(endpoint, defaultFilename, toast, t) {
   }
 
   const cleanEndpoint = endpoint.replace(/^\/api\/v1\/exports\//, '').replace(/^\/exports\//, '');
-  
+
   if (activeExports.has(cleanEndpoint)) {
     return false; // Prevent duplicate triggers if already downloading
   }
-  
+
   activeExports.add(cleanEndpoint);
-  
+
   try {
     const url = `/exports/${cleanEndpoint}`;
     const response = await api.get(url, { responseType: 'blob' });

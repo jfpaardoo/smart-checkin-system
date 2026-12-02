@@ -7,6 +7,7 @@ import java.util.Base64;
 
 import javax.imageio.ImageIO;
 
+import org.springframework.samples.smartcheckin.formation.FormationService;
 import org.springframework.samples.smartcheckin.storage.SignatureStorageService;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +25,9 @@ public class SignatureImageHelper {
             return new byte[0];
         }
         String sig = signature.trim();
+        if (FormationService.ADMIN_MANUAL_CHECKOUT_MARKER.equals(sig)) {
+            return new byte[0];
+        }
         if (sig.startsWith("data:image")) {
             String[] parts = sig.split(",", 2);
             if (parts.length < 2) {
@@ -85,7 +89,7 @@ public class SignatureImageHelper {
     private static int[] calculateSignatureBounds(BufferedImage img) {
         int width = img.getWidth();
         int height = img.getHeight();
-        int[] bounds = new int[]{width, height, -1, -1};
+        int[] bounds = {width, height, -1, -1};
 
         for (int y = 0; y < height; y++) {
             updateRowBounds(img, y, width, bounds);

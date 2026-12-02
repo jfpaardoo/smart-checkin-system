@@ -110,25 +110,30 @@ public class FormationRestController {
         }
     }
 
+    private boolean isStaffRole(Authentication auth) {
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ADMIN".equals(a.getAuthority()) || "HR_MANAGER".equals(a.getAuthority()));
+    }
+
     @GetMapping
     public ResponseEntity<Object> getAllFormations(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false, defaultValue = "10") Integer size) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ADMIN"));
-        User currentUser = !isAdmin ? getCurrentUserSafe() : null;
+        boolean isStaff = isStaffRole(auth);
+        User currentUser = isStaff ? null : getCurrentUserSafe();
 
         if (page != null) {
-            Page<Formation> paged = formationService.findAllVisiblePaged(isAdmin, search, PageRequest.of(Math.max(0, page), Math.max(1, size)));
-            if (!isAdmin) {
+            Page<Formation> paged = formationService.findAllVisiblePaged(isStaff, search, PageRequest.of(Math.max(0, page), Math.max(1, size)));
+            if (!isStaff) {
                 paged = paged.map(f -> sanitizeFormationForUser(f, false, currentUser));
             }
             return ResponseEntity.ok(paged);
         }
 
-        List<Formation> list = formationService.findAllVisible(isAdmin, search);
-        if (!isAdmin) {
+        List<Formation> list = formationService.findAllVisible(isStaff, search);
+        if (!isStaff) {
             list = list.stream().map(f -> sanitizeFormationForUser(f, false, currentUser)).toList();
         }
         return ResponseEntity.ok(list);
@@ -137,11 +142,11 @@ public class FormationRestController {
     @GetMapping("/{id}")
     public ResponseEntity<Formation> getFormationById(@PathVariable Integer id) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ADMIN"));
-        User currentUser = !isAdmin ? getCurrentUserSafe() : null;
+        boolean isStaff = isStaffRole(auth);
+        User currentUser = isStaff ? null : getCurrentUserSafe();
         return formationService.findById(id)
-            .filter(f -> isAdmin || !FormationStatus.DRAFT.equals(f.getStatus()))
-            .map(f -> sanitizeFormationForUser(f, isAdmin, currentUser))
+            .filter(f -> isStaff || !FormationStatus.DRAFT.equals(f.getStatus()))
+            .map(f -> sanitizeFormationForUser(f, isStaff, currentUser))
             .map(ResponseEntity::ok)
             .orElse(ResponseEntity.notFound().build());
     }
@@ -239,6 +244,31 @@ public class FormationRestController {
         }
     }
 
+    private boolean canUserAccessFormationDocuments(Formation f, boolean isStaff) {
+        if (isStaff) {
+            return true;
+        }
+        if (FormationStatus.DRAFT.equals(f.getStatus())) {
+            return false;
+        }
+        User currentUser = userService.findCurrentUser();
+        boolean isClosed = Boolean.TRUE.equals(f.getIsClosed()) || FormationStatus.CLOSED.equals(f.getStatus());
+        boolean hasCheckedIn = currentUser != null && f.getAttendances() != null && f.getAttendances().stream()
+            .anyMatch(a -> a.getUser() != null && currentUser.getId().equals(a.getUser().getId()) && a.getCheckInDate() != null);
+        return isClosed || hasCheckedIn;
+    }
+
+    private String findMatchingDocument(Formation f, String itemId, boolean isStaff) {
+        return f.getDocumentUrls().stream()
+            .filter(doc -> isStaff || !isOfficialSheetDocument(doc))
+            .filter(doc -> {
+                String[] parts = doc.split("\\|\\|");
+                return parts.length >= 3 && itemId.equals(parts[2].trim());
+            })
+            .findFirst()
+            .orElse(null);
+    }
+
     @GetMapping("/{id}/documents/download")
     @PreAuthorize("hasAnyAuthority('ADMIN', 'HR_MANAGER', 'EMPLOYEE')")
     public ResponseEntity<byte[]> downloadFormationDocument(@PathVariable Integer id, @RequestParam String itemId) {
@@ -247,32 +277,12 @@ public class FormationRestController {
             return ResponseEntity.notFound().build();
         }
 
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean isAdmin = auth != null && auth.getAuthorities().stream()
-            .anyMatch(a -> a.getAuthority().equals("ADMIN") || a.getAuthority().equals("HR_MANAGER"));
-
-        if (!isAdmin) {
-            if (FormationStatus.DRAFT.equals(f.getStatus())) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
-            User currentUser = userService.findCurrentUser();
-            boolean isClosed = Boolean.TRUE.equals(f.getIsClosed()) || FormationStatus.CLOSED.equals(f.getStatus());
-            boolean hasCheckedIn = currentUser != null && f.getAttendances() != null && f.getAttendances().stream()
-                .anyMatch(a -> a.getUser() != null && currentUser.getId().equals(a.getUser().getId()) && a.getCheckInDate() != null);
-            if (!isClosed && !hasCheckedIn) {
-                return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-            }
+        boolean isStaff = isStaffRole(SecurityContextHolder.getContext().getAuthentication());
+        if (!canUserAccessFormationDocuments(f, isStaff)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
-        String matchedDoc = f.getDocumentUrls().stream()
-            .filter(doc -> isAdmin || !isOfficialSheetDocument(doc))
-            .filter(doc -> {
-                String[] parts = doc.split("\\|\\|");
-                return parts.length >= 3 && itemId.equals(parts[2].trim());
-            })
-            .findFirst()
-            .orElse(null);
-
+        String matchedDoc = findMatchingDocument(f, itemId, isStaff);
         if (matchedDoc == null) {
             return ResponseEntity.notFound().build();
         }

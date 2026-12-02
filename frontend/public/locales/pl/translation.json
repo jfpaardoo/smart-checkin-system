@@ -353,7 +353,10 @@
     "manualCheckoutHint": "Możesz zebrać podpis na ekranie lub bezpośrednio potwierdzić ręczne wymeldowanie.",
     "confirmManualCheckout": "Potwierdź wyjście",
     "manualCheckoutSuccess": "Ręczne wymeldowanie zapisane pomyślnie.",
-    "manualCheckoutError": "Błąd podczas zapisywania ręcznego wymeldowania."
+    "manualCheckoutError": "Błąd podczas zapisywania ręcznego wymeldowania.",
+    "manualCheckoutShort": "Ręczne wyjście",
+    "adminManualCheckoutBadge": "Wyjście zarejestrowane ręcznie przez administrację (bez podpisu graficznego)",
+    "mobilePdfHint": "Użyj Pobierz lub Otwórz w nowej karcie, aby wyświetlić ten plik PDF na urządzeniach mobilnych."
   },
   "qr": {
     "title": "QR Szkolenia",
@@ -469,7 +472,12 @@
     "docLockedBadge": "Zablokowane do czasu odprawy lub zakończenia",
     "docLockedDesc": "Materiały szkoleniowe i prezentacje zostaną automatycznie odblokowane po potwierdzeniu obecności podczas odprawy lub po zakończeniu sesji przez trenera.",
     "unlockedPostSession": "Odblokowane po zakończeniu sesji",
-    "clickToPreview": "Kliknij, aby wyświetlić podgląd"
+    "clickToPreview": "Kliknij, aby wyświetlić podgląd",
+    "scanQrTab": "Skanuj QR",
+    "manualCodeTab": "Kod Ręczny",
+    "backToCode": "Zmień kod",
+    "frontCameraShort": "Przednia",
+    "backCameraShort": "Tylna"
   },
   "checkin": {
     "schedulePrompt": "W tej chwili jestem:",
@@ -530,7 +538,8 @@
     "dateTime": "Data i godzina",
     "signatureStatus": "Podpis",
     "entry": "WEJŚCIE",
-    "exit": "WYJŚCIE"
+    "exit": "WYJŚCIE",
+    "manualCheckinOrOut": "Rejestracja Ręczna (Wejście / Wyjście)"
   },
   "common": {
     "clear": "Wyczyść",
@@ -593,7 +602,14 @@
     "verifying": "Weryfikacja...",
     "deleting": "Usuwanie...",
     "download": "Pobierz",
-    "openInNewTab": "Otwórz w nowej karcie"
+    "openInNewTab": "Otwórz w nowej karcie",
+    "share": "Udostępnij",
+    "sharing": "Udostępnianie...",
+    "downloadSuccess": "Dokument pobrany pomyślnie",
+    "downloadError": "Błąd podczas pobierania dokumentu",
+    "shareError": "Błąd podczas udostępniania dokumentu",
+    "shareNotSupportedFallback": "Twoja przeglądarka nie obsługuje bezpośredniego udostępniania plików. Plik został pobrany.",
+    "preview": "Podgląd"
   },
   "lang": {
     "es": "Español",
@@ -850,7 +866,8 @@
     "regenerateBackupCodes": "Generuj kody ponownie",
     "disablePromptMsg": "Aby wyłączyć 2FA, wprowadź bieżący kod weryfikacyjny:",
     "incorrectPassword": "Wprowadzone hasło jest nieprawidłowe.",
-    "readTerms": "Regulamin Serwisu"
+    "readTerms": "Regulamin Serwisu",
+    "shareCertificate": "Udostępnij Dyplom"
   },
   "register": {
     "company": "Firma / Miejsce Pracy",

@@ -353,7 +353,10 @@
     "manualCheckoutHint": "Sie können die Unterschrift auf dem Bildschirm erfassen oder den manuellen Check-out direkt bestätigen.",
     "confirmManualCheckout": "Check-out bestätigen",
     "manualCheckoutSuccess": "Manueller Check-out erfolgreich erfasst.",
-    "manualCheckoutError": "Fehler beim Erfassen des manuellen Check-outs."
+    "manualCheckoutError": "Fehler beim Erfassen des manuellen Check-outs.",
+    "manualCheckoutShort": "Manueller Check-out",
+    "adminManualCheckoutBadge": "Ausgang manuell durch die Verwaltung erfasst (ohne grafische Signatur)",
+    "mobilePdfHint": "Verwenden Sie Herunterladen oder In neuem Tab öffnen, um dieses PDF auf Mobilgeräten anzuzeigen."
   },
   "qr": {
     "title": "Schulungs-QR",
@@ -469,7 +472,12 @@
     "docLockedBadge": "Gesperrt bis zum Check-in oder Abschluss",
     "docLockedDesc": "Lehrmaterialien und Präsentationen werden automatisch freigeschaltet, wenn Sie Ihre Anwesenheit beim Check-in bestätigen oder der Trainer die Sitzung beendet.",
     "unlockedPostSession": "Nach Sitzungsende freigeschaltet",
-    "clickToPreview": "Klicken Sie für eine Vorschau"
+    "clickToPreview": "Klicken Sie für eine Vorschau",
+    "scanQrTab": "QR scannen",
+    "manualCodeTab": "Manueller Code",
+    "backToCode": "Code ändern",
+    "frontCameraShort": "Vorne",
+    "backCameraShort": "Hinten"
   },
   "checkin": {
     "schedulePrompt": "Im Moment bin ich:",
@@ -530,7 +538,8 @@
     "dateTime": "Datum und Uhrzeit",
     "signatureStatus": "Signatur",
     "entry": "KOMMEN",
-    "exit": "GEHEN"
+    "exit": "GEHEN",
+    "manualCheckinOrOut": "Manuelle Eingabe (Ein- / Auschecken)"
   },
   "common": {
     "clear": "Löschen",
@@ -593,7 +602,14 @@
     "verifying": "Wird überprüft...",
     "deleting": "Wird gelöscht...",
     "download": "Herunterladen",
-    "openInNewTab": "In neuem Tab öffnen"
+    "openInNewTab": "In neuem Tab öffnen",
+    "share": "Teilen",
+    "sharing": "Wird geteilt...",
+    "downloadSuccess": "Dokument erfolgreich heruntergeladen",
+    "downloadError": "Fehler beim Herunterladen des Dokuments",
+    "shareError": "Fehler beim Teilen des Dokuments",
+    "shareNotSupportedFallback": "Ihr Browser unterstützt das direkte Teilen von Dateien nicht. Die Datei wurde stattdessen heruntergeladen.",
+    "preview": "Vorschau"
   },
   "lang": {
     "es": "Español",
@@ -850,7 +866,8 @@
     "regenerateBackupCodes": "Codes neu generieren",
     "disablePromptMsg": "Um 2FA zu deaktivieren, geben Sie einen aktuellen Bestätigungscode ein:",
     "incorrectPassword": "Das eingegebene Passwort ist falsch.",
-    "readTerms": "Nutzungsbedingungen"
+    "readTerms": "Nutzungsbedingungen",
+    "shareCertificate": "Zertifikat teilen"
   },
   "register": {
     "company": "Unternehmen / Arbeitsplatz",

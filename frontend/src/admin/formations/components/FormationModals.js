@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import SignatureCanvas from 'react-signature-canvas';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDownload, faExternalLinkAlt, faSpinner } from "@fortawesome/free-solid-svg-icons";
+import { faDownload, faExternalLinkAlt, faShareNodes, faSpinner } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from "react-i18next";
 import { useToast } from "../../../components/ToastProvider";
 import api from "../../../services/api";
-import { saveBlobFile } from "../../../util/downloadExportFile";
+import { saveBlobFile, shareBlobFile } from "../../../util/downloadExportFile";
 import { getFileIconAndType, getEmbedUrl, isMicrosoftCloudHost } from "../../../util/fileUtils";
 import { formatDate } from "../../../util/dateUtils";
 import SecureImage from "../../../components/SecureImage";
@@ -13,6 +13,7 @@ import GlassModal from "../../../components/GlassModal";
 
 export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileName, formationId }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [blobUrl, setBlobUrl] = useState(null);
   const blobDataRef = useRef(null);
   const [loadingDoc, setLoadingDoc] = useState(false);
@@ -70,7 +71,16 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
   const handleProxyDownload = async () => {
     const blobData = blobDataRef.current;
     if (!blobData) return;
-    await saveBlobFile(blobData, doc.name, blobData.type || 'application/octet-stream');
+    const saved = await saveBlobFile(blobData, doc.name, blobData.type || 'application/octet-stream');
+    if (saved && toast) {
+      toast.success(t('common.downloadSuccess', 'Documento descargado con éxito'));
+    }
+  };
+
+  const handleProxyShare = async () => {
+    const blobData = blobDataRef.current;
+    if (!blobData) return;
+    await shareBlobFile(blobData, doc.name, blobData.type || 'application/octet-stream', { toast, t });
   };
 
   const modalTitle = (
@@ -105,32 +115,43 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
 
     if (fileInfo.type === 'image') {
       return (
-        <div className="mb-4 max-h-[500px] w-full overflow-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 flex justify-center">
-          <img src={blobUrl} alt={doc.name} className="max-h-[480px] object-contain rounded-lg" />
+        <div className="mb-4 max-h-[55dvh] sm:max-h-[500px] w-full overflow-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-2 flex justify-center">
+          <img src={blobUrl} alt={doc.name} className="max-h-[50dvh] sm:max-h-[480px] object-contain rounded-lg" />
         </div>
       );
     }
 
     if (fileInfo.type === 'pdf') {
+      const isCoarsePointer = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+      if (isCoarsePointer) {
+        return (
+          <div className="mb-4 flex flex-col items-center justify-center min-h-[200px] px-4 py-5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 overflow-hidden">
+            <FontAwesomeIcon icon={fileInfo.icon} style={{ fontSize: "50px", color: fileInfo.color, marginBottom: "12px" }} />
+            <p className="text-slate-600 dark:text-slate-300 font-semibold text-xs text-center px-2 mb-0 max-w-full break-words">
+              {t('formationDetails.mobilePdfHint', 'Usa Descargar o Abrir en pestaña nueva para visualizar este PDF en dispositivos móviles.')}
+            </p>
+          </div>
+        );
+      }
       return (
-        <div className="mb-4 h-[500px] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+        <div className="mb-4 h-[55dvh] sm:h-[500px] min-h-[260px] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
           <iframe
             src={blobUrl}
             width="100%"
             height="100%"
             style={{ border: 'none' }}
             title={doc.name}
-            sandbox="allow-scripts allow-popups"
+            sandbox="allow-same-origin allow-popups"
           ></iframe>
         </div>
       );
     }
 
     return (
-      <div className="mb-4 flex flex-col items-center justify-center h-[200px] bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+      <div className="mb-4 flex flex-col items-center justify-center min-h-[200px] px-4 py-5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 overflow-hidden">
         <FontAwesomeIcon icon={fileInfo.icon} style={{ fontSize: "50px", color: fileInfo.color, marginBottom: "12px" }} />
-        <h5 className="text-slate-600 dark:text-slate-300 font-bold text-sm mb-1">{doc.name}</h5>
-        <p className="text-slate-400 text-xs text-center px-4 mb-0">
+        <h5 className="text-slate-600 dark:text-slate-300 font-bold text-sm mb-1 max-w-full break-all text-center">{doc.name}</h5>
+        <p className="text-slate-400 text-xs text-center px-2 mb-0 max-w-full break-words">
           {t('formationDetails.downloadReady', 'Documento listo para descargar directamente sin iniciar sesión.')}
         </p>
       </div>
@@ -154,8 +175,8 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
       }
     >
       <div className="p-2 text-center">
-        <div className="p-4 bg-white/70 dark:bg-slate-800/70 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-700">
-          <h5 className="text-slate-800 dark:text-slate-100 mb-3 break-all font-bold">{doc.name}</h5>
+        <div className="p-4 bg-white/70 dark:bg-slate-800/70 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <h5 className="text-slate-800 dark:text-slate-100 mb-3 break-all max-w-full font-bold">{doc.name}</h5>
 
           {useProxy ? (
             <>
@@ -169,6 +190,14 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
                   >
                     <FontAwesomeIcon icon={faDownload} />
                     {t('common.download', 'Descargar')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleProxyShare}
+                    className="px-4 py-2 inline-flex items-center justify-center gap-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition-colors cursor-pointer"
+                  >
+                    <FontAwesomeIcon icon={faShareNodes} />
+                    {t('common.share', 'Compartir')}
                   </button>
                   {(fileInfo.type === 'pdf' || fileInfo.type === 'image') && (
                     <a
@@ -225,6 +254,35 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
         </div>
       </div>
     </GlassModal>
+  );
+}
+
+function renderAttendanceSignature(attendance, t) {
+  if (attendance.signature === 'ADMIN_MANUAL_CHECKOUT') {
+    return (
+      <div className="text-center p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+        <small className="text-emerald-700 dark:text-emerald-300 font-semibold">
+          {t('formationDetails.adminManualCheckoutBadge', 'Salida registrada manualmente por administración (sin firma gráfica)')}
+        </small>
+      </div>
+    );
+  }
+  if (attendance.signature) {
+    return (
+      <div className="mx-auto max-w-[265px] bg-white rounded-xl border border-dashed border-slate-300 p-2 shadow-inner overflow-hidden flex justify-center items-center">
+        <SecureImage 
+          src={attendance.signature.startsWith('data:image') ? attendance.signature : `/api/v1/signatures/${attendance.signature}`} 
+          alt={`Firma de ${attendance.user.firstName}`}
+          className="w-full h-[110px] object-contain block mx-auto" 
+          loading="lazy"
+        />
+      </div>
+    );
+  }
+  return (
+    <div className="text-center p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+      <small className="text-slate-400">{t('formationDetails.noSignature')}</small>
+    </div>
   );
 }
 
@@ -309,20 +367,7 @@ export function AttendanceDetailsModal({ isOpen, toggle, attendance, formationNa
 
             <div>
               <span className="text-slate-400 text-xs font-semibold block mb-1">{t('formationDetails.digitalSignature')}:</span>
-              {attendance.signature ? (
-                <div className="mx-auto max-w-[265px] bg-white rounded-xl border border-dashed border-slate-300 p-2 shadow-inner overflow-hidden flex justify-center items-center">
-                  <SecureImage 
-                    src={attendance.signature.startsWith('data:image') ? attendance.signature : `/api/v1/signatures/${attendance.signature}`} 
-                    alt={`Firma de ${attendance.user.firstName}`}
-                    className="w-full h-[110px] object-contain block mx-auto" 
-                    loading="lazy"
-                  />
-                </div>
-              ) : (
-                <div className="text-center p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                  <small className="text-slate-400">{t('formationDetails.noSignature')}</small>
-                </div>
-              )}
+              {renderAttendanceSignature(attendance, t)}
             </div>
           </div>
         )}
@@ -448,7 +493,7 @@ export function CloseFormationModal({ isOpen, toggle, formation, onCloseFormatio
               {t('common.clear', 'Limpiar')}
             </button>
           </div>
-          <div className="border border-dashed border-slate-300 dark:border-slate-600 rounded-2xl bg-white overflow-hidden shadow-inner flex justify-center items-center">
+          <div className="w-full max-w-[380px] mx-auto border border-dashed border-slate-300 dark:border-slate-600 rounded-2xl bg-white overflow-hidden shadow-inner flex justify-center items-center">
             <SignatureCanvas
               ref={sigCanvas}
               penColor="#000000"
@@ -545,7 +590,7 @@ export function AdminCheckoutModal({ isOpen, toggle, attendance, onConfirmChecko
               {t('common.clear', 'Limpiar')}
             </button>
           </div>
-          <div className="border border-dashed border-slate-300 dark:border-slate-600 rounded-2xl bg-white overflow-hidden shadow-inner flex justify-center items-center">
+          <div className="w-full max-w-[380px] mx-auto border border-dashed border-slate-300 dark:border-slate-600 rounded-2xl bg-white overflow-hidden shadow-inner flex justify-center items-center">
             <SignatureCanvas
               ref={sigCanvas}
               penColor="#000000"

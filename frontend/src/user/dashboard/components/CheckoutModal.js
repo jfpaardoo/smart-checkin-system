@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import GlassModal from '../../../components/GlassModal';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCamera, faCameraRotate } from '@fortawesome/free-solid-svg-icons';
+import { faCamera, faCameraRotate, faKeyboard, faQrcode } from '@fortawesome/free-solid-svg-icons';
 import { useQrScanner } from '../../../hooks/useQrScanner';
 import GlassDropdown from '../../../components/GlassDropdown';
 import ManualCheckinForm from '../../checkin/components/ManualCheckinForm';
@@ -53,17 +53,45 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
   const handleClose = () => {
     const el = document.getElementById('checkout-qr-reader');
     if (el) el.innerHTML = '';
-    stopScannerSafely();
+    void stopScannerSafely();
     setStep(initialStep);
     setIsManualCheckout(false);
     validatedTokenRef.current = '';
-    resetScannerState();
+    void resetScannerState();
     onClose();
   };
 
   const renderScanStep = () => (
     <div>
-      <h5 className="text-center mb-2 text-sm font-semibold text-slate-800 dark:text-slate-100">{t('dashboard.scanStep')}</h5>
+      <h5 className="text-center mb-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100">{t('dashboard.scanStep')}</h5>
+
+      <div className="mb-3 mx-auto max-w-[300px] p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/70 border border-white/60 dark:border-white/10 flex gap-1">
+        <button
+          type="button"
+          onClick={() => setIsManualCheckout(false)}
+          className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all duration-200 inline-flex items-center justify-center gap-1.5 border-0 cursor-pointer ${
+            !isManualCheckout
+              ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-xs'
+              : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+          }`}
+        >
+          <FontAwesomeIcon icon={faQrcode} className={!isManualCheckout ? 'text-[#73841e] dark:text-[#d4e84a]' : ''} />
+          <span>{t('dashboard.scanQrTab', 'Escanear QR')}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsManualCheckout(true)}
+          className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all duration-200 inline-flex items-center justify-center gap-1.5 border-0 cursor-pointer ${
+            isManualCheckout
+              ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-xs'
+              : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+          }`}
+        >
+          <FontAwesomeIcon icon={faKeyboard} className={isManualCheckout ? 'text-[#73841e] dark:text-[#d4e84a]' : ''} />
+          <span>{t('dashboard.manualCodeTab', 'Código Manual')}</span>
+        </button>
+      </div>
+
       {!isManualCheckout ? (
         <>
           <div className="mb-2 mx-auto max-w-[300px] flex items-center justify-center gap-2">
@@ -81,10 +109,16 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
               type="button"
               className="da-btn da-btn-secondary px-2.5 py-2 rounded-full text-xs font-semibold shrink-0 inline-flex items-center gap-1.5"
               onClick={toggleCamera}
-              title={facingMode === 'environment' ? 'Cambiar a frontal' : 'Cambiar a trasera'}
+              title={facingMode === 'environment'
+                ? t('checkin.useFrontCamera', 'Cambiar a cámara frontal')
+                : t('checkin.useBackCamera', 'Cambiar a cámara trasera')}
             >
               <FontAwesomeIcon icon={faCameraRotate} />
-              <span className="text-[11px]">{facingMode === 'environment' ? 'Frontal' : 'Trasera'}</span>
+              <span className="text-[11px]">
+                {facingMode === 'environment'
+                  ? t('dashboard.frontCameraShort', 'Frontal')
+                  : t('dashboard.backCameraShort', 'Trasera')}
+              </span>
             </button>
           </div>
 
@@ -135,12 +169,16 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
         <SignatureStep
           onSubmit={async (signatureBase64) => {
             try {
-              await onSubmitCheckout(signatureBase64, validatedTokenRef.current);
-              handleClose();
+              const ok = await onSubmitCheckout(signatureBase64, validatedTokenRef.current);
+              if (ok !== false) {
+                handleClose();
+              }
             } catch (err) {
               console.error('Error al procesar checkout de formación:', err);
             }
           }}
+          onCancel={() => setStep('scan')}
+          cancelLabel={t('dashboard.backToCode', 'Cambiar código')}
           submitLabel={t('dashboard.confirmCheckout')}
         />
       )}

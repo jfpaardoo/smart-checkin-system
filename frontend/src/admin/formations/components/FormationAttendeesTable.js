@@ -228,8 +228,8 @@ export default function FormationAttendeesTable({
                               type="button"
                               className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-rose-500 hover:text-rose-700 hover:bg-rose-500/20 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer"
                               onClick={() => onDownloadPdf(att.id)}
-                              title="PDF"
-                              aria-label="Descargar PDF"
+                              title={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
+                              aria-label={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
                             >
                               <FontAwesomeIcon icon={faFilePdf} />
                             </button>
@@ -239,12 +239,13 @@ export default function FormationAttendeesTable({
                           {!formation?.isClosed && hasCheckedIn && !isCompleted && onManualCheckout && (
                             <button
                               type="button"
-                              className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer"
+                              className="px-2.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center gap-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
                               onClick={() => onManualCheckout(att)}
                               title={t('formationDetails.manualCheckout', 'Registrar salida manual')}
                               aria-label={t('formationDetails.manualCheckout', 'Registrar salida manual')}
                             >
                               <FontAwesomeIcon icon={faRightFromBracket} />
+                              <span>{t('formationDetails.manualCheckoutShort', 'Check-out manual')}</span>
                             </button>
                           )}
 
@@ -313,7 +314,8 @@ export default function FormationAttendeesTable({
                         type="button"
                         className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-rose-500 hover:bg-rose-500/20 inline-flex items-center justify-center shadow-xs cursor-pointer"
                         onClick={() => onDownloadPdf(att.id)}
-                        title="PDF"
+                        title={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
+                        aria-label={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
                       >
                         <FontAwesomeIcon icon={faFilePdf} />
                       </button>
@@ -322,12 +324,13 @@ export default function FormationAttendeesTable({
                     {!formation?.isClosed && hasCheckedIn && !isCompleted && onManualCheckout && (
                       <button
                         type="button"
-                        className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 inline-flex items-center justify-center shadow-xs cursor-pointer"
+                        className="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 inline-flex items-center justify-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer"
                         onClick={() => onManualCheckout(att)}
                         title={t('formationDetails.manualCheckout', 'Registrar salida manual')}
                         aria-label={t('formationDetails.manualCheckout', 'Registrar salida manual')}
                       >
                         <FontAwesomeIcon icon={faRightFromBracket} />
+                        <span>{t('formationDetails.manualCheckoutShort', 'Check-out manual')}</span>
                       </button>
                     )}
 

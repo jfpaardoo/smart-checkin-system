@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.samples.smartcheckin.configuration.SecurityConfiguration;
 import org.springframework.samples.smartcheckin.formation.Formation;
+import org.springframework.samples.smartcheckin.formation.FormationAttendance;
 import org.springframework.samples.smartcheckin.formation.FormationService;
 import org.springframework.samples.smartcheckin.formation.FormationStatus;
 import org.springframework.samples.smartcheckin.storage.SignatureStorageService;
@@ -38,7 +40,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-@SuppressWarnings({"null", "java:S1313"})
+@SuppressWarnings("java:S1313")
 @WebMvcTest(controllers = CheckinRestController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = SecurityConfiguration.class)
 class CheckinRestControllerTests {
 
@@ -153,7 +155,8 @@ class CheckinRestControllerTests {
 		when(userService.findCurrentUser()).thenReturn(user);
 		when(totpService.verifyToken(DEFAULT_QR_TOKEN)).thenReturn(true);
 
-		// Malicious client claims they are at (28, -15) and sets adminLat/adminLng to match
+		// Malicious client claims they are at (28, -15) and sets adminLat/adminLng to
+		// match
 		QrCheckinRequest req = new QrCheckinRequest();
 		req.setToken(DEFAULT_QR_TOKEN);
 		req.setUserLat(28.0);
@@ -213,19 +216,19 @@ class CheckinRestControllerTests {
 		req.setAdminLat(37.4000);
 		req.setAdminLng(-6.0000);
 
-    	when(userService.findCurrentUser()).thenReturn(user);
-    	when(formationService.findAll()).thenReturn(List.of(formation));
-    	when(totpService.verifyToken(eq(TOKEN_123456), any())).thenReturn(true);
+		when(userService.findCurrentUser()).thenReturn(user);
+		when(formationService.findAll()).thenReturn(List.of(formation));
+		when(totpService.verifyToken(eq(TOKEN_123456), any())).thenReturn(true);
 
-    	mockMvc.perform(post(BASE_URL + QR_FICHAJE_URL)
-            	.with(csrf())
-            	.with(request -> {
-                	request.setRemoteAddr("10.0.0.101");
-                	return request;
-            	})
-            	.contentType(MediaType.APPLICATION_JSON)
-            	.content(objectMapper.writeValueAsString(req)))
-            	.andExpect(status().isForbidden());
+		mockMvc.perform(post(BASE_URL + QR_FICHAJE_URL)
+				.with(csrf())
+				.with(request -> {
+					request.setRemoteAddr("10.0.0.101");
+					return request;
+				})
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(req)))
+				.andExpect(status().isForbidden());
 	}
 
 	@Test
@@ -239,7 +242,8 @@ class CheckinRestControllerTests {
 		formation.setStatus(FormationStatus.PUBLISHED);
 		when(formationService.findAll()).thenReturn(List.of(formation));
 		when(totpService.verifyToken(eq(TOKEN_123456), any())).thenReturn(true);
-		when(formationService.registerAttendance(eq(5), eq(user), any())).thenThrow(new RuntimeException("Database error"));
+		when(formationService.registerAttendance(eq(5), eq(user), any()))
+				.thenThrow(new RuntimeException("Database error"));
 
 		QrCheckinRequest req = new QrCheckinRequest();
 		req.setToken(TOKEN_123456);
@@ -477,65 +481,65 @@ class CheckinRestControllerTests {
 	@WithMockUser
 	void testResolveFormationReturnsNullWhenFormationIdTokenInvalid() throws Exception {
 
-    	Formation formation = new Formation();
-    	formation.setId(100);
+		Formation formation = new Formation();
+		formation.setId(100);
 
-    	QrCheckinRequest req = new QrCheckinRequest();
-    	req.setToken(TOKEN_123456);
+		QrCheckinRequest req = new QrCheckinRequest();
+		req.setToken(TOKEN_123456);
 		req.setUserLat(40.0);
 		req.setUserLng(-3.0);
 		req.setAdminLat(40.0);
 		req.setAdminLng(-3.0); // exactamente 6 caracteres
-    	req.setFormationId(100L);
+		req.setFormationId(100L);
 
-    	when(userService.findCurrentUser()).thenReturn(user);
-    	when(formationService.findAll()).thenReturn(List.of(formation));
+		when(userService.findCurrentUser()).thenReturn(user);
+		when(formationService.findAll()).thenReturn(List.of(formation));
 
-    	// El token de formación es inválido
-    	when(totpService.verifyToken(TOKEN_123456, 100L)).thenReturn(false);
+		// El token de formación es inválido
+		when(totpService.verifyToken(TOKEN_123456, 100L)).thenReturn(false);
 
-    	// El token global también es inválido
-    	when(totpService.verifyToken(TOKEN_123456)).thenReturn(false);
+		// El token global también es inválido
+		when(totpService.verifyToken(TOKEN_123456)).thenReturn(false);
 
-    	mockMvc.perform(post(BASE_URL + QR_FICHAJE_URL)
-            	.with(csrf())
-            	.with(request -> {
-                	request.setRemoteAddr("10.0.0.102");
-                	return request;
-            	})
-            	.contentType(MediaType.APPLICATION_JSON)
-            	.content(objectMapper.writeValueAsString(req)))
-            	.andExpect(status().isBadRequest())
-            	.andExpect(jsonPath("$.message").value("El código o QR de formación ha expirado o no es válido."));
+		mockMvc.perform(post(BASE_URL + QR_FICHAJE_URL)
+				.with(csrf())
+				.with(request -> {
+					request.setRemoteAddr("10.0.0.102");
+					return request;
+				})
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(req)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message").value("El código o QR de formación ha expirado o no es válido."));
 	}
 
-    @Test
-    @WithMockUser
-    void testResolveFormationReturnsNullWhenNoFormationMatchesToken() throws Exception {
-    	Formation formation = new Formation();
-    	formation.setId(300);
+	@Test
+	@WithMockUser
+	void testResolveFormationReturnsNullWhenNoFormationMatchesToken() throws Exception {
+		Formation formation = new Formation();
+		formation.setId(300);
 
-    	QrCheckinRequest req = new QrCheckinRequest();
-    	req.setToken(WRONG_TOKEN_VAL);
+		QrCheckinRequest req = new QrCheckinRequest();
+		req.setToken(WRONG_TOKEN_VAL);
 		req.setUserLat(40.0);
 		req.setUserLng(-3.0);
 		req.setAdminLat(40.0);
 		req.setAdminLng(-3.0);
 
-    	when(userService.findCurrentUser()).thenReturn(user);
-    	when(formationService.findAll()).thenReturn(List.of(formation));
-    	when(totpService.verifyToken(WRONG_TOKEN_VAL, 300)).thenReturn(false);
-    	when(totpService.verifyToken(WRONG_TOKEN_VAL)).thenReturn(false);
+		when(userService.findCurrentUser()).thenReturn(user);
+		when(formationService.findAll()).thenReturn(List.of(formation));
+		when(totpService.verifyToken(WRONG_TOKEN_VAL, 300)).thenReturn(false);
+		when(totpService.verifyToken(WRONG_TOKEN_VAL)).thenReturn(false);
 
-    	mockMvc.perform(post(BASE_URL + QR_FICHAJE_URL)
-            	.with(csrf())
-            	.with(request -> {
-                	request.setRemoteAddr("10.0.0.103");
-                	return request;
-            	})
-            	.contentType(MediaType.APPLICATION_JSON)
-            	.content(objectMapper.writeValueAsString(req)))
-            	.andExpect(status().isBadRequest());
+		mockMvc.perform(post(BASE_URL + QR_FICHAJE_URL)
+				.with(csrf())
+				.with(request -> {
+					request.setRemoteAddr("10.0.0.103");
+					return request;
+				})
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(req)))
+				.andExpect(status().isBadRequest());
 	}
 
 	@Test
@@ -544,7 +548,7 @@ class CheckinRestControllerTests {
 		user.setIsWorking(false);
 		when(userService.findCurrentUser()).thenReturn(user);
 		when(formationService.findAll()).thenReturn(List.of());
-		when(totpService.getCachedAdminLocation(null)).thenReturn(new double[]{40.0, -3.0});
+		when(totpService.getCachedAdminLocation(null)).thenReturn(new double[] { 40.0, -3.0 });
 		when(totpService.verifyToken(DEFAULT_QR_TOKEN)).thenReturn(true);
 		when(checkInService.performCheckIn(user, CheckinType.ENTRADA)).thenReturn(checkin);
 
@@ -614,7 +618,8 @@ class CheckinRestControllerTests {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(objectMapper.writeValueAsString(req)))
 				.andExpect(status().isForbidden())
-				.andExpect(jsonPath(JSON_PATH_MESSAGE).value("El código no contiene ubicación válida del administrador para validar la distancia."));
+				.andExpect(jsonPath(JSON_PATH_MESSAGE)
+						.value("El código no contiene ubicación válida del administrador para validar la distancia."));
 	}
 
 	@Test
@@ -700,4 +705,96 @@ class CheckinRestControllerTests {
 				.content(objectMapper.writeValueAsString(list)))
 				.andExpect(status().isBadRequest());
 	}
-}
+
+	@Test
+	@WithMockUser
+	void qrFormationCheckoutNeedsSignatureReturnsAcceptedWithoutConsumingToken() throws Exception {
+		user.setPersonalCode("1234");
+		Formation f = new Formation();
+		f.setId(55);
+		f.setName("Seguridad en Planta");
+		f.setStatus(FormationStatus.PUBLISHED);
+		f.setIsClosed(false);
+
+		FormationAttendance openAtt = new FormationAttendance();
+		openAtt.setFormation(f);
+		openAtt.setUser(user);
+		openAtt.setCheckInDate(LocalDateTime.now(ZoneId.systemDefault()).minusHours(1));
+		openAtt.setCheckOutDate(null);
+
+		when(userService.findCurrentUser()).thenReturn(user);
+		when(totpService.verifyToken(DEFAULT_QR_TOKEN, 55)).thenReturn(true);
+		when(formationService.findById(55)).thenReturn(Optional.of(f));
+		when(totpService.getCachedAdminLocation(55)).thenReturn(new double[] { 40.0, -3.0 });
+		when(totpService.isTokenConsumedForUser(DEFAULT_QR_TOKEN, 1)).thenReturn(false);
+		when(formationService.findAttendanceByFormationAndUser(55, user)).thenReturn(Optional.of(openAtt));
+
+		QrCheckinRequest req = new QrCheckinRequest();
+		req.setToken(DEFAULT_QR_TOKEN);
+		req.setFormationId(55L);
+		req.setUserLat(40.0);
+		req.setUserLng(-3.0);
+
+		mockMvc.perform(post(BASE_URL + QR_FICHAJE_URL)
+				.with(csrf())
+				.with(request -> {
+					request.setRemoteAddr("10.0.0.108");
+					return request;
+				})
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(req)))
+				.andExpect(status().isAccepted())
+				.andExpect(jsonPath("$.needsSignature").value(true))
+				.andExpect(jsonPath("$.formationId").value(55))
+				.andExpect(jsonPath("$.formationName").value("Seguridad en Planta"));
+
+		verify(totpService, never()).markTokenConsumedForUser(DEFAULT_QR_TOKEN, 1);
+	}
+
+	@Test
+	@WithMockUser
+	void qrFormationCheckoutWithSignatureCompletesSalida() throws Exception {
+		user.setPersonalCode("1234");
+		Formation f = new Formation();
+		f.setId(55);
+		f.setName("Seguridad en Planta");
+		f.setStatus(FormationStatus.PUBLISHED);
+		f.setIsClosed(false);
+
+		FormationAttendance openAtt = new FormationAttendance();
+		openAtt.setFormation(f);
+		openAtt.setUser(user);
+		openAtt.setCheckInDate(LocalDateTime.now(ZoneId.systemDefault()).minusHours(1));
+		openAtt.setCheckOutDate(null);
+
+		when(userService.findCurrentUser()).thenReturn(user);
+		when(totpService.verifyToken(DEFAULT_QR_TOKEN, 55)).thenReturn(true);
+		when(formationService.findById(55)).thenReturn(Optional.of(f));
+		when(totpService.getCachedAdminLocation(55)).thenReturn(new double[] { 40.0, -3.0 });
+		when(totpService.isTokenConsumedForUser(DEFAULT_QR_TOKEN, 1)).thenReturn(false);
+		when(formationService.findAttendanceByFormationAndUser(55, user)).thenReturn(Optional.of(openAtt));
+		when(formationService.checkoutAttendance(55, "1234", "data:image/png;base64,sig", DEFAULT_QR_TOKEN))
+				.thenReturn(f);
+
+		QrCheckinRequest req = new QrCheckinRequest();
+		req.setToken(DEFAULT_QR_TOKEN);
+		req.setFormationId(55L);
+		req.setUserLat(40.0);
+		req.setUserLng(-3.0);
+		req.setSignature("data:image/png;base64,sig");
+
+		mockMvc.perform(post(BASE_URL + QR_FICHAJE_URL)
+				.with(csrf())
+				.with(request -> {
+					request.setRemoteAddr("10.0.0.109");
+					return request;
+				})
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(req)))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.formationId").value(55))
+				.andExpect(jsonPath("$.checkin.type").value("SALIDA"));
+
+		verify(totpService, times(1)).markTokenConsumedForUser(DEFAULT_QR_TOKEN, 1);
+	}
+}

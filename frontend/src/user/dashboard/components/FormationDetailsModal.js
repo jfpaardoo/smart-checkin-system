@@ -6,10 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { getCleanFileInfo } from '../../../util/fileUtils';
 import { formatDate } from '../../../util/dateUtils';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFilePdf, faDownload, faExternalLinkAlt, faEye, faLock } from '@fortawesome/free-solid-svg-icons';
+import { faFilePdf, faDownload, faShareNodes, faExternalLinkAlt, faEye, faLock, faRightFromBracket, faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { DocumentPreviewModal } from '../../../admin/formations/components/FormationModals';
+import { useToast } from '../../../components/ToastProvider';
 import api from '../../../services/api';
-import { saveBlobFile } from '../../../util/downloadExportFile';
+import { saveBlobFile, shareBlobFile } from '../../../util/downloadExportFile';
 
 function getExtBadge(name) {
   if (!name) return 'FILE';
@@ -40,19 +41,41 @@ function LockedDocumentationNotice({ t }) {
   );
 }
 
-function FormationDocumentList({ formationId, documentUrls, isClosedWithoutCheckin, t, onPreview }) {
+function FormationDocumentList({ formationId, documentUrls, isClosedWithoutCheckin, t, toast, onPreview }) {
+  const [busyDocKey, setBusyDocKey] = useState(null);
+
   if (!documentUrls || documentUrls.length === 0) return null;
 
-  const handleDirectDownload = async (e, fileMeta) => {
+  const handleDocAction = async (e, fileMeta, mode) => {
     e.stopPropagation();
+    const actionKey = `${mode}:${fileMeta.itemId}`;
+    if (busyDocKey) return;
+    setBusyDocKey(actionKey);
     try {
       const res = await api.get(`/formations/${formationId}/documents/download`, {
         params: { itemId: fileMeta.itemId },
         responseType: 'blob'
       });
-      await saveBlobFile(res.data, fileMeta.name, res.data.type || 'application/octet-stream');
+      const mimeType = res.data?.type || 'application/octet-stream';
+      if (mode === 'share') {
+        await shareBlobFile(res.data, fileMeta.name, mimeType, { toast, t });
+      } else {
+        const saved = await saveBlobFile(res.data, fileMeta.name, mimeType);
+        if (saved && toast) {
+          toast.success(t('common.downloadSuccess', 'Documento descargado con éxito'));
+        }
+      }
     } catch (err) {
-      console.error('Error downloading document:', err);
+      console.error(`Error ${mode}ing document:`, err);
+      if (toast) {
+        toast.error(
+          mode === 'share'
+            ? t('common.shareError', 'Error al compartir el documento')
+            : t('common.downloadError', 'Error al descargar el documento')
+        );
+      }
+    } finally {
+      setBusyDocKey(null);
     }
   };
 
@@ -74,21 +97,23 @@ function FormationDocumentList({ formationId, documentUrls, isClosedWithoutCheck
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-56 overflow-y-auto p-1 pr-1.5">
+      <div className="grid grid-cols-1 gap-2.5 max-h-60 overflow-y-auto p-1 pr-1.5">
         {documentUrls.map((item) => {
           const fileMeta = getCleanFileInfo(item);
           const extBadge = getExtBadge(fileMeta.name);
+          const isDownloadingThis = busyDocKey === `download:${fileMeta.itemId}`;
+          const isSharingThis = busyDocKey === `share:${fileMeta.itemId}`;
 
           return (
             <div
               key={item}
-              className="group relative flex items-center justify-between p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700/70 hover:border-[#b3c34c]/60 dark:hover:border-[#b3c34c]/60 shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5"
+              className="group relative flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700/70 hover:border-[#b3c34c]/60 dark:hover:border-[#b3c34c]/60 shadow-xs hover:shadow-md transition-all duration-200"
             >
               <button
                 type="button"
                 onClick={() => onPreview({ url: fileMeta.url, name: fileMeta.name, itemId: fileMeta.itemId, formationId })}
                 className="flex items-center gap-3 min-w-0 flex-1 text-left bg-transparent border-0 p-0 m-0 cursor-pointer"
-                title={`Previsualizar ${fileMeta.name}`}
+                title={`${t('common.preview', 'Previsualizar')} ${fileMeta.name}`}
               >
                 <div
                   className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform group-hover:scale-105"
@@ -116,23 +141,38 @@ function FormationDocumentList({ formationId, documentUrls, isClosedWithoutCheck
               </button>
 
               {fileMeta.itemId && formationId ? (
-                <button
-                  type="button"
-                  onClick={(e) => handleDirectDownload(e, fileMeta)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex-shrink-0 ms-1 bg-transparent border-0 cursor-pointer"
-                  title={t('common.download', 'Descargar')}
-                  aria-label={`${t('common.download', 'Descargar')} ${fileMeta.name}`}
-                >
-                  <FontAwesomeIcon icon={faDownload} size="xs" />
-                </button>
+                <div className="flex items-center justify-end gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={Boolean(busyDocKey)}
+                    onClick={(e) => handleDocAction(e, fileMeta, 'download')}
+                    className="px-2.5 py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/25 transition-colors inline-flex items-center gap-1.5 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                    title={t('common.download', 'Descargar')}
+                    aria-label={`${t('common.download', 'Descargar')} ${fileMeta.name}`}
+                  >
+                    <FontAwesomeIcon icon={isDownloadingThis ? faSpinner : faDownload} spin={isDownloadingThis} size="xs" />
+                    <span>{t('common.download', 'Descargar')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(busyDocKey)}
+                    onClick={(e) => handleDocAction(e, fileMeta, 'share')}
+                    className="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 transition-colors inline-flex items-center gap-1.5 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                    title={t('common.share', 'Compartir')}
+                    aria-label={`${t('common.share', 'Compartir')} ${fileMeta.name}`}
+                  >
+                    <FontAwesomeIcon icon={isSharingThis ? faSpinner : faShareNodes} spin={isSharingThis} size="xs" />
+                    <span>{t('common.share', 'Compartir')}</span>
+                  </button>
+                </div>
               ) : (
                 <a
                   href={fileMeta.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex-shrink-0 ms-1"
-                  title="Abrir en pestaña nueva"
-                  aria-label={`Abrir ${fileMeta.name} en pestaña nueva`}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex-shrink-0 ms-1 self-end sm:self-center"
+                  title={t('common.openInNewTab', 'Abrir en pestaña nueva')}
+                  aria-label={`${t('common.openInNewTab', 'Abrir en pestaña nueva')}: ${fileMeta.name}`}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <FontAwesomeIcon icon={faExternalLinkAlt} size="xs" />
@@ -175,25 +215,39 @@ function FormationModalStatusBadge({ checkInDate, checkOutDate, isClosed, t }) {
   );
 }
 
-function CertificateDownloadButton({ isCompleted, attendanceId, isScheduled, onDownload, downloading, t }) {
-  if (!isCompleted || !attendanceId || isScheduled) return <div />;
+function CertificateActionButtons({ isCompleted, attendanceId, isScheduled, onDownload, onShare, downloading, sharing, t }) {
+  if (!isCompleted || !attendanceId || isScheduled) return null;
   return (
-    <GlassButton
-      type="button"
-      variant="secondary"
-      className="text-xs font-bold px-4 py-2.5 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
-      onClick={onDownload}
-      disabled={downloading}
-      icon={<FontAwesomeIcon icon={faFilePdf} />}
-    >
-      <span>{downloading ? t('common.downloading', 'Descargando...') : t('profile.downloadCertificate', 'Descargar Diploma PDF')}</span>
-    </GlassButton>
+    <div className="flex flex-wrap items-center gap-2">
+      <GlassButton
+        type="button"
+        variant="secondary"
+        className="text-xs font-bold px-3.5 py-2.5 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
+        onClick={onDownload}
+        disabled={downloading || sharing}
+        icon={<FontAwesomeIcon icon={downloading ? faSpinner : faFilePdf} spin={downloading} />}
+      >
+        <span>{downloading ? t('common.downloading', 'Descargando...') : t('profile.downloadCertificate', 'Descargar Diploma PDF')}</span>
+      </GlassButton>
+      <GlassButton
+        type="button"
+        variant="secondary"
+        className="text-xs font-bold px-3.5 py-2.5 rounded-xl border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 flex items-center gap-2"
+        onClick={onShare}
+        disabled={downloading || sharing}
+        icon={<FontAwesomeIcon icon={sharing ? faSpinner : faShareNodes} spin={sharing} />}
+      >
+        <span>{sharing ? t('common.sharing', 'Compartiendo...') : t('profile.shareCertificate', 'Compartir Diploma')}</span>
+      </GlassButton>
+    </div>
   );
 }
 
-export default function FormationDetailsModal({ isOpen, onClose, selectedAtt }) {
+export default function FormationDetailsModal({ isOpen, onClose, selectedAtt, onCheckout }) {
   const { t } = useTranslation();
+  const toast = useToast();
   const [downloadingCert, setDownloadingCert] = useState(false);
+  const [sharingCert, setSharingCert] = useState(false);
   const [previewDoc, setPreviewDoc] = useState(null);
 
   if (!selectedAtt) return null;
@@ -202,17 +256,35 @@ export default function FormationDetailsModal({ isOpen, onClose, selectedAtt }) 
   const isClosed = Boolean(selectedAtt.formation?.isClosed || selectedAtt.formation?.status === 'CLOSED');
   const canAccessDocuments = hasCheckedIn || isClosed;
   const isCompleted = Boolean(selectedAtt.checkOutDate);
+  const canCheckoutNow = hasCheckedIn && !isCompleted && !isClosed && typeof onCheckout === 'function';
 
-  const handleDownloadCertificate = async () => {
+  const handleCertificateAction = async (mode) => {
     if (!selectedAtt?.id) return;
-    setDownloadingCert(true);
+    if (mode === 'share') setSharingCert(true);
+    else setDownloadingCert(true);
     try {
       const res = await api.get(`/certificates/attendance/${selectedAtt.id}`, { responseType: 'blob' });
-      await saveBlobFile(res.data, `certificado_${selectedAtt.id}.pdf`, 'application/pdf');
+      const filename = `certificado_${selectedAtt.id}.pdf`;
+      if (mode === 'share') {
+        await shareBlobFile(res.data, filename, 'application/pdf', { toast, t });
+      } else {
+        const saved = await saveBlobFile(res.data, filename, 'application/pdf');
+        if (saved && toast) {
+          toast.success(t('common.downloadSuccess', 'Documento descargado con éxito'));
+        }
+      }
     } catch (error) {
-      console.error("Error downloading certificate PDF", error);
+      console.error(`Error ${mode}ing certificate PDF`, error);
+      if (toast) {
+        toast.error(
+          mode === 'share'
+            ? t('common.shareError', 'Error al compartir el documento')
+            : t('common.downloadError', 'Error al descargar el documento')
+        );
+      }
     } finally {
       setDownloadingCert(false);
+      setSharingCert(false);
     }
   };
 
@@ -271,6 +343,7 @@ export default function FormationDetailsModal({ isOpen, onClose, selectedAtt }) 
               documentUrls={selectedAtt.formation.documentUrls}
               isClosedWithoutCheckin={isClosed && !hasCheckedIn}
               t={t}
+              toast={toast}
               onPreview={setPreviewDoc}
             />
           ) : (
@@ -292,20 +365,38 @@ export default function FormationDetailsModal({ isOpen, onClose, selectedAtt }) 
         </div>
 
         {/* Footer con acciones */}
-        <div className="flex items-center justify-between gap-3 pt-3">
-          <CertificateDownloadButton
-            isCompleted={isCompleted}
-            attendanceId={selectedAtt.id}
-            isScheduled={selectedAtt.isScheduled}
-            onDownload={handleDownloadCertificate}
-            downloading={downloadingCert}
-            t={t}
-          />
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {canCheckoutNow && (
+              <GlassButton
+                type="button"
+                variant="primary"
+                className="text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2"
+                onClick={() => {
+                  onClose();
+                  onCheckout(selectedAtt);
+                }}
+                icon={<FontAwesomeIcon icon={faRightFromBracket} />}
+              >
+                <span>{t('dashboard.checkout', 'Fichar Salida')}</span>
+              </GlassButton>
+            )}
+            <CertificateActionButtons
+              isCompleted={isCompleted}
+              attendanceId={selectedAtt.id}
+              isScheduled={selectedAtt.isScheduled}
+              onDownload={() => handleCertificateAction('download')}
+              onShare={() => handleCertificateAction('share')}
+              downloading={downloadingCert}
+              sharing={sharingCert}
+              t={t}
+            />
+          </div>
 
           <GlassButton
             type="button"
             variant="secondary"
-            className="text-xs font-bold px-4 py-2.5 rounded-xl"
+            className="text-xs font-bold px-4 py-2.5 rounded-xl ms-auto"
             onClick={onClose}
           >
             {t('common.close', 'Cerrar')}

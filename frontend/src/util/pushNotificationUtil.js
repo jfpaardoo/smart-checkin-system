@@ -1,3 +1,5 @@
+import api from '../services/api';
+
 function urlBase64ToUint8Array(base64String) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replaceAll('-', '+').replaceAll('_', '/');
@@ -65,12 +67,8 @@ export async function registerPushNotifications(interactive = false) {
       return false;
     }
 
-    const response = await fetch('/api/v1/push/vapid-key', { credentials: 'include' });
-    if (!response.ok) {
-      console.warn('[Push] Could not fetch VAPID key from backend, status:', response.status);
-      return false;
-    }
-    const { publicKey } = await response.json();
+    const response = await api.get('/push/vapid-key');
+    const { publicKey } = response.data || {};
     if (!publicKey || publicKey === 'defaultPublicKey') {
       console.warn('[Push] Invalid or default VAPID public key received:', publicKey);
       return false;
@@ -86,15 +84,8 @@ export async function registerPushNotifications(interactive = false) {
     }
 
     if (subscription) {
-      const subRes = await fetch('/api/v1/push/subscribe', {
-        credentials: 'include',
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(subscription.toJSON()),
-      });
-      if (subRes.ok) {
+      const subRes = await api.post('/push/subscribe', subscription.toJSON());
+      if (subRes.status >= 200 && subRes.status < 300) {
         console.info('[Push] Push subscription synced with backend successfully.');
         return true;
       } else {

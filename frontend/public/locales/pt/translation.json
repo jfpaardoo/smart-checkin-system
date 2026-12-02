@@ -353,7 +353,10 @@
     "manualCheckoutHint": "Pode recolher a assinatura no ecrã ou confirmar diretamente a saída manual.",
     "confirmManualCheckout": "Confirmar Saída",
     "manualCheckoutSuccess": "Saída manual registada com sucesso.",
-    "manualCheckoutError": "Erro ao registar a saída manual."
+    "manualCheckoutError": "Erro ao registar a saída manual.",
+    "manualCheckoutShort": "Check-out manual",
+    "adminManualCheckoutBadge": "Saída registada manualmente pela administração (sem assinatura gráfica)",
+    "mobilePdfHint": "Use Transferir ou Abrir num novo separador para ver este PDF em dispositivos móveis."
   },
   "qr": {
     "title": "QR de Formação",
@@ -469,7 +472,12 @@
     "docLockedBadge": "Bloqueado até ao Check-in ou Conclusão",
     "docLockedDesc": "O material didático e apresentações serão desbloqueados automaticamente quando confirmar a sua presença fazendo o Check-in ou quando o formador concluir a sessão.",
     "unlockedPostSession": "Desbloqueado após conclusão",
-    "clickToPreview": "Clique para pré-visualizar"
+    "clickToPreview": "Clique para pré-visualizar",
+    "scanQrTab": "Ler QR",
+    "manualCodeTab": "Código Manual",
+    "backToCode": "Alterar código",
+    "frontCameraShort": "Frontal",
+    "backCameraShort": "Traseira"
   },
   "checkin": {
     "schedulePrompt": "Neste momento, estou:",
@@ -530,7 +538,8 @@
     "dateTime": "Data e Hora",
     "signatureStatus": "Assinatura",
     "entry": "ENTRADA",
-    "exit": "SAÍDA"
+    "exit": "SAÍDA",
+    "manualCheckinOrOut": "Registo Manual (Entrada / Saída)"
   },
   "common": {
     "clear": "Limpar",
@@ -593,7 +602,14 @@
     "verifying": "Verificando...",
     "deleting": "Excluindo...",
     "download": "Transferir",
-    "openInNewTab": "Abrir num novo separador"
+    "openInNewTab": "Abrir num novo separador",
+    "share": "Partilhar",
+    "sharing": "A partilhar...",
+    "downloadSuccess": "Documento transferido com sucesso",
+    "downloadError": "Erro ao transferir o documento",
+    "shareError": "Erro ao partilhar o documento",
+    "shareNotSupportedFallback": "O seu navegador não permite partilhar ficheiros diretamente. O ficheiro foi transferido.",
+    "preview": "Pré-visualizar"
   },
   "lang": {
     "es": "Español",
@@ -850,7 +866,8 @@
     "regenerateBackupCodes": "Regenerar Códigos",
     "disablePromptMsg": "Para desativar a 2FA, introduza o código de verificação atual:",
     "incorrectPassword": "A senha inserida está incorreta.",
-    "readTerms": "Termos de Uso"
+    "readTerms": "Termos de Uso",
+    "shareCertificate": "Partilhar Diploma"
   },
   "register": {
     "company": "Empresa / Centro de Trabalho",

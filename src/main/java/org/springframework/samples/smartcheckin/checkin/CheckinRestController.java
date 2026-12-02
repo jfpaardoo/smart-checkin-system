@@ -31,6 +31,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.samples.smartcheckin.formation.FormationService;
 import org.springframework.samples.smartcheckin.formation.Formation;
+import org.springframework.samples.smartcheckin.formation.FormationAttendance;
 import org.springframework.samples.smartcheckin.formation.FormationStatus;
 import org.springframework.samples.smartcheckin.notification.NotificationContext;
 
@@ -47,6 +48,9 @@ public class CheckinRestController {
     private final SignatureStorageService signatureStorageService;
     private final NotificationContext notificationContext;
     private static final String MESSAGE_KEY = "message";
+    private static final String FORMATION_ID_KEY = "formationId";
+    private static final String FORMATION_NAME_KEY = "formationName";
+    private static final String CHECKIN_KEY = "checkin";
 
     @Autowired
     public CheckinRestController(CheckinService checkInService, UserService userService, TotpService totpService, FormationService formationService, SimpMessagingTemplate messagingTemplate, SignatureStorageService signatureStorageService, NotificationContext notificationContext) {
@@ -154,6 +158,13 @@ public class CheckinRestController {
                     .body(Map.of(MESSAGE_KEY, "El código o QR ya ha sido utilizado para este fichaje en formación."));
         }
 
+        Optional<FormationAttendance> existingAttendance = formationService.findAttendanceByFormationAndUser(targetFormation.getId(), user);
+        if (existingAttendance.isPresent()
+                && existingAttendance.get().getCheckInDate() != null
+                && existingAttendance.get().getCheckOutDate() == null) {
+            return processFormationCheckout(targetFormation, user, request);
+        }
+
         try {
             formationService.registerAttendance(targetFormation.getId(), user, request.getWithinWorkingHours());
             if (request.getToken() != null) {
@@ -162,18 +173,50 @@ public class CheckinRestController {
             messagingTemplate.convertAndSend("/topic/formations", "UPDATED");
 
             Map<String, Object> responseBody = new HashMap<>();
-            responseBody.put("formationId", targetFormation.getId());
-            responseBody.put("formationName", targetFormation.getName());
+            responseBody.put(FORMATION_ID_KEY, targetFormation.getId());
+            responseBody.put(FORMATION_NAME_KEY, targetFormation.getName());
 
             Map<String, String> checkinInfo = new HashMap<>();
             checkinInfo.put("type", "ENTRADA");
-            responseBody.put("checkin", checkinInfo);
+            responseBody.put(CHECKIN_KEY, checkinInfo);
 
             return new ResponseEntity<>(responseBody, HttpStatus.CREATED);
 
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of(MESSAGE_KEY, "Error al registrar en formación: " + e.getMessage()));
+        }
+    }
+
+    private ResponseEntity<Object> processFormationCheckout(Formation targetFormation, User user, QrCheckinRequest request) {
+        if (isSignatureMissing(request)) {
+            Map<String, Object> pendingBody = new HashMap<>();
+            pendingBody.put("needsSignature", true);
+            pendingBody.put(FORMATION_ID_KEY, targetFormation.getId());
+            pendingBody.put(FORMATION_NAME_KEY, targetFormation.getName());
+            pendingBody.put(MESSAGE_KEY, "Se requiere su firma para registrar la salida de la formación.");
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(pendingBody);
+        }
+
+        try {
+            formationService.checkoutAttendance(targetFormation.getId(), user.getPersonalCode(), request.getSignature(), request.getToken());
+            if (request.getToken() != null) {
+                totpService.markTokenConsumedForUser(request.getToken(), user.getId());
+            }
+            messagingTemplate.convertAndSend("/topic/formations", "UPDATED");
+
+            Map<String, Object> responseBody = new HashMap<>();
+            responseBody.put(FORMATION_ID_KEY, targetFormation.getId());
+            responseBody.put(FORMATION_NAME_KEY, targetFormation.getName());
+
+            Map<String, String> checkinInfo = new HashMap<>();
+            checkinInfo.put("type", "SALIDA");
+            responseBody.put(CHECKIN_KEY, checkinInfo);
+
+            return new ResponseEntity<>(responseBody, HttpStatus.CREATED);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of(MESSAGE_KEY, e.getMessage()));
         }
     }
 
@@ -217,7 +260,7 @@ public class CheckinRestController {
         }
 
         Map<String, Object> responseBody = new HashMap<>();
-        responseBody.put("checkin", saved);
+        responseBody.put(CHECKIN_KEY, saved);
 
         return new ResponseEntity<>(responseBody, HttpStatus.CREATED);
     }

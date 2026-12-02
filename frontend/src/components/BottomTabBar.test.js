@@ -4,6 +4,15 @@ import BottomTabBar from './BottomTabBar';
 import tokenService from '../services/token.service';
 import soundAndHaptics from '../util/soundAndHaptics';
 
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', async () => {
+    const actual = await vi.importActual('react-router-dom');
+    return {
+        ...actual,
+        useNavigate: () => mockNavigate
+    };
+});
+
 vi.mock('../services/token.service');
 vi.mock('../util/soundAndHaptics', () => {
     const mock = {
@@ -17,6 +26,12 @@ vi.mock('../util/soundAndHaptics', () => {
 });
 
 describe('BottomTabBar Component', () => {
+    beforeAll(() => {
+        if (typeof globalThis.PointerEvent === 'undefined') {
+            globalThis.PointerEvent = globalThis.MouseEvent;
+        }
+    });
+
     afterEach(() => {
         vi.clearAllMocks();
     });
@@ -101,5 +116,65 @@ describe('BottomTabBar Component', () => {
 
         expect(screen.getByRole('navigation', { name: /Navegación inferior móvil|bottom/i })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: /Formaciones|Formations/i })).toBeInTheDocument();
+    });
+
+    test('activates Liquid Glass lens and navigates when sliding capsule across tabs', () => {
+        tokenService.getUser.mockReturnValue({
+            username: 'admin',
+            roles: ['ADMIN']
+        });
+
+        render(<BottomTabBar />);
+        const track = screen.getByTestId('bottom-tab-track');
+        track.getBoundingClientRect = () => ({
+            left: 0,
+            right: 400,
+            top: 0,
+            bottom: 60,
+            width: 400,
+            height: 60
+        });
+
+        const capsule = screen.getByTestId('bottom-tab-capsule');
+        expect(capsule).toHaveClass('da-tab-sliding-capsule');
+        expect(capsule).not.toHaveClass('da-tab-lens-active');
+
+        fireEvent.pointerDown(track, { clientX: 50, button: 0, pointerId: 1 });
+        expect(screen.getByTestId('bottom-tab-capsule')).toHaveClass('da-tab-lens-active');
+
+        // Drag into second tab (/formations, x=150 out of 400)
+        fireEvent.pointerMove(track, { clientX: 150, pointerId: 1 });
+        expect(soundAndHaptics.vibrateLight).toHaveBeenCalled();
+
+        // Release on third tab (/qr-generator, x=250 out of 400)
+        fireEvent.pointerUp(track, { clientX: 250, pointerId: 1 });
+        expect(soundAndHaptics.playClick).toHaveBeenCalled();
+        expect(mockNavigate).toHaveBeenCalledWith('/qr-generator');
+        expect(screen.getByTestId('bottom-tab-capsule')).toHaveClass('da-tab-sliding-capsule');
+    });
+
+    test('resets lens without navigating on pointerCancel', () => {
+        tokenService.getUser.mockReturnValue({
+            username: 'admin',
+            roles: ['ADMIN']
+        });
+
+        render(<BottomTabBar />);
+        const track = screen.getByTestId('bottom-tab-track');
+        track.getBoundingClientRect = () => ({
+            left: 0,
+            right: 400,
+            top: 0,
+            bottom: 60,
+            width: 400,
+            height: 60
+        });
+
+        fireEvent.pointerDown(track, { clientX: 50, button: 0, pointerId: 1 });
+        fireEvent.pointerMove(track, { clientX: 250, pointerId: 1 });
+        fireEvent.pointerCancel(track, { pointerId: 1 });
+
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(screen.getByTestId('bottom-tab-capsule')).toHaveClass('da-tab-sliding-capsule');
     });
 });

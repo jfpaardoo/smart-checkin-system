@@ -14,6 +14,7 @@ import { useUserEdit } from "./hooks/useUserEdit";
 const PREDEFINED_LOCATORS = [
   "AV", "MG", "VF", "LE", "VN", "SI", "JE", "SO", "PV", "BU", "OR", "MX"
 ];
+const ALLOWED_ROLES = new Set(['ADMIN', 'HR_MANAGER', 'EMPLOYEE']);
 
 function getLocatorDropdownValue(locator, isCustomLocator) {
   if (!locator) return "";
@@ -42,10 +43,10 @@ export default function UserEditAdmin() {
 
   const roleOptions = React.useMemo(() => {
     return auths.reduce((acc, auth) => {
-      if (auth.authority === 'ADMIN' || auth.authority === 'EMPLOYEE') {
+      if (ALLOWED_ROLES.has(auth.authority)) {
         acc.push({
           value: auth.id,
-          label: auth.authority === 'EMPLOYEE' ? 'EMPLOYEE' : 'ADMIN'
+          label: auth.authority
         });
       }
       return acc;

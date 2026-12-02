@@ -1,0 +1,15 @@
+# Trivy vulnerability suppressions for upstream Spring Boot 3.5.16 / Spring Framework 6.2.19
+# (final OSS release; OSS support ended 2026-06-30; 6.2.20+ is commercial-only).
+# Re-evaluate upon migration to Spring Boot 4.x.
+
+# Spring Framework: Remote Code Execution via improper path limitation in XsltView (6.2.0 - 6.2.19)
+# Not reachable: this application uses Thymeleaf & REST APIs and does not configure or render XsltView. exp:2027-06-01
+CVE-2026-47884
+
+# Spring Framework: SSE stream corruption with view fragments (6.2.0 - 6.2.19)
+# Not reachable: this application uses STOMP over WebSocket and does not stream SSE view fragments. exp:2027-06-01
+CVE-2026-47890
+
+# Spring Framework: SSE stream corruption in WebMvc.fn ServerResponse.sse (6.2.0 - 6.2.19)
+# Not reachable: this application does not use WebMvc.fn ServerResponse.sse endpoints. exp:2027-06-01
+CVE-2026-59313

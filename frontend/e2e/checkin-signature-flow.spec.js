@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { createMockJwt } = require('./helpers/mockJwt');
 
 test.describe('Flujo de Fichaje Manual y Firma Digital en Salida (Check-in & Signature E2E)', () => {
 
@@ -43,7 +44,7 @@ test.describe('Flujo de Fichaje Manual y Firma Digital en Salida (Check-in & Sig
     // Inject window.__PLAYWRIGHT__ = true BEFORE page load so GPS and Turnstile bypass
     // is guaranteed regardless of navigator.webdriver value in new headless Chrome.
     // Also seed localStorage with a valid mock JWT and user.
-    const validEmployeeJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyIiwiYXV0aG9yaXRpZXMiOlsiRU1QTE9ZRUUiXX0.mock";
+    const validEmployeeJwt = createMockJwt({ sub: 'user', authorities: ['EMPLOYEE'] });
     await page.addInitScript((token) => {
       window.__PLAYWRIGHT__ = true;
       window.localStorage.setItem('jwt', JSON.stringify(token));

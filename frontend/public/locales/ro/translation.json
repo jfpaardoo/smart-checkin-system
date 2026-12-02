@@ -353,7 +353,10 @@
     "manualCheckoutHint": "Puteți captura semnătura pe ecran sau confirma direct ieșirea manuală.",
     "confirmManualCheckout": "Confirmă Ieșirea",
     "manualCheckoutSuccess": "Ieșirea manuală a fost înregistrată cu succes.",
-    "manualCheckoutError": "Eroare la înregistrarea ieșirii manuale."
+    "manualCheckoutError": "Eroare la înregistrarea ieșirii manuale.",
+    "manualCheckoutShort": "Check-out manual",
+    "adminManualCheckoutBadge": "Ieșire înregistrată manual de administrație (fără semnătură grafică)",
+    "mobilePdfHint": "Folosește Descarcă sau Deschide în filă nouă pentru a vizualiza acest PDF pe dispozitive mobile."
   },
   "qr": {
     "title": "QR Formare",
@@ -469,7 +472,12 @@
     "docLockedBadge": "Blocat până la Check-in sau Finalizare",
     "docLockedDesc": "Materialele didactice și prezentările se vor debloca automat când vă confirmați prezența prin Check-in sau când formatorul încheie sesiunea.",
     "unlockedPostSession": "Deblocat după finalizarea sesiunii",
-    "clickToPreview": "Faceți clic pentru previzualizare"
+    "clickToPreview": "Faceți clic pentru previzualizare",
+    "scanQrTab": "Scanează QR",
+    "manualCodeTab": "Cod Manual",
+    "backToCode": "Schimbă codul",
+    "frontCameraShort": "Față",
+    "backCameraShort": "Spate"
   },
   "checkin": {
     "schedulePrompt": "În acest moment, sunt:",
@@ -530,7 +538,8 @@
     "dateTime": "Data și Ora",
     "signatureStatus": "Semnătură",
     "entry": "INTRARE",
-    "exit": "IEȘIRE"
+    "exit": "IEȘIRE",
+    "manualCheckinOrOut": "Înregistrare Manuală (Intrare / Ieșire)"
   },
   "common": {
     "clear": "Șterge",
@@ -593,7 +602,14 @@
     "verifying": "Se verifică...",
     "deleting": "Se șterge...",
     "download": "Descarcă",
-    "openInNewTab": "Deschide într-o filă nouă"
+    "openInNewTab": "Deschide într-o filă nouă",
+    "share": "Partajează",
+    "sharing": "Se partajează...",
+    "downloadSuccess": "Document descărcat cu succes",
+    "downloadError": "Eroare la descărcarea documentului",
+    "shareError": "Eroare la partajarea documentului",
+    "shareNotSupportedFallback": "Browserul dvs. nu permite partajarea directă a fișierelor. Fișierul a fost descărcat.",
+    "preview": "Previzualizare"
   },
   "lang": {
     "es": "Español",
@@ -850,7 +866,8 @@
     "regenerateBackupCodes": "Regenerează codurile",
     "disablePromptMsg": "Pentru a dezactiva 2FA, introduceți un cod curent de verificare:",
     "incorrectPassword": "Parola introdusă este incorectă.",
-    "readTerms": "Termeni de Utilizare"
+    "readTerms": "Termeni de Utilizare",
+    "shareCertificate": "Partajează Diploma"
   },
   "register": {
     "company": "Companie / Loc de Muncă",

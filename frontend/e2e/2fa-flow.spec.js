@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { createMockJwt } = require('./helpers/mockJwt');
 
 test.describe('Flujo de Activación de 2FA y Verificación TOTP (2FA Setup E2E)', () => {
 
@@ -66,7 +67,7 @@ test.describe('Flujo de Activación de 2FA y Verificación TOTP (2FA Setup E2E)'
     });
 
     // Inyectar JWT y Usuario en localStorage
-    const validEmployeeJwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJqdWFucGVyZXoiLCJhdXRob3JpdGllcyI6WyJFTVBMT1lFRSJdLCJleHAiOjI1MzQwMjMwMDc5OX0.mock";
+    const validEmployeeJwt = createMockJwt({ sub: 'juanperez', authorities: ['EMPLOYEE'], exp: 253402300799 });
     await page.addInitScript((token) => {
       window.localStorage.setItem('jwt', JSON.stringify(token));
       window.localStorage.setItem('user', JSON.stringify({ username: 'juanperez', roles: ['EMPLOYEE'], authority: { authority: 'EMPLOYEE' } }));
