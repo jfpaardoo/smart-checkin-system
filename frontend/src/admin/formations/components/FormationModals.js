@@ -137,10 +137,10 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
     }
 
     return (
-      <div className="mb-4 flex flex-col items-center justify-center h-[200px] bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+      <div className="mb-4 flex flex-col items-center justify-center min-h-[200px] px-4 py-5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 overflow-hidden">
         <FontAwesomeIcon icon={fileInfo.icon} style={{ fontSize: "50px", color: fileInfo.color, marginBottom: "12px" }} />
-        <h5 className="text-slate-600 dark:text-slate-300 font-bold text-sm mb-1">{doc.name}</h5>
-        <p className="text-slate-400 text-xs text-center px-4 mb-0">
+        <h5 className="text-slate-600 dark:text-slate-300 font-bold text-sm mb-1 max-w-full break-all text-center">{doc.name}</h5>
+        <p className="text-slate-400 text-xs text-center px-2 mb-0 max-w-full break-words">
           {t('formationDetails.downloadReady', 'Documento listo para descargar directamente sin iniciar sesión.')}
         </p>
       </div>
@@ -164,8 +164,8 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
       }
     >
       <div className="p-2 text-center">
-        <div className="p-4 bg-white/70 dark:bg-slate-800/70 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-700">
-          <h5 className="text-slate-800 dark:text-slate-100 mb-3 break-all font-bold">{doc.name}</h5>
+        <div className="p-4 bg-white/70 dark:bg-slate-800/70 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <h5 className="text-slate-800 dark:text-slate-100 mb-3 break-all max-w-full font-bold">{doc.name}</h5>
 
           {useProxy ? (
             <>
