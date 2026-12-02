@@ -141,6 +141,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
             height="100%"
             style={{ border: 'none' }}
             title={doc.name}
+            sandbox="allow-same-origin allow-popups"
           ></iframe>
         </div>
       );
