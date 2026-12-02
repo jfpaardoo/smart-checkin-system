@@ -55,6 +55,8 @@ services:
     image: postgres:16-alpine
     container_name: smart-checkin-db
     restart: always
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
     environment:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USER=${POSTGRES_USER}
