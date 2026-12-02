@@ -355,7 +355,8 @@
     "manualCheckoutSuccess": "Ręczne wymeldowanie zapisane pomyślnie.",
     "manualCheckoutError": "Błąd podczas zapisywania ręcznego wymeldowania.",
     "manualCheckoutShort": "Ręczne wyjście",
-    "adminManualCheckoutBadge": "Wyjście zarejestrowane ręcznie przez administrację (bez podpisu graficznego)"
+    "adminManualCheckoutBadge": "Wyjście zarejestrowane ręcznie przez administrację (bez podpisu graficznego)",
+    "mobilePdfHint": "Użyj Pobierz lub Otwórz w nowej karcie, aby wyświetlić ten plik PDF na urządzeniach mobilnych."
   },
   "qr": {
     "title": "QR Szkolenia",

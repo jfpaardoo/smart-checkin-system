@@ -355,7 +355,8 @@
     "manualCheckoutSuccess": "Manueller Check-out erfolgreich erfasst.",
     "manualCheckoutError": "Fehler beim Erfassen des manuellen Check-outs.",
     "manualCheckoutShort": "Manueller Check-out",
-    "adminManualCheckoutBadge": "Ausgang manuell durch die Verwaltung erfasst (ohne grafische Signatur)"
+    "adminManualCheckoutBadge": "Ausgang manuell durch die Verwaltung erfasst (ohne grafische Signatur)",
+    "mobilePdfHint": "Verwenden Sie Herunterladen oder In neuem Tab öffnen, um dieses PDF auf Mobilgeräten anzuzeigen."
   },
   "qr": {
     "title": "Schulungs-QR",

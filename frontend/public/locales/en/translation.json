@@ -377,7 +377,8 @@
     "manualCheckoutSuccess": "Manual check-out recorded successfully.",
     "manualCheckoutError": "Error recording manual check-out.",
     "manualCheckoutShort": "Manual check-out",
-    "adminManualCheckoutBadge": "Exit manually recorded by administration (no graphical signature)"
+    "adminManualCheckoutBadge": "Exit manually recorded by administration (no graphical signature)",
+    "mobilePdfHint": "Use Download or Open in new tab to view this PDF on mobile devices."
   },
   "qr": {
     "title": "Formation QR",

@@ -122,6 +122,17 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
     }
 
     if (fileInfo.type === 'pdf') {
+      const isCoarsePointer = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+      if (isCoarsePointer) {
+        return (
+          <div className="mb-4 flex flex-col items-center justify-center min-h-[200px] px-4 py-5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 overflow-hidden">
+            <FontAwesomeIcon icon={fileInfo.icon} style={{ fontSize: "50px", color: fileInfo.color, marginBottom: "12px" }} />
+            <p className="text-slate-600 dark:text-slate-300 font-semibold text-xs text-center px-2 mb-0 max-w-full break-words">
+              {t('formationDetails.mobilePdfHint', 'Usa Descargar o Abrir en pestaña nueva para visualizar este PDF en dispositivos móviles.')}
+            </p>
+          </div>
+        );
+      }
       return (
         <div className="mb-4 h-[55dvh] sm:h-[500px] min-h-[260px] w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
           <iframe
@@ -130,7 +141,6 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
             height="100%"
             style={{ border: 'none' }}
             title={doc.name}
-            sandbox="allow-scripts allow-popups"
           ></iframe>
         </div>
       );

@@ -355,7 +355,8 @@
     "manualCheckoutSuccess": "Ieșirea manuală a fost înregistrată cu succes.",
     "manualCheckoutError": "Eroare la înregistrarea ieșirii manuale.",
     "manualCheckoutShort": "Check-out manual",
-    "adminManualCheckoutBadge": "Ieșire înregistrată manual de administrație (fără semnătură grafică)"
+    "adminManualCheckoutBadge": "Ieșire înregistrată manual de administrație (fără semnătură grafică)",
+    "mobilePdfHint": "Folosește Descarcă sau Deschide în filă nouă pentru a vizualiza acest PDF pe dispozitive mobile."
   },
   "qr": {
     "title": "QR Formare",

@@ -377,7 +377,8 @@
     "manualCheckoutSuccess": "Salida registrada manualmente con éxito.",
     "manualCheckoutError": "Error al registrar la salida manual.",
     "manualCheckoutShort": "Check-out manual",
-    "adminManualCheckoutBadge": "Salida registrada manualmente por administración (sin firma gráfica)"
+    "adminManualCheckoutBadge": "Salida registrada manualmente por administración (sin firma gráfica)",
+    "mobilePdfHint": "Usa Descargar o Abrir en pestaña nueva para visualizar este PDF en dispositivos móviles."
   },
   "qr": {
     "title": "QR de Formación",
