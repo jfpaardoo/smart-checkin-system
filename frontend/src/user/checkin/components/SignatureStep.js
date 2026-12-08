@@ -1,5 +1,5 @@
 import React, { useRef, useImperativeHandle, forwardRef, useEffect } from 'react';
-import SignatureCanvas from 'react-signature-canvas';
+import SignaturePadCanvas from '../../../components/SignaturePadCanvas';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../../components/ToastProvider';
 
@@ -117,7 +117,7 @@ const SignatureStep = forwardRef(({ onSubmit, onCancel, submitLabel, cancelLabel
         ref={containerRef}
         className="mx-auto mb-3 w-full bg-white rounded-2xl border border-white/80 shadow-md overflow-hidden"
       >
-        <SignatureCanvas 
+        <SignaturePadCanvas 
           penColor="#1e3a8a"
           canvasProps={{ className: 'sigCanvas w-full h-[160px] block cursor-crosshair' }}
           ref={sigCanvas}

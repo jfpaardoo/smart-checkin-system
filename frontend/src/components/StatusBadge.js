@@ -23,7 +23,9 @@ const PULSE_COLORS = {
 function renderBadgeIcon(Icon) {
   if (!Icon) return null;
   if (React.isValidElement(Icon)) return Icon;
-  if (typeof Icon === 'function') return <Icon size={12} />;
+  if (typeof Icon === 'function' || (typeof Icon === 'object' && Icon?.$$typeof)) {
+    return <Icon size={12} aria-hidden="true" />;
+  }
   return Icon;
 }
 

@@ -15,12 +15,24 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
   - Nuevo endpoint `POST /api/v1/formations/{formationId}/attendances/{userId}/checkin` protegido con `@PreAuthorize("hasAnyAuthority('ADMIN', 'HR_MANAGER')")` y auditoría `ADMIN_CHECKIN_FORMATION` que registra `checkInDate`, `withinWorkingHours`, actualiza el estado `isWorking` del empleado y devuelve la formación actualizada.
 
 ### Seguridad & Remediación de Alertas (Dependabot & Trivy)
-- **Parches de dependencias Frontend y Maven (`frontend/package.json`, `frontend/package-lock.json`, `pom.xml`)**:
-  - Actualizados `vitest` y `@vitest/coverage-v8` (`^4.1.12`) resolviendo las alertas críticas y moderadas de `tinypool`, `vitest` y `@vitest/mocker` (Dependabot #155–#159).
-  - Añadidos overrides de seguridad para `dompurify` (`^3.5.1`, Dependabot #165 / Trivy #153), `cross-spawn` (`^7.1.2`, Dependabot #162) y `websocket-driver` (`^0.8.3`, Dependabot #163–#164 / Trivy #150–#151, #154–#156), alcanzando 0 vulnerabilidades en dependencias de producción (`npm audit --omit=dev`).
+- **Eliminación integral de paquetes vulnerables y dependencias legadas (`frontend/package.json`, `frontend/package-lock.json`, `WebSocketProvider.js`, `public/swagger/index.js`, `pom.xml`)**:
+  - Eliminado `sockjs-client` pasando a WebSocket nativo (`ws://`/`wss://`) directo sobre `/ws` con `@stomp/stompjs`, suprimiendo el warning de política `unload` en Chrome y las alertas de `websocket-driver` (Dependabot #163–#164 / Trivy #150–#151, #154–#156).
+  - Eliminado `swagger-ui-react` (~1,5 MB + `dompurify`) delegando `/docs` al Swagger UI nativo del backend en un contenedor seguro sandboxed (`1,54 kB`).
+  - Sustituido `source-map-explorer` por `rollup-plugin-visualizer` (`npm run analyze`), eliminando las alertas dev restantes de `glob`/`rimraf` y alcanzando **0 vulnerabilidades totales** en `npm audit` (dev + prod).
+  - Actualizados `vitest` y `@vitest/coverage-v8` (`^4.1.12`) resolviendo las alertas críticas y moderadas de `tinypool`, `vitest` y `@vitest/mocker` (Dependabot #155–#159), más override de `cross-spawn` (`^7.1.2`, Dependabot #162).
   - Actualizado el plugin Maven `io.qameta.allure:allure-maven` de `3.1.0` a `3.2.0`.
 - **Triaje Trivy sobre Spring Framework 6.2.19 (`.trivyignore`, `SECURITY.md`)**:
   - Documentado `CVE-2026-59281` (`EscapedErrors` XSS, Trivy #152) en `.trivyignore` y `SECURITY.md` como no alcanzable al tratarse de una SPA React con API REST JSON que solo utiliza Thymeleaf para plantillas de correo saliente.
+
+### Modernización de Librerías, Reducción de Bundle y Optimización Backend
+- **Unificación de iconos y migración de cámara QR / firma digital (`lucide-react`, `@yudiel/react-qr-scanner`, `signature_pad`, `DynamicIcon.js`, `QrScannerView.js`, `SignaturePadCanvas.js`)**:
+  - Unificados 77 archivos de `@fortawesome/*` y `react-icons` hacia `lucide-react` con tree-shaking real (reduciendo `vendor-icons` de `129,5 kB` a `32,9 kB`, ~75 % menos) y eliminado `prop-types`.
+  - Sustituido `html5-qrcode` (`345,7 kB`, sin mantenimiento) por `@yudiel/react-qr-scanner` (`QrScannerView.js`, `157,3 kB`, -54 % y soporte `BarcodeDetector` nativo).
+  - Sustituido `react-signature-canvas` (alpha) por `signature_pad` (`SignaturePadCanvas.js`) con recorte bounding box de alta densidad.
+  - Envoltorio `LazyMotion features={domAnimation} strict` con `m.*` en rutas (`App.js`, `AnalyticsDashboard.js`, `AnalyticsOverviewTab.js`, `ScannerCheckin.js`, `BottomTabBar.js`), logrando una reducción del bundle inicial `index.js` de `410,2 kB` a `311,2 kB` y de 753 a 528 paquetes npm.
+- **Carga diferida LAZY y paginación estable Spring Data (`Formation.java`, `FormationService.java`, `ExportRestController.java`, `DatabaseBackupService.java`, `SmartcheckinApplication.java`, `CheckinsTab.js`)**:
+  - Cambiadas las colecciones `documentUrls` y `attendances` de `Formation` a `FetchType.LAZY` con `@BatchSize(size = 25)` e inicialización controlada (`Hibernate.initialize`) en `FormationService`, más `@Transactional(readOnly = true)` en exportaciones y respaldos para evitar JOINs cartesianos `EAGER`.
+  - Activado `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` en `SmartcheckinApplication` y lectura compatible `res.data.page?.totalElements ?? res.data.totalElements` en `CheckinsTab.js`.
 
 ### Correcciones de Bugs y Optimización
 - **Control de errores de autorización Spring Security (`ExceptionHandlerController.java`, `ExceptionHandlerControllerTests.java`)**:

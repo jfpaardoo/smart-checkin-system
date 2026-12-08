@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
+import { Check, ChevronDown, ChevronUp, Clock, Copy, Headset, HelpCircle, Mail, Send, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FaHeadset, FaEnvelope, FaClock, FaChevronDown, FaChevronUp, FaCopy, FaCheck, FaQuestionCircle, FaShieldAlt, FaPaperPlane } from 'react-icons/fa';
 import GlassModal from './GlassModal';
 import soundAndHaptics from '../util/soundAndHaptics';
 
@@ -62,7 +62,7 @@ export default function HelpSupportModal({ isOpen, onClose }) {
         {/* Header Badge */}
         <div className="flex items-center gap-3 p-4 rounded-2xl bg-gradient-to-r from-slate-900/5 to-slate-900/10 dark:from-white/5 dark:to-white/10 border border-slate-200/60 dark:border-white/10">
           <div className="w-12 h-12 rounded-2xl bg-[#b3c34c]/20 border border-[#b3c34c]/40 flex items-center justify-center text-[#8a9e22] dark:text-[#d4e84a] shrink-0 text-xl shadow-sm">
-            <FaHeadset />
+            <Headset size="1em"  aria-hidden="true"/>
           </div>
           <div>
             <h4 className="text-base font-bold text-slate-900 dark:text-white m-0">
@@ -82,7 +82,7 @@ export default function HelpSupportModal({ isOpen, onClose }) {
                 {t('support.officialEmailChannel', 'Canal Oficial de Soporte')}
               </span>
               <div className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white break-all flex items-center gap-2">
-                <FaEnvelope className="text-[#8a9e22] dark:text-[#d4e84a] shrink-0" />
+                <Mail size="1em" className="text-[#8a9e22] dark:text-[#d4e84a] shrink-0"  aria-hidden="true"/>
                 <span>{SUPPORT_EMAIL}</span>
               </div>
             </div>
@@ -98,7 +98,7 @@ export default function HelpSupportModal({ isOpen, onClose }) {
               onClick={() => soundAndHaptics.playClick()}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold text-xs shadow-sm hover:opacity-90 transition-all no-underline"
             >
-              <FaPaperPlane className="text-xs" />
+              <Send size="1em" className="text-xs"  aria-hidden="true"/>
               <span>{t('support.sendEmailNow', 'Enviar correo ahora')}</span>
             </a>
 
@@ -109,12 +109,12 @@ export default function HelpSupportModal({ isOpen, onClose }) {
             >
               {copied ? (
                 <>
-                  <FaCheck className="text-emerald-500" />
+                  <Check size="1em" className="text-emerald-500"  aria-hidden="true"/>
                   <span className="text-emerald-600 dark:text-emerald-400 font-bold">{t('support.copied', '¡Copiado!')}</span>
                 </>
               ) : (
                 <>
-                  <FaCopy />
+                  <Copy size="1em"  aria-hidden="true"/>
                   <span>{t('support.copyEmail', 'Copiar dirección')}</span>
                 </>
               )}
@@ -125,7 +125,7 @@ export default function HelpSupportModal({ isOpen, onClose }) {
         {/* SLA and Business Hours Badge */}
         <div className="flex items-center justify-between flex-wrap gap-2 px-4 py-3 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs">
           <div className="flex items-center gap-2 text-slate-600 dark:text-white/70">
-            <FaClock className="text-[#8a9e22] dark:text-[#d4e84a]" />
+            <Clock size="1em" className="text-[#8a9e22] dark:text-[#d4e84a]"  aria-hidden="true"/>
             <span>{t('support.schedule', 'Horario: Lunes a Viernes · 08:00 a 18:00')}</span>
           </div>
           <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
@@ -137,7 +137,7 @@ export default function HelpSupportModal({ isOpen, onClose }) {
         {/* FAQ Accordion Section */}
         <div>
           <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-white/60 mb-3 flex items-center gap-1.5">
-            <FaQuestionCircle className="text-[#8a9e22] dark:text-[#d4e84a]" />
+            <HelpCircle size="1em" className="text-[#8a9e22] dark:text-[#d4e84a]"  aria-hidden="true"/>
             {t('support.faqTitle', 'Preguntas frecuentes')}
           </h5>
           <div className="space-y-2">
@@ -153,9 +153,9 @@ export default function HelpSupportModal({ isOpen, onClose }) {
                 >
                   <span>{faq.q}</span>
                   {expandedFaq === faq.id ? (
-                    <FaChevronUp className="text-slate-400 shrink-0 text-xs" />
+                    <ChevronUp size="1em" className="text-slate-400 shrink-0 text-xs"  aria-hidden="true"/>
                   ) : (
-                    <FaChevronDown className="text-slate-400 shrink-0 text-xs" />
+                    <ChevronDown size="1em" className="text-slate-400 shrink-0 text-xs"  aria-hidden="true"/>
                   )}
                 </button>
                 {expandedFaq === faq.id && (
@@ -171,7 +171,7 @@ export default function HelpSupportModal({ isOpen, onClose }) {
         {/* Action Button: Close Modal */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-200/60 dark:border-white/10">
           <p className="text-[11px] text-slate-400 dark:text-white/40 flex items-center gap-1.5 m-0">
-            <FaShieldAlt className="text-slate-400 shrink-0" />
+            <ShieldCheck size="1em" className="text-slate-400 shrink-0"  aria-hidden="true"/>
             <span>{t('support.confidentiality', 'Distribution Academy · Soporte Técnico Seguro')}</span>
           </p>
 

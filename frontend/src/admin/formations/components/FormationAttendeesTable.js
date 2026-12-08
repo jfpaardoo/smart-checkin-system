@@ -1,20 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { CheckCircle2, Clock, Eye, FileText, Loader2, LogIn, LogOut, PenTool, Trash2, User, UserCheck, UserPlus } from 'lucide-react';
+import DynamicIcon from '../../../components/DynamicIcon';
 import { useTranslation } from "react-i18next";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faCheckCircle,
-  faClock,
-  faEye,
-  faFilePdf,
-  faPenNib,
-  faRightFromBracket,
-  faRightToBracket,
-  faSpinner,
-  faTrash,
-  faUser,
-  faUserCheck,
-  faUserPlus
-} from "@fortawesome/free-solid-svg-icons";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 import GlassSearchBar from "../../../components/GlassSearchBar";
@@ -136,7 +123,7 @@ function RosterActionButtons({
               className="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-bold text-xs inline-flex items-center gap-1.5 transition hover:scale-[1.02] active:scale-95 shadow-xs cursor-pointer disabled:opacity-50 whitespace-nowrap"
               title={t('formationDetails.publishRequiredForCheckin', 'Publica la formación para habilitar el check-in')}
             >
-              <FontAwesomeIcon icon={faUserPlus} />
+              <UserPlus size="1em"   aria-hidden="true"/>
               <span>{t('formationDetails.preassignButton', 'Preasignar')}</span>
             </button>
           )
@@ -150,7 +137,7 @@ function RosterActionButtons({
               title={t('formationDetails.manualCheckinButton', 'Check-in')}
               aria-label={`${t('formationDetails.manualCheckinButton', 'Check-in')} ${user.firstName} ${user.lastName}`}
             >
-              <FontAwesomeIcon icon={busyAction === 'checkin' ? faSpinner : faRightToBracket} spin={busyAction === 'checkin'} />
+              <DynamicIcon icon={busyAction === 'checkin' ? Loader2 : LogIn} spin={busyAction === 'checkin'} />
               <span>{t('formationDetails.manualCheckinButton', 'Check-in')}</span>
             </button>
           )
@@ -168,7 +155,7 @@ function RosterActionButtons({
               title={t('formationDetails.manualCheckout', 'Registrar salida manual')}
               aria-label={`${t('formationDetails.manualCheckoutButton', 'Check-out')} ${user.firstName} ${user.lastName}`}
             >
-              <FontAwesomeIcon icon={busyAction === 'checkout' ? faSpinner : faRightFromBracket} spin={busyAction === 'checkout'} />
+              <DynamicIcon icon={busyAction === 'checkout' ? Loader2 : LogOut} spin={busyAction === 'checkout'} />
               <span>{t('formationDetails.manualCheckoutButton', 'Check-out')}</span>
             </button>
           )}
@@ -181,7 +168,7 @@ function RosterActionButtons({
               title={t('formationDetails.signAndCheckout', 'Salida con firma')}
               aria-label={t('formationDetails.signAndCheckout', 'Salida con firma')}
             >
-              <FontAwesomeIcon icon={faPenNib} />
+              <PenTool size="1em"   aria-hidden="true"/>
             </button>
           )}
         </>
@@ -189,7 +176,7 @@ function RosterActionButtons({
 
       {status === 'COMPLETED' && (
         <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-bold whitespace-nowrap">
-          <FontAwesomeIcon icon={faCheckCircle} />
+          <CheckCircle2 size="1em"   aria-hidden="true"/>
           <span>{t('formationDetails.statusCompleted', 'Completada')}</span>
         </span>
       )}
@@ -202,7 +189,7 @@ function RosterActionButtons({
           title={t('formationDetails.viewSignature', 'Ver Firma / Detalles')}
           aria-label={t('formationDetails.viewSignature', 'Ver Firma / Detalles')}
         >
-          <FontAwesomeIcon icon={faEye} />
+          <Eye size="1em"   aria-hidden="true"/>
         </button>
       )}
 
@@ -214,7 +201,7 @@ function RosterActionButtons({
           title={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
           aria-label={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
         >
-          <FontAwesomeIcon icon={faFilePdf} />
+          <FileText size="1em"   aria-hidden="true"/>
         </button>
       )}
 
@@ -226,7 +213,7 @@ function RosterActionButtons({
           title={t('formations.delete', 'Eliminar')}
           aria-label={t('formations.delete', 'Eliminar')}
         >
-          <FontAwesomeIcon icon={faTrash} />
+          <Trash2 size="1em"   aria-hidden="true"/>
         </button>
       )}
     </div>
@@ -330,7 +317,7 @@ export default function FormationAttendeesTable({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="min-w-0">
             <h3 className="text-base sm:text-lg font-extrabold text-slate-800 dark:text-slate-100 m-0 flex items-center gap-2">
-              <FontAwesomeIcon icon={faUserCheck} className="text-[#73841e] dark:text-[#d4e84a]" />
+              <UserCheck size="1em"  className="text-[#73841e] dark:text-[#d4e84a]"  aria-hidden="true"/>
               <span>{t('formationDetails.rosterTitle', 'Check-in / Check-out de Asistentes')}</span>
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 m-0 mt-1">
@@ -352,7 +339,7 @@ export default function FormationAttendeesTable({
             {!isClosed && formation?.status !== 'DRAFT' && (
               <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-white/70 dark:border-white/10">
                 <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
-                  <FontAwesomeIcon icon={faClock} />
+                  <Clock size="1em"   aria-hidden="true"/>
                   <span className="hidden sm:inline">{t('formationDetails.manualCheckinScheduleLabel', 'Horario check-in:')}</span>
                 </span>
                 <button
@@ -469,7 +456,7 @@ export default function FormationAttendeesTable({
                       <td className="py-4 px-5">
                         <div className="flex items-center gap-3">
                           <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">
-                            <FontAwesomeIcon icon={faUser} />
+                            <User size="1em"   aria-hidden="true"/>
                           </div>
                           <div className="min-w-0">
                             <div className="font-bold text-slate-800 dark:text-slate-100 tracking-tight leading-tight">
@@ -528,7 +515,7 @@ export default function FormationAttendeesTable({
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">
-                        <FontAwesomeIcon icon={faUser} />
+                        <User size="1em"   aria-hidden="true"/>
                       </div>
                       <div className="min-w-0">
                         <h4 className="font-bold text-slate-800 dark:text-slate-100 m-0 text-base leading-tight break-words">

@@ -1,6 +1,6 @@
 import React from "react";
+import { Download, FileText, ShieldCheck, Trash2 } from 'lucide-react';
 import { Link } from "react-router-dom";
-import { FaDownload, FaTrashAlt, FaShieldAlt, FaFileContract } from "react-icons/fa";
 
 const ActionButton = ({ variant, isLoading, icon: Icon, children, ...props }) => (
   <button
@@ -34,7 +34,7 @@ export default function PrivacyDataTab({
         {/* Cabecera con Icono al lado del Título */}
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">
-            <FaDownload size={16} />
+            <Download size={16}  aria-hidden="true"/>
           </div>
           <h5 className="font-bold text-slate-800 dark:text-slate-100 text-lg m-0 p-0 leading-none">
             {t("profile.exportDataTitle", "Exportar Mis Datos (GDPR)")}
@@ -53,7 +53,7 @@ export default function PrivacyDataTab({
           disabled={isExporting}
           onClick={handleExportData}
           isLoading={isExporting}
-          icon={FaDownload}
+          icon={Download}
         >
           {t("profile.exportDataBtn", "Solicitar Exportación")}
         </ActionButton>
@@ -64,7 +64,7 @@ export default function PrivacyDataTab({
         {/* Cabecera con Icono al lado del Título */}
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2.5 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 shadow-xs flex-shrink-0">
-            <FaTrashAlt size={16} />
+            <Trash2 size={16}  aria-hidden="true"/>
           </div>
           <h5 className="font-bold text-rose-600 dark:text-rose-400 text-lg m-0 p-0 leading-none">
             {t("profile.deleteAccountTitle", "Eliminar Cuenta")}
@@ -83,7 +83,7 @@ export default function PrivacyDataTab({
           disabled={isDeleting}
           onClick={handleDeleteAccount}
           isLoading={isDeleting}
-          icon={FaTrashAlt}
+          icon={Trash2}
         >
           {t("profile.deleteAccountBtn", "Eliminar Mi Cuenta")}
         </ActionButton>
@@ -99,14 +99,14 @@ export default function PrivacyDataTab({
             to="/terms"
             className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition-all border border-white/80 dark:border-white/10 text-slate-700 dark:text-slate-200 bg-white/60 dark:bg-slate-700/60 hover:bg-white dark:hover:bg-slate-600 shadow-xs whitespace-nowrap w-full sm:w-auto text-decoration-none"
           >
-            <FaFileContract className="text-[#82a328] dark:text-[#d4e84a]" />
+            <FileText size="1em" className="text-[#82a328] dark:text-[#d4e84a]"  aria-hidden="true"/>
             <span>{t("profile.readTerms", "Términos de Uso")}</span>
           </Link>
           <Link
             to="/privacy-policy"
             className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition-all border border-white/80 dark:border-white/10 text-slate-700 dark:text-slate-200 bg-white/60 dark:bg-slate-700/60 hover:bg-white dark:hover:bg-slate-600 shadow-xs whitespace-nowrap w-full sm:w-auto text-decoration-none"
           >
-            <FaShieldAlt className="text-[#82a328] dark:text-[#d4e84a]" />
+            <ShieldCheck size="1em" className="text-[#82a328] dark:text-[#d4e84a]"  aria-hidden="true"/>
             <span>{t("profile.readPrivacyPolicy", "Leer Política de Privacidad")}</span>
           </Link>
         </div>

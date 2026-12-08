@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import PropTypes from 'prop-types';
-import { FaFingerprint, FaKey } from 'react-icons/fa';
+import { Fingerprint, KeyRound } from 'lucide-react';
 import GlassModal from '../../../components/GlassModal';
 import GlassButton from '../../../components/GlassButton';
 
@@ -25,7 +24,7 @@ export default function PasskeyPromptModal({
   const modalTitle = (
     <div className="flex items-center gap-3">
       <div className="w-10 h-10 rounded-2xl bg-[#b3c34c]/20 border border-[#b3c34c]/40 flex items-center justify-center flex-shrink-0 text-[#73841e] dark:text-[#d4e84a]">
-        <FaFingerprint size={20} />
+        <Fingerprint size={20}  aria-hidden="true"/>
       </div>
       <div>
         <h4 className="font-bold text-slate-800 dark:text-slate-100 text-base m-0 leading-tight">
@@ -56,7 +55,7 @@ export default function PasskeyPromptModal({
         onClick={handleAccept}
         loading={loading}
         loadingText={t('passkeys.registering', 'Verificando...')}
-        icon={FaKey}
+        icon={KeyRound}
         className="text-xs px-5 py-2 font-bold rounded-xl shadow-md"
       >
         {t('passkeys.promptAccept', 'Vincular este dispositivo')}
@@ -99,12 +98,3 @@ export default function PasskeyPromptModal({
     </GlassModal>
   );
 }
-
-PasskeyPromptModal.propTypes = {
-  isOpen: PropTypes.bool.isRequired,
-  deviceType: PropTypes.string,
-  loading: PropTypes.bool,
-  onAccept: PropTypes.func.isRequired,
-  onDismiss: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired
-};

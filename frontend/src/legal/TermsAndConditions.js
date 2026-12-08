@@ -1,17 +1,6 @@
 import React, { useEffect } from "react";
+import { ArrowLeft, Ban, CheckCircle2, Copyright, FileText, Handshake, Scale, Server, ShieldCheck, UserX } from 'lucide-react';
 import { useNavigate } from "react-router-dom";
-import { 
-  FaArrowLeft, 
-  FaHandshake, 
-  FaUserShield, 
-  FaBan, 
-  FaCheckCircle, 
-  FaCopyright, 
-  FaServer, 
-  FaUserTimes, 
-  FaGavel,
-  FaFileContract
-} from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 
 export default function TermsAndConditions() {
@@ -33,7 +22,7 @@ export default function TermsAndConditions() {
             onClick={() => navigate(-1)} 
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-white/70 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/80 text-xs sm:text-sm font-semibold transition-all duration-200 shadow-xs cursor-pointer"
           >
-            <FaArrowLeft />
+            <ArrowLeft size="1em"  aria-hidden="true"/>
             <span>{t('common.back', 'Volver')}</span>
           </button>
         </div>
@@ -41,7 +30,7 @@ export default function TermsAndConditions() {
         {/* CABECERA CENTRADA */}
         <div className="text-center mb-8 pb-6 border-b border-white/40 dark:border-white/10">
           <div className="mx-auto mb-3 flex items-center justify-center w-16 h-16 rounded-2xl bg-[#b3c34c]/20 border border-[#b3c34c]/40 text-[#73841e] dark:text-[#d4e84a] shadow-xs">
-            <FaFileContract size={30} />
+            <FileText size={30}  aria-hidden="true"/>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-slate-100 mb-2">
             {t('terms.title', 'Términos y Condiciones de Uso')}
@@ -57,7 +46,7 @@ export default function TermsAndConditions() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 mb-3 pb-2 border-b border-slate-200/60 dark:border-slate-800">
               <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-[#b3c34c]/15 text-[#73841e] dark:text-[#d4e84a] flex-shrink-0">
-                <FaHandshake size={15} />
+                <Handshake size={15}  aria-hidden="true"/>
               </span>
               <span>{t('terms.sec1Title', '1. Objeto y Ámbito de Aplicación')}</span>
             </h2>
@@ -81,7 +70,7 @@ export default function TermsAndConditions() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 mb-3 pb-2 border-b border-slate-200/60 dark:border-slate-800">
               <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-[#b3c34c]/15 text-[#73841e] dark:text-[#d4e84a] flex-shrink-0">
-                <FaUserShield size={15} />
+                <ShieldCheck size={15}  aria-hidden="true"/>
               </span>
               <span>{t('terms.sec2Title', '2. Cuentas de Usuario y Deber de Custodia del PIN')}</span>
             </h2>
@@ -108,7 +97,7 @@ export default function TermsAndConditions() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 mb-3 pb-2 border-b border-slate-200/60 dark:border-slate-800">
               <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-[#b3c34c]/15 text-[#73841e] dark:text-[#d4e84a] flex-shrink-0">
-                <FaBan size={15} />
+                <Ban size={15}  aria-hidden="true"/>
               </span>
               <span>{t('terms.sec3Title', '3. Normas de Conducta y Prohibición Expresa de Fraude')}</span>
             </h2>
@@ -138,7 +127,7 @@ export default function TermsAndConditions() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 mb-3 pb-2 border-b border-slate-200/60 dark:border-slate-800">
               <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-[#b3c34c]/15 text-[#73841e] dark:text-[#d4e84a] flex-shrink-0">
-                <FaCheckCircle size={15} />
+                <CheckCircle2 size={15}  aria-hidden="true"/>
               </span>
               <span>{t('terms.sec4Title', '4. Validez Probatoria del Fichaje y Firma Digital')}</span>
             </h2>
@@ -162,7 +151,7 @@ export default function TermsAndConditions() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 mb-3 pb-2 border-b border-slate-200/60 dark:border-slate-800">
               <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-[#b3c34c]/15 text-[#73841e] dark:text-[#d4e84a] flex-shrink-0">
-                <FaCopyright size={15} />
+                <Copyright size={15}  aria-hidden="true"/>
               </span>
               <span>{t('terms.sec5Title', '5. Propiedad Intelectual e Industrial')}</span>
             </h2>
@@ -186,7 +175,7 @@ export default function TermsAndConditions() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 mb-3 pb-2 border-b border-slate-200/60 dark:border-slate-800">
               <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-[#b3c34c]/15 text-[#73841e] dark:text-[#d4e84a] flex-shrink-0">
-                <FaServer size={15} />
+                <Server size={15}  aria-hidden="true"/>
               </span>
               <span>{t('terms.sec6Title', '6. Disponibilidad del Servicio y Medidas de Contingencia')}</span>
             </h2>
@@ -210,7 +199,7 @@ export default function TermsAndConditions() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 mb-3 pb-2 border-b border-slate-200/60 dark:border-slate-800">
               <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-[#b3c34c]/15 text-[#73841e] dark:text-[#d4e84a] flex-shrink-0">
-                <FaUserTimes size={15} />
+                <UserX size={15}  aria-hidden="true"/>
               </span>
               <span>{t('terms.sec7Title', '7. Suspensión y Terminación del Acceso')}</span>
             </h2>
@@ -231,7 +220,7 @@ export default function TermsAndConditions() {
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 mb-3 pb-2 border-b border-slate-200/60 dark:border-slate-800">
               <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-[#b3c34c]/15 text-[#73841e] dark:text-[#d4e84a] flex-shrink-0">
-                <FaGavel size={15} />
+                <Scale size={15}  aria-hidden="true"/>
               </span>
               <span>{t('terms.sec8Title', '8. Legislación Aplicable y Jurisdicción')}</span>
             </h2>

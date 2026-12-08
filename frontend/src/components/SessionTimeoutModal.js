@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FaClock, FaSignOutAlt, FaShieldAlt } from 'react-icons/fa';
+import { Clock, LogOut, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import useIdleTimeout from '../hooks/useIdleTimeout';
 import tokenService from '../services/token.service';
@@ -57,7 +57,7 @@ export default function SessionTimeoutModal() {
       <div className="text-center text-slate-800 dark:text-slate-100">
         {/* Icono de Seguridad / Reloj */}
         <div className="mx-auto mb-4 w-16 h-16 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 text-2xl shadow-inner animate-pulse">
-          <FaClock />
+          <Clock size="1em"  aria-hidden="true"/>
         </div>
 
         <h4 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-2">
@@ -70,7 +70,7 @@ export default function SessionTimeoutModal() {
 
         {/* Temporizador */}
         <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 text-amber-800 font-mono font-bold text-2xl mb-6 shadow-xs">
-          <FaShieldAlt className="text-amber-500 text-lg" />
+          <ShieldCheck size="1em" className="text-amber-500 text-lg"  aria-hidden="true"/>
           <span>{formatTime(remainingSeconds)}</span>
         </div>
 
@@ -81,7 +81,7 @@ export default function SessionTimeoutModal() {
             className="w-full py-2.5 px-4 rounded-full font-semibold text-sm transition text-slate-600 bg-slate-100 hover:bg-slate-200 border-0 flex items-center justify-center gap-2"
             onClick={handleLogout}
           >
-            <FaSignOutAlt className="text-xs" />
+            <LogOut size="1em" className="text-xs"  aria-hidden="true"/>
             <span>{t('session.logoutNow', 'Cerrar Sesión')}</span>
           </button>
 

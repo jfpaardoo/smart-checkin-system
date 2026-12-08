@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ArrowDown, CheckCircle2, Download, MoreVertical, RefreshCw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FaDownload, FaTimes, FaSyncAlt, FaEllipsisV, FaCheckCircle, FaArrowDown } from 'react-icons/fa';
 import { isAppStandalone, getDevicePlatform, getDeferredPrompt, promptDirectInstall } from '../util/pwaHelper';
 
 export default function PwaInstallPrompt() {
@@ -150,7 +150,7 @@ export default function PwaInstallPrompt() {
       >
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-[#b3c34c]/30 text-[#7a8a18] dark:text-[#b3c34c] flex items-center justify-center shrink-0">
-            <FaSyncAlt className="animate-spin" size={18} />
+            <RefreshCw className="animate-spin" size={18}  aria-hidden="true"/>
           </div>
           <div>
             <h4 className="text-sm font-bold m-0 text-slate-900 dark:text-white">
@@ -203,7 +203,7 @@ export default function PwaInstallPrompt() {
             aria-label={t('common.close', 'Cerrar')}
             className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition shrink-0 border-0 bg-transparent cursor-pointer"
           >
-            <FaTimes size={13} />
+            <X size={13}  aria-hidden="true"/>
           </button>
         </div>
 
@@ -266,7 +266,7 @@ export default function PwaInstallPrompt() {
         <div className="flex items-center justify-between pt-2.5 border-t border-slate-200/60 dark:border-white/10 text-xs">
           <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 text-[11px] leading-tight">
             <span>{t('pwa.iosBottomHint', 'El botón Compartir está abajo en Safari')}</span>
-            <FaArrowDown className="text-blue-500 animate-bounce" size={11} />
+            <ArrowDown className="text-blue-500 animate-bounce" size={11}  aria-hidden="true"/>
           </div>
           <button
             type="button"
@@ -307,7 +307,7 @@ export default function PwaInstallPrompt() {
             aria-label={t('common.close', 'Cerrar')}
             className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition shrink-0 border-0 bg-transparent cursor-pointer"
           >
-            <FaTimes size={13} />
+            <X size={13}  aria-hidden="true"/>
           </button>
         </div>
 
@@ -325,7 +325,7 @@ export default function PwaInstallPrompt() {
               onClick={handleInstallClick}
               className="w-full py-3 bg-[#b3c34c] hover:bg-[#a2b144] active:scale-[0.99] text-slate-900 font-bold text-sm rounded-2xl shadow-lg flex items-center justify-center gap-2.5 transition cursor-pointer border-0"
             >
-              <FaDownload size={15} />
+              <Download size={15}  aria-hidden="true"/>
               <span>{t('pwa.installBtn', 'Instalar Aplicación')}</span>
             </button>
             <div className="flex items-center justify-between pt-1">
@@ -360,7 +360,7 @@ export default function PwaInstallPrompt() {
                 {t('pwa.androidStep1Suffix', 'en la esquina superior derecha del navegador.')}
               </span>
               <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-white shrink-0">
-                <FaEllipsisV size={14} />
+                <MoreVertical size={14}  aria-hidden="true"/>
               </div>
             </div>
 
@@ -376,7 +376,7 @@ export default function PwaInstallPrompt() {
                 {t('pwa.androidStep2Suffix', 'o "Añadir a pantalla de inicio".')}
               </span>
               <div className="p-1.5 rounded-lg bg-[#b3c34c]/20 text-[#7a8a18] dark:text-[#d4e157] shrink-0">
-                <FaDownload size={13} />
+                <Download size={13}  aria-hidden="true"/>
               </div>
             </div>
 
@@ -392,7 +392,7 @@ export default function PwaInstallPrompt() {
                 {t('pwa.androidStep3Suffix', 'en el diálogo del sistema.')}
               </span>
               <div className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 shrink-0">
-                <FaCheckCircle size={14} />
+                <CheckCircle2 size={14}  aria-hidden="true"/>
               </div>
             </div>
 
@@ -446,7 +446,7 @@ export default function PwaInstallPrompt() {
           aria-label={t('common.close', 'Cerrar')}
           className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition shrink-0 border-0 bg-transparent cursor-pointer"
         >
-          <FaTimes size={13} />
+          <X size={13}  aria-hidden="true"/>
         </button>
       </div>
 
@@ -471,7 +471,7 @@ export default function PwaInstallPrompt() {
               onClick={handleInstallClick}
               className="px-4 py-2 bg-[#b3c34c] hover:bg-[#a2b144] text-slate-900 font-bold text-xs rounded-xl shadow-md flex items-center gap-2 transition cursor-pointer border-0"
             >
-              <FaDownload size={12} />
+              <Download size={12}  aria-hidden="true"/>
               <span>{t('pwa.installBtn', 'Instalar Aplicación')}</span>
             </button>
           )}

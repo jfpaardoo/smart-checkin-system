@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
+import { Award, Calendar, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCalendarAlt, faClock, faAward } from '@fortawesome/free-solid-svg-icons';
 import GlassDropdown from '../../../components/GlassDropdown';
 
 export default function UserFormationCategoryTabs({ activeTab, onSelectTab, counts }) {
@@ -37,7 +36,7 @@ export default function UserFormationCategoryTabs({ activeTab, onSelectTab, coun
               : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60'
           }`}
         >
-          <FontAwesomeIcon icon={faCalendarAlt} className={activeTab === 'UPCOMING' ? 'text-white' : ''} />
+          <Calendar size="1em"  className={activeTab === 'UPCOMING' ? 'text-white' : ''}  aria-hidden="true"/>
           <span className={activeTab === 'UPCOMING' ? 'text-white' : ''}>{t('dashboard.tabUpcoming', 'Próximas Programadas')}</span>
           <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-extrabold ${activeTab === 'UPCOMING' ? 'bg-white/30 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>
             {counts.upcoming}
@@ -53,7 +52,7 @@ export default function UserFormationCategoryTabs({ activeTab, onSelectTab, coun
               : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60'
           }`}
         >
-          <FontAwesomeIcon icon={faClock} className={activeTab === 'IN_PROGRESS' ? 'text-slate-950' : ''} />
+          <Clock size="1em"  className={activeTab === 'IN_PROGRESS' ? 'text-slate-950' : ''}  aria-hidden="true"/>
           <span className={activeTab === 'IN_PROGRESS' ? 'text-slate-950 font-extrabold' : ''}>{t('dashboard.tabInProgress', 'En Curso')}</span>
           <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-extrabold ${activeTab === 'IN_PROGRESS' ? 'bg-slate-950/20 text-slate-950' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'}`}>
             {counts.inProgress}
@@ -69,7 +68,7 @@ export default function UserFormationCategoryTabs({ activeTab, onSelectTab, coun
               : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60'
           }`}
         >
-          <FontAwesomeIcon icon={faAward} className={activeTab === 'COMPLETED' ? 'text-white' : ''} />
+          <Award size="1em"  className={activeTab === 'COMPLETED' ? 'text-white' : ''}  aria-hidden="true"/>
           <span className={activeTab === 'COMPLETED' ? 'text-white' : ''}>{t('dashboard.tabCompleted', 'Completadas & Diplomas')}</span>
           <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-extrabold ${activeTab === 'COMPLETED' ? 'bg-white/30 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>
             {counts.completed}

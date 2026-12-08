@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
+import { Download, ExternalLink, Eye, FileText, Loader2, Lock, LogOut, Share2 } from 'lucide-react';
+import DynamicIcon from '../../../components/DynamicIcon';
 import GlassModal from '../../../components/GlassModal';
 import GlassButton from '../../../components/GlassButton';
 import StatusBadge from '../../../components/StatusBadge';
 import { useTranslation } from 'react-i18next';
 import { getCleanFileInfo } from '../../../util/fileUtils';
 import { formatDate } from '../../../util/dateUtils';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFilePdf, faDownload, faShareNodes, faExternalLinkAlt, faEye, faLock, faRightFromBracket, faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { DocumentPreviewModal } from '../../../admin/formations/components/FormationModals';
 import { useToast } from '../../../components/ToastProvider';
 import api from '../../../services/api';
@@ -23,7 +23,7 @@ function LockedDocumentationNotice({ t }) {
     <div className="pt-3 border-t border-slate-200/50 dark:border-slate-700/50">
       <div className="p-3.5 rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/30 flex items-start gap-3">
         <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0">
-          <FontAwesomeIcon icon={faLock} />
+          <Lock size="1em"   aria-hidden="true"/>
         </div>
         <div>
           <div className="text-xs font-bold text-amber-800 dark:text-amber-200 uppercase tracking-wider flex flex-wrap items-center gap-2">
@@ -122,7 +122,7 @@ function FormationDocumentList({ formationId, documentUrls, isClosedWithoutCheck
                     color: fileMeta.color,
                   }}
                 >
-                  <FontAwesomeIcon icon={fileMeta.icon} className="text-base" />
+                  <DynamicIcon icon={fileMeta.icon} className="text-base" />
                 </div>
 
                 <div className="min-w-0 flex-1">
@@ -134,7 +134,7 @@ function FormationDocumentList({ formationId, documentUrls, isClosedWithoutCheck
                       {extBadge}
                     </span>
                     <span className="text-[10px] text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 inline-flex items-center gap-1">
-                      <FontAwesomeIcon icon={faEye} size="xs" /> {t('common.view', 'Ver')}
+                      <Eye  size={12}  aria-hidden="true"/> {t('common.view', 'Ver')}
                     </span>
                   </div>
                 </div>
@@ -150,7 +150,7 @@ function FormationDocumentList({ formationId, documentUrls, isClosedWithoutCheck
                     title={t('common.download', 'Descargar')}
                     aria-label={`${t('common.download', 'Descargar')} ${fileMeta.name}`}
                   >
-                    <FontAwesomeIcon icon={isDownloadingThis ? faSpinner : faDownload} spin={isDownloadingThis} size="xs" />
+                    <DynamicIcon icon={isDownloadingThis ? Loader2 : Download} spin={isDownloadingThis} size="xs" />
                     <span>{t('common.download', 'Descargar')}</span>
                   </button>
                   <button
@@ -161,7 +161,7 @@ function FormationDocumentList({ formationId, documentUrls, isClosedWithoutCheck
                     title={t('common.share', 'Compartir')}
                     aria-label={`${t('common.share', 'Compartir')} ${fileMeta.name}`}
                   >
-                    <FontAwesomeIcon icon={isSharingThis ? faSpinner : faShareNodes} spin={isSharingThis} size="xs" />
+                    <DynamicIcon icon={isSharingThis ? Loader2 : Share2} spin={isSharingThis} size="xs" />
                     <span>{t('common.share', 'Compartir')}</span>
                   </button>
                 </div>
@@ -175,7 +175,7 @@ function FormationDocumentList({ formationId, documentUrls, isClosedWithoutCheck
                   aria-label={`${t('common.openInNewTab', 'Abrir en pestaña nueva')}: ${fileMeta.name}`}
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <FontAwesomeIcon icon={faExternalLinkAlt} size="xs" />
+                  <ExternalLink  size={12}  aria-hidden="true"/>
                 </a>
               )}
             </div>
@@ -225,7 +225,7 @@ function CertificateActionButtons({ isCompleted, attendanceId, isScheduled, onDo
         className="text-xs font-bold px-3.5 py-2.5 rounded-xl border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
         onClick={onDownload}
         disabled={downloading || sharing}
-        icon={<FontAwesomeIcon icon={downloading ? faSpinner : faFilePdf} spin={downloading} />}
+        icon={<DynamicIcon icon={downloading ? Loader2 : FileText} spin={downloading} />}
       >
         <span>{downloading ? t('common.downloading', 'Descargando...') : t('profile.downloadCertificate', 'Descargar Diploma PDF')}</span>
       </GlassButton>
@@ -235,7 +235,7 @@ function CertificateActionButtons({ isCompleted, attendanceId, isScheduled, onDo
         className="text-xs font-bold px-3.5 py-2.5 rounded-xl border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 flex items-center gap-2"
         onClick={onShare}
         disabled={downloading || sharing}
-        icon={<FontAwesomeIcon icon={sharing ? faSpinner : faShareNodes} spin={sharing} />}
+        icon={<DynamicIcon icon={sharing ? Loader2 : Share2} spin={sharing} />}
       >
         <span>{sharing ? t('common.sharing', 'Compartiendo...') : t('profile.shareCertificate', 'Compartir Diploma')}</span>
       </GlassButton>
@@ -376,7 +376,7 @@ export default function FormationDetailsModal({ isOpen, onClose, selectedAtt, on
                   onClose();
                   onCheckout(selectedAtt);
                 }}
-                icon={<FontAwesomeIcon icon={faRightFromBracket} />}
+                icon={<LogOut size="1em"   aria-hidden="true"/>}
               >
                 <span>{t('dashboard.checkout', 'Fichar Salida')}</span>
               </GlassButton>

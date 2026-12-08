@@ -1,20 +1,7 @@
 import React, { useState } from 'react';
+import { Briefcase, Building2, CheckCircle2, Clock, FileSpreadsheet, FileText, GraduationCap, Loader2, MapPin, User, X } from 'lucide-react';
+import DynamicIcon from '../../components/DynamicIcon';
 import { useTranslation } from 'react-i18next';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faUser,
-  faGraduationCap,
-  faClock,
-  faTimes,
-  faCheckCircle,
-  faSpinner,
-  faFileExcel,
-  faFilePdf,
-  faFileCsv,
-  faBuilding,
-  faMapMarkerAlt,
-  faBriefcase
-} from '@fortawesome/free-solid-svg-icons';
 import dayjs from 'dayjs';
 import { formatDuration } from '../../util/dateUtils';
 import { useToast } from '../../components/ToastProvider';
@@ -44,14 +31,14 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
         if (f.hasSignature) {
             return (
                 <span className="text-emerald-600 font-bold flex items-center gap-1">
-                    <FontAwesomeIcon icon={faCheckCircle} /> {t('analytics.signed', 'Firmado')}
+                    <CheckCircle2 size="1em"   aria-hidden="true"/> {t('analytics.signed', 'Firmado')}
                 </span>
             );
         }
         if (f.status === 'IN_PROGRESS') {
             return (
                 <span className="text-amber-500 font-bold flex items-center gap-1">
-                    <FontAwesomeIcon icon={faSpinner} spin /> {t('analytics.inProgress', 'En Curso')}
+                    <DynamicIcon icon={Loader2} spin /> {t('analytics.inProgress', 'En Curso')}
                 </span>
             );
         }
@@ -62,7 +49,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-3 pe-4">
             <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-2xl bg-[#b3c34c]/25 text-[#73841e] text-lg flex items-center justify-center shadow-xs">
-                    <FontAwesomeIcon icon={faUser} />
+                    <User size="1em"   aria-hidden="true"/>
                 </div>
                 <div>
                     <h5 className="font-bold text-slate-800 dark:text-slate-100 m-0 text-base sm:text-lg">
@@ -72,16 +59,16 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
                     <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                         {userAnalytics.companyName && (
                             <span className="flex items-center gap-1">
-                                <FontAwesomeIcon icon={faBuilding} className="text-[#8a9b1c]" /> {userAnalytics.companyName}
+                                <Building2 size="1em"  className="text-[#8a9b1c]"  aria-hidden="true"/> {userAnalytics.companyName}
                             </span>
                         )}
                         {userAnalytics.locator && (
                             <span className="flex items-center gap-1">
-                                <FontAwesomeIcon icon={faMapMarkerAlt} className="text-[#8a9b1c]" /> Sede {userAnalytics.locator}
+                                <MapPin size="1em"  className="text-[#8a9b1c]"  aria-hidden="true"/> Sede {userAnalytics.locator}
                             </span>
                         )}
                         <span className="flex items-center gap-1">
-                            <FontAwesomeIcon icon={faBriefcase} className="text-[#8a9b1c]" /> {userAnalytics.authority || 'EMPLOYEE'}
+                            <Briefcase size="1em"  className="text-[#8a9b1c]"  aria-hidden="true"/> {userAnalytics.authority || 'EMPLOYEE'}
                         </span>
                     </div>
                 </div>
@@ -99,7 +86,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
                     className="px-2.5 py-1 text-xs font-bold rounded-xl text-emerald-800 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     title="Descargar Expediente Formativo en Excel"
                 >
-                    <FontAwesomeIcon icon={isExporting ? faSpinner : faFileExcel} spin={isExporting} className="text-emerald-600" />
+                    <DynamicIcon icon={isExporting ? Loader2 : FileSpreadsheet} spin={isExporting} className="text-emerald-600" />
                     <span>Excel</span>
                 </button>
                 <button
@@ -109,7 +96,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
                     className="px-2.5 py-1 text-xs font-bold rounded-xl text-rose-800 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-200 border border-rose-200 dark:border-rose-800 shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     title="Descargar Expediente Formativo en PDF"
                 >
-                    <FontAwesomeIcon icon={isExporting ? faSpinner : faFilePdf} spin={isExporting} className="text-rose-500" />
+                    <DynamicIcon icon={isExporting ? Loader2 : FileText} spin={isExporting} className="text-rose-500" />
                     <span>PDF</span>
                 </button>
                 <button
@@ -119,7 +106,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
                     className="px-2.5 py-1 text-xs font-bold rounded-xl text-[#3b4707] bg-[#b3c34c]/20 hover:bg-[#b3c34c]/30 dark:text-[#d2db85] border border-[#b3c34c]/40 shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     title="Descargar Expediente Formativo en CSV"
                 >
-                    <FontAwesomeIcon icon={isExporting ? faSpinner : faFileCsv} spin={isExporting} className="text-[#8a9b1c]" />
+                    <DynamicIcon icon={isExporting ? Loader2 : FileSpreadsheet} spin={isExporting} className="text-[#8a9b1c]" />
                     <span>CSV</span>
                 </button>
             </div>
@@ -138,7 +125,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
                     onClick={toggle}
                     className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl text-slate-700 dark:text-slate-200 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                 >
-                    <FontAwesomeIcon icon={faTimes} className="text-slate-500 dark:text-slate-400" />
+                    <X size="1em"  className="text-slate-500 dark:text-slate-400"  aria-hidden="true"/>
                     <span>{t('common.close', 'Cerrar')}</span>
                 </button>
             }
@@ -148,7 +135,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/60 dark:bg-slate-800/60 shadow-xs flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-[#b3c34c]/20 text-[#73841e] text-lg flex items-center justify-center">
-                            <FontAwesomeIcon icon={faGraduationCap} />
+                            <GraduationCap size="1em"   aria-hidden="true"/>
                         </div>
                         <div>
                             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
@@ -162,7 +149,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
 
                     <div className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/60 dark:bg-slate-800/60 shadow-xs flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 text-lg flex items-center justify-center">
-                            <FontAwesomeIcon icon={faClock} />
+                            <Clock size="1em"   aria-hidden="true"/>
                         </div>
                         <div>
                             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
@@ -176,7 +163,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
 
                     <div className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white/60 dark:bg-slate-800/60 shadow-xs flex items-center gap-3">
                         <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 text-lg flex items-center justify-center">
-                            <FontAwesomeIcon icon={faCheckCircle} />
+                            <CheckCircle2 size="1em"   aria-hidden="true"/>
                         </div>
                         <div>
                             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
@@ -193,7 +180,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
                 <div>
                     <div className="flex items-center justify-between mb-2">
                         <h6 className="font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-2 m-0">
-                            <FontAwesomeIcon icon={faGraduationCap} className="text-[#8a9b1c]" />
+                            <GraduationCap size="1em"  className="text-[#8a9b1c]"  aria-hidden="true"/>
                             {t('analytics.formationBreakdown', 'Desglose de Formaciones y Horas Asistidas')}
                         </h6>
                         <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -255,7 +242,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
                                         <div className="flex justify-between items-start gap-2">
                                             <div className="flex items-center gap-2.5 min-w-0 flex-1">
                                                 <div className="p-2 rounded-xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] flex-shrink-0">
-                                                    <FontAwesomeIcon icon={faGraduationCap} />
+                                                    <GraduationCap size="1em"   aria-hidden="true"/>
                                                 </div>
                                                 <div className="min-w-0 flex-1">
                                                     <h4 className="font-bold text-slate-800 dark:text-slate-100 m-0 text-sm leading-tight break-words">

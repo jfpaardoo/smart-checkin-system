@@ -1,6 +1,6 @@
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faRightFromBracket, faFilePdf, faLocationDot, faChalkboardUser } from '@fortawesome/free-solid-svg-icons';
+import { Eye, FileText, LogOut, MapPin, Presentation } from 'lucide-react';
+import DynamicIcon from '../../../components/DynamicIcon';
 import StatusBadge from '../../../components/StatusBadge';
 import GlassButton from '../../../components/GlassButton';
 import CalendarSyncDropdown from '../../../components/CalendarSyncDropdown';
@@ -40,7 +40,7 @@ export default function DesktopUserFormationRow({
       <td className="py-4 px-5">
         <div className="flex items-center gap-3">
           <div className={`p-2.5 rounded-2xl shadow-xs flex-shrink-0 ${themeClasses}`}>
-            <FontAwesomeIcon icon={icon} />
+            <DynamicIcon icon={icon} />
           </div>
           <div className="min-w-0">
             <div className="font-bold text-slate-800 dark:text-slate-100 tracking-tight leading-tight">
@@ -48,12 +48,12 @@ export default function DesktopUserFormationRow({
             </div>
             <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1">
               <span className="flex items-center gap-1">
-                <FontAwesomeIcon icon={faLocationDot} className="text-rose-500 text-[10px]" />
+                <MapPin size="1em"  className="text-rose-500 text-[10px]"  aria-hidden="true"/>
                 <span className="truncate max-w-[150px]">{f.location || 'BA VILLAFRANCA'}</span>
               </span>
               <span>•</span>
               <span className="flex items-center gap-1">
-                <FontAwesomeIcon icon={faChalkboardUser} className="text-sky-500 text-[10px]" />
+                <Presentation size="1em"  className="text-sky-500 text-[10px]"  aria-hidden="true"/>
                 <span className="truncate max-w-[150px]">{f.trainer || 'VICTOR PARDO'}</span>
               </span>
             </div>
@@ -108,7 +108,7 @@ export default function DesktopUserFormationRow({
             title={t('dashboard.viewDetails', 'Ver Detalles y Temario')}
             aria-label={t('dashboard.viewDetails', 'Ver Detalles y Temario')}
           >
-            <FontAwesomeIcon icon={faEye} />
+            <Eye size="1em"   aria-hidden="true"/>
           </button>
 
           {isCompleted && att.id && !att.isScheduled && (
@@ -120,7 +120,7 @@ export default function DesktopUserFormationRow({
               title={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
               aria-label={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
             >
-              <FontAwesomeIcon icon={faFilePdf} />
+              <FileText size="1em"   aria-hidden="true"/>
             </button>
           )}
 
@@ -131,7 +131,7 @@ export default function DesktopUserFormationRow({
               className="px-3 py-2 text-xs font-bold rounded-xl shadow-xs"
               onClick={() => onCheckout(att)}
               title={t('dashboard.checkout', 'Hacer Checkout')}
-              icon={<FontAwesomeIcon icon={faRightFromBracket} />}
+              icon={<LogOut size="1em"   aria-hidden="true"/>}
             >
               <span>{t('dashboard.checkout', 'Fichar Salida')}</span>
             </GlassButton>

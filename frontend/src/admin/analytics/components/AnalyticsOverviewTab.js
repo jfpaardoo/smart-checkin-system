@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { Calendar, GraduationCap, UserCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUserCheck, faGraduationCap, faCalendarAlt } from '@fortawesome/free-solid-svg-icons';
+import { m } from 'framer-motion';
 
 const COLORS = ['#b3c34c', '#1e293b'];
 const dateFormatter = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
@@ -51,43 +50,43 @@ export default function AnalyticsOverviewTab({ statistics }) {
   const chronologicalStatistics = [...statistics].reverse();
 
   return (
-    <motion.div 
+    <m.div 
       initial="hidden"
       animate="visible"
       variants={containerVariants}
       className="w-full"
     >
-      <motion.div className="analytics-kpi-row mt-3" variants={containerVariants}>
-        <motion.div className="analytics-kpi-card" variants={cardVariants}>
+      <m.div className="analytics-kpi-row mt-3" variants={containerVariants}>
+        <m.div className="analytics-kpi-card" variants={cardVariants}>
             <div className="analytics-kpi-icon">
-                <FontAwesomeIcon icon={faUserCheck} />
+                <UserCheck size="1em"   aria-hidden="true"/>
             </div>
             <div className="analytics-kpi-content">
                 <h6>{t('analytics.totalCheckins', 'Asistencias Totales')}</h6>
                 <p className="kpi-value">{totalCheckinsPeriod}</p>
             </div>
-        </motion.div>
+        </m.div>
         
-        <motion.div className="analytics-kpi-card" variants={cardVariants}>
+        <m.div className="analytics-kpi-card" variants={cardVariants}>
             <div className="analytics-kpi-icon blue">
-                <FontAwesomeIcon icon={faGraduationCap} />
+                <GraduationCap size="1em"   aria-hidden="true"/>
             </div>
             <div className="analytics-kpi-content">
                 <h6>{t('analytics.formationAttendance', 'Attendance Rate')}</h6>
                 <p className="kpi-value">{latestAttendanceRate}%</p>
             </div>
-        </motion.div>
+        </m.div>
 
-        <motion.div className="analytics-kpi-card" variants={cardVariants}>
+        <m.div className="analytics-kpi-card" variants={cardVariants}>
             <div className="analytics-kpi-icon green">
-                <FontAwesomeIcon icon={faCalendarAlt} />
+                <Calendar size="1em"   aria-hidden="true"/>
             </div>
             <div className="analytics-kpi-content">
                 <h6>{t('analytics.daysTracked', 'Days Tracked')}</h6>
                 <p className="kpi-value">{daysTracked}</p>
             </div>
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-4">
           <div className="lg:col-span-8">
@@ -196,6 +195,6 @@ export default function AnalyticsOverviewTab({ statistics }) {
               </div>
           </div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }

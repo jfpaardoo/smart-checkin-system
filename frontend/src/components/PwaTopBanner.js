@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { Download, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FaDownload, FaTimes } from 'react-icons/fa';
 import { isAppStandalone, promptDirectInstall, triggerOpenPwaInstall } from '../util/pwaHelper';
 
 /**
@@ -87,7 +87,7 @@ export default function PwaTopBanner() {
             aria-label={t('common.close', 'Cerrar')}
             className="w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/15 transition-all p-0 border-0 bg-transparent cursor-pointer shrink-0"
           >
-            <FaTimes size={11} />
+            <X size={11}  aria-hidden="true"/>
           </button>
 
           <div className="w-6 h-6 rounded-full overflow-hidden flex items-center justify-center shadow-xs bg-white/60 dark:bg-white/15 backdrop-blur-md p-0.5 shrink-0 border border-white/70 dark:border-white/20">
@@ -118,7 +118,7 @@ export default function PwaTopBanner() {
             onClick={handleInstall}
             className="group px-3 sm:px-3.5 py-1 rounded-full bg-gradient-to-r from-[#b3c34c] to-[#9eb038] hover:from-[#a2b144] hover:to-[#8d9e2e] active:scale-95 text-slate-950 font-bold text-xs shadow-[0_3px_12px_rgba(179,195,76,0.3)] hover:shadow-[0_5px_18px_rgba(179,195,76,0.45)] border border-white/60 dark:border-white/20 transition-all duration-300 cursor-pointer flex items-center gap-1.5 shrink-0"
           >
-            <FaDownload size={10} className="transition-transform duration-300 group-hover:-translate-y-0.5" />
+            <Download size={10} className="transition-transform duration-300 group-hover:-translate-y-0.5"  aria-hidden="true"/>
             <span className="tracking-tight whitespace-nowrap">
               {t('pwa.installBtn', 'Instalar Aplicación')}
             </span>

@@ -8,31 +8,25 @@
     }
   },
   "dependencies": {
-    "@fortawesome/fontawesome-svg-core": "^7.3.1",
-    "@fortawesome/free-solid-svg-icons": "^7.3.1",
-    "@fortawesome/react-fontawesome": "^3.5.0",
     "@marsidev/react-turnstile": "^1.1.0",
     "@stomp/stompjs": "^7.3.0",
+    "@yudiel/react-qr-scanner": "^2.6.0",
     "axios": "^1.21.1",
     "dayjs": "^1.11.21",
     "framer-motion": "^13.1.1",
-    "html5-qrcode": "^2.3.8",
     "i18next": "^27.2.6",
     "i18next-browser-languagedetector": "^8.2.1",
     "i18next-http-backend": "^4.0.4",
     "leaflet": "^1.9.4",
-    "prop-types": "^15.8.1",
+    "lucide-react": "^1.89.0",
     "qrcode.react": "^4.2.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-error-boundary": "^3.1.4",
     "react-i18next": "^18.0.0",
-    "react-icons": "^4.12.0",
     "react-router-dom": "^7.18.2",
-    "react-signature-canvas": "^1.1.0-alpha.2",
     "recharts": "^3.10.1",
-    "sockjs-client": "^1.6.1",
-    "swagger-ui-react": "^5.35.0",
+    "signature_pad": "^5.1.8",
     "swr": "^2.3.2",
     "web-vitals": "^3.1.1"
   },
@@ -48,16 +42,14 @@
     "msw": "^1.2.1",
     "postcss": "^8.5.25",
     "prettier": "^3.4.2",
-    "source-map-explorer": "^2.5.3",
+    "rollup-plugin-visualizer": "^7.3.0",
     "tailwindcss": "^3.4.1",
     "vite": "^6.4.6",
     "vitest": "^4.1.12"
   },
   "overrides": {
     "minimatch": "^11.0.1",
-    "dompurify": "^3.5.1",
     "cross-spawn": "^7.1.2",
-    "websocket-driver": "^0.8.3",
     "msw": {
       "cookie": "^0.7.2"
     }
@@ -73,7 +65,7 @@
     "test:e2e": "playwright test --test-dir=e2e",
     "i18n:check": "node scripts/check-i18n.js",
     "coverage": "vitest run --configLoader native --coverage",
-    "analyze": "source-map-explorer 'build/static/*.js'",
+    "analyze": "node -e \"process.env.ANALYZE='true'; require('child_process').execSync('npx vite build --configLoader native', { stdio: 'inherit' })\"",
     "doctor": "npx react-doctor@latest"
   },
   "browserslist": {

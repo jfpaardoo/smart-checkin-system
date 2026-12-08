@@ -1,7 +1,6 @@
 import React from 'react';
+import { GraduationCap, Rocket, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUsers, faGraduationCap, faRocket } from '@fortawesome/free-solid-svg-icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { TableGhostLoader } from '../../../components/GhostLoader';
@@ -98,7 +97,7 @@ export default function FormationTable({ formations = [], loading, onPublish, so
                 <td colSpan={6} className="py-12 px-5 text-center">
                   <div className="flex flex-col items-center justify-center gap-2 py-4">
                     <div className="p-3.5 rounded-2xl bg-[#b3c34c]/10 dark:bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a]">
-                      <FontAwesomeIcon icon={faGraduationCap} className="text-xl" />
+                      <GraduationCap size="1em"  className="text-xl"  aria-hidden="true"/>
                     </div>
                     <p className="font-bold text-slate-700 dark:text-slate-200 text-sm m-0">
                       {t('formations.noFormations', 'No se encontraron formaciones')}
@@ -121,7 +120,7 @@ export default function FormationTable({ formations = [], loading, onPublish, so
                     <td className="py-4 px-5">
                       <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">
-                          <FontAwesomeIcon icon={faGraduationCap} />
+                          <GraduationCap size="1em"   aria-hidden="true"/>
                         </div>
                         <div className="min-w-0">
                           <span className="font-bold text-slate-800 dark:text-slate-100 tracking-tight block truncate max-w-[200px]" title={formation.name}>
@@ -169,7 +168,7 @@ export default function FormationTable({ formations = [], loading, onPublish, so
                             title={t('formation.publishTitle', 'Publicar Formación')}
                             aria-label={t('formation.publishTitle', 'Publicar Formación')}
                           >
-                            <FontAwesomeIcon icon={faRocket} />
+                            <Rocket size="1em"   aria-hidden="true"/>
                           </button>
                         )}
                         <Link
@@ -178,7 +177,7 @@ export default function FormationTable({ formations = [], loading, onPublish, so
                           aria-label={"details-" + formation.id}
                           title={t('dashboard.viewDetails', 'Ver Detalles')}
                         >
-                          <FontAwesomeIcon icon={faUsers} />
+                          <Users size="1em"   aria-hidden="true"/>
                         </Link>
                       </div>
                     </td>
@@ -203,7 +202,7 @@ export default function FormationTable({ formations = [], loading, onPublish, so
           <div className="text-center p-6 text-slate-500 dark:text-slate-400 bg-white/40 dark:bg-slate-800/40 rounded-2xl border border-white/40 dark:border-white/10 backdrop-blur-xl">
             <div className="flex flex-col items-center justify-center gap-2">
               <div className="p-3 rounded-xl bg-[#b3c34c]/10 dark:bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a]">
-                <FontAwesomeIcon icon={faGraduationCap} className="text-lg" />
+                <GraduationCap size="1em"  className="text-lg"  aria-hidden="true"/>
               </div>
               <p className="font-bold text-slate-700 dark:text-slate-200 text-sm m-0">
                 {t('formations.noFormations', 'No se encontraron formaciones')}
@@ -225,7 +224,7 @@ export default function FormationTable({ formations = [], loading, onPublish, so
               <div className="flex justify-between items-start gap-3">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">
-                    <FontAwesomeIcon icon={faGraduationCap} />
+                    <GraduationCap size="1em"   aria-hidden="true"/>
                   </div>
                   <div className="min-w-0 flex-1">
                     <h3 className="font-bold text-slate-800 dark:text-slate-100 m-0 text-base leading-tight break-words">{formation.name}</h3>
@@ -244,7 +243,7 @@ export default function FormationTable({ formations = [], loading, onPublish, so
                       title={t('formation.publishTitle', 'Publicar')}
                       aria-label={t('formation.publishTitle', 'Publicar')}
                     >
-                      <FontAwesomeIcon icon={faRocket} />
+                      <Rocket size="1em"   aria-hidden="true"/>
                     </button>
                   )}
                   <Link
@@ -253,7 +252,7 @@ export default function FormationTable({ formations = [], loading, onPublish, so
                     to={"/formations/" + formation.id + "/details"}
                     title={t('dashboard.viewDetails', 'Ver Detalles')}
                   >
-                    <FontAwesomeIcon icon={faUsers} />
+                    <Users size="1em"   aria-hidden="true"/>
                   </Link>
                 </div>
               </div>

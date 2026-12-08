@@ -1,7 +1,5 @@
 import React, { useState } from "react";
-import { FaCalendarPlus, FaCheckCircle, FaSpinner } from "react-icons/fa";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faLocationDot, faClock } from "@fortawesome/free-solid-svg-icons";
+import { CalendarPlus, CheckCircle2, Clock, Loader2, MapPin } from 'lucide-react';
 import { calendarSyncManager, isMobileDevice } from "../services/calendar/CalendarSyncStrategies";
 import { useToast } from "./ToastProvider";
 import GlassModal from "./GlassModal";
@@ -20,7 +18,7 @@ function StrategyOptionButton({ strat, isRecommended, isLoading, onSync }) {
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <div className="p-3 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 group-hover:bg-blue-600 group-hover:text-white transition-colors flex-shrink-0">
-          {isLoading ? <FaSpinner className="animate-spin text-sm" /> : <IconComponent size={16} />}
+          {isLoading ? <Loader2 size="1em" className="animate-spin text-sm"  aria-hidden="true"/> : <IconComponent size={16} />}
         </div>
         <div className="truncate">
           <div className="text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-[#73841e] dark:group-hover:text-[#d4e84a] transition-colors">
@@ -34,7 +32,7 @@ function StrategyOptionButton({ strat, isRecommended, isLoading, onSync }) {
 
       {isRecommended && (
         <span className="text-[10px] px-2 py-1 rounded-xl font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex-shrink-0 flex items-center gap-1">
-          <FaCheckCircle size={10} /> Auto
+          <CheckCircle2 size={10}  aria-hidden="true"/> Auto
         </span>
       )}
     </button>
@@ -90,7 +88,7 @@ export default function CalendarSyncDropdown({
           title="Añadir a mi Calendario (Google, Outlook, Apple...)"
           aria-label="Añadir a mi Calendario"
         >
-          {loadingStrategy ? <FaSpinner className="animate-spin text-sm" /> : <FaCalendarPlus size={14} />}
+          {loadingStrategy ? <Loader2 size="1em" className="animate-spin text-sm"  aria-hidden="true"/> : <CalendarPlus size={14}  aria-hidden="true"/>}
         </button>
       ) : (
         <button
@@ -99,7 +97,7 @@ export default function CalendarSyncDropdown({
           disabled={loadingStrategy !== null}
           className={`w-full sm:w-auto px-4 py-2.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-xs hover:bg-white dark:hover:bg-slate-700 active:scale-95 transition cursor-pointer ${className}`}
         >
-          {loadingStrategy ? <FaSpinner className="animate-spin text-sm text-sky-500" /> : <FaCalendarPlus className="text-sky-500 text-sm" />}
+          {loadingStrategy ? <Loader2 size="1em" className="animate-spin text-sm text-sky-500"  aria-hidden="true"/> : <CalendarPlus size="1em" className="text-sky-500 text-sm"  aria-hidden="true"/>}
           <span>{loadingStrategy ? "Sincronizando..." : buttonLabel}</span>
         </button>
       )}
@@ -113,7 +111,7 @@ export default function CalendarSyncDropdown({
         title={
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-sky-500/20 text-sky-600 dark:text-sky-400">
-              <FaCalendarPlus size={16} />
+              <CalendarPlus size={16}  aria-hidden="true"/>
             </div>
             <span>Añadir a mi Calendario</span>
           </div>
@@ -135,12 +133,12 @@ export default function CalendarSyncDropdown({
               </h4>
               <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
                 <span className="flex items-center gap-1">
-                  <FontAwesomeIcon icon={faClock} className="text-amber-500" />
+                  <Clock size="1em"  className="text-amber-500"  aria-hidden="true"/>
                   <span>{formatDate(formation.formationDate)}</span>
                 </span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
-                  <FontAwesomeIcon icon={faLocationDot} className="text-rose-500" />
+                  <MapPin size="1em"  className="text-rose-500"  aria-hidden="true"/>
                   <span>{formation.location || "BA VILLAFRANCA"}</span>
                 </span>
               </div>

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FaUser, FaEnvelope, FaBell, FaMobileAlt, FaIdBadge, FaShieldAlt } from "react-icons/fa";
+import { Bell, IdCard, Mail, ShieldCheck, Smartphone, User } from 'lucide-react';
 import { CardGhostLoader } from "../../../components/GhostLoader";
 import { useToast } from "../../../components/ToastProvider";
 import api from "../../../services/api";
@@ -33,32 +33,32 @@ export default function PersonalDataTab({ loadingUser, userData, setUserData, t 
 
   const infoFields = [
     {
-      icon: FaUser,
+      icon: User,
       label: t('users.username', 'Usuario'),
       value: userData?.username || "-"
     },
     {
-      icon: FaEnvelope,
+      icon: Mail,
       label: t('users.email', 'Correo Electrónico'),
       value: userData?.email || "-"
     },
     {
-      icon: FaUser,
+      icon: User,
       label: t('users.firstName', 'Nombre'),
       value: userData?.firstName || "-"
     },
     {
-      icon: FaUser,
+      icon: User,
       label: t('users.lastName', 'Apellidos'),
       value: userData?.lastName || "-"
     },
     {
-      icon: FaIdBadge,
+      icon: IdCard,
       label: t('users.personalCode', 'Código Personal'),
       value: userData?.personalCode || "-"
     },
     {
-      icon: FaShieldAlt,
+      icon: ShieldCheck,
       label: t('users.roleAuthority', 'Rol / Autoridad'),
       value: userData?.authority?.authority || "USER"
     }
@@ -69,7 +69,7 @@ export default function PersonalDataTab({ loadingUser, userData, setUserData, t 
       
       <div>
         <h2 className="text-base sm:text-lg font-bold mb-4 flex items-center text-slate-800 dark:text-slate-100">
-          <FaUser className="mr-2.5 text-[#73841e] dark:text-[#d4e84a]" /> 
+          <User size="1em" className="mr-2.5 text-[#73841e] dark:text-[#d4e84a]"  aria-hidden="true"/> 
           <span>{t('profile.personalInformation', 'Información Personal del Usuario')}</span>
         </h2>
         
@@ -97,7 +97,7 @@ export default function PersonalDataTab({ loadingUser, userData, setUserData, t 
 
       <div>
         <h2 className="text-base sm:text-lg font-bold mb-4 flex items-center text-slate-800 dark:text-slate-100">
-          <FaBell className="mr-2.5 text-[#73841e] dark:text-[#d4e84a]" /> 
+          <Bell size="1em" className="mr-2.5 text-[#73841e] dark:text-[#d4e84a]"  aria-hidden="true"/> 
           <span>{t('profile.notificationPreferences', 'Preferencias de Notificación')}</span>
         </h2>
         
@@ -105,7 +105,7 @@ export default function PersonalDataTab({ loadingUser, userData, setUserData, t 
           <div className="p-4 da-glass-panel flex items-center justify-between gap-3 rounded-2xl">
             <div className="flex-1 min-w-0 pr-2">
               <div className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 mb-1 text-sm">
-                <FaEnvelope className="text-[#73841e] dark:text-[#d4e84a] flex-shrink-0" /> 
+                <Mail size="1em" className="text-[#73841e] dark:text-[#d4e84a] flex-shrink-0"  aria-hidden="true"/> 
                 <span className="truncate">{t('profile.emailNotifications', 'Notificaciones por Correo')}</span>
               </div>
               <div className="text-slate-500 dark:text-slate-400 text-xs leading-tight">
@@ -125,7 +125,7 @@ export default function PersonalDataTab({ loadingUser, userData, setUserData, t 
           <div className="p-4 da-glass-panel flex items-center justify-between gap-3 rounded-2xl">
             <div className="flex-1 min-w-0 pr-2">
               <div className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 mb-1 text-sm">
-                <FaMobileAlt className="text-[#73841e] dark:text-[#d4e84a] flex-shrink-0" /> 
+                <Smartphone size="1em" className="text-[#73841e] dark:text-[#d4e84a] flex-shrink-0"  aria-hidden="true"/> 
                 <span className="truncate">{t('profile.pushNotifications', 'Notificaciones Push')}</span>
               </div>
               <div className="text-slate-500 dark:text-slate-400 text-xs leading-tight">

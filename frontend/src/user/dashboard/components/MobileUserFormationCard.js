@@ -1,6 +1,6 @@
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faRightFromBracket, faFilePdf, faLocationDot, faChalkboardUser, faCircleInfo } from '@fortawesome/free-solid-svg-icons';
+import { Eye, FileText, Info, LogOut, MapPin, Presentation } from 'lucide-react';
+import DynamicIcon from '../../../components/DynamicIcon';
 import StatusBadge from '../../../components/StatusBadge';
 import GlassButton from '../../../components/GlassButton';
 import CalendarSyncDropdown from '../../../components/CalendarSyncDropdown';
@@ -40,7 +40,7 @@ export default function MobileUserFormationCard({
       <div className="flex justify-between items-start gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className={`p-2.5 rounded-2xl shadow-xs flex-shrink-0 ${themeClasses}`}>
-            <FontAwesomeIcon icon={icon} />
+            <DynamicIcon icon={icon} />
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="font-bold text-slate-800 dark:text-slate-100 m-0 text-base leading-tight break-words">
@@ -67,19 +67,19 @@ export default function MobileUserFormationCard({
 
       <div className="flex flex-wrap gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-white/40 dark:bg-slate-900/40 p-2.5 rounded-xl border border-white/50 dark:border-white/5">
         <span className="flex items-center gap-1">
-          <FontAwesomeIcon icon={faLocationDot} className="text-rose-500" />
+          <MapPin size="1em"  className="text-rose-500"  aria-hidden="true"/>
           <span>{f.location || 'BA VILLAFRANCA'}</span>
         </span>
         <span>•</span>
         <span className="flex items-center gap-1">
-          <FontAwesomeIcon icon={faChalkboardUser} className="text-sky-500" />
+          <Presentation size="1em"  className="text-sky-500"  aria-hidden="true"/>
           <span>{f.trainer || 'VICTOR PARDO'}</span>
         </span>
       </div>
 
       {isScheduled && (
         <div className="flex items-center gap-1.5 text-[11px] text-sky-700 dark:text-sky-300 bg-sky-500/10 p-2 rounded-xl border border-sky-500/20">
-          <FontAwesomeIcon icon={faCircleInfo} className="shrink-0" />
+          <Info size="1em"  className="shrink-0"  aria-hidden="true"/>
           <span>{t('dashboard.scheduledTip', 'El fichaje estará disponible al escanear el QR el día del evento.')}</span>
         </div>
       )}
@@ -95,7 +95,7 @@ export default function MobileUserFormationCard({
             onClick={() => onOpenDetails(att)}
             title={t('dashboard.viewDetails', 'Ver Detalles')}
           >
-            <FontAwesomeIcon icon={faEye} />
+            <Eye size="1em"   aria-hidden="true"/>
           </button>
           {isCompleted && att.id && !att.isScheduled && (
             <button
@@ -105,7 +105,7 @@ export default function MobileUserFormationCard({
               onClick={() => onDownloadCertificate(att.id)}
               title={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
             >
-              <FontAwesomeIcon icon={faFilePdf} />
+              <FileText size="1em"   aria-hidden="true"/>
             </button>
           )}
         </div>
@@ -116,7 +116,7 @@ export default function MobileUserFormationCard({
             variant="primary"
             className="px-3.5 py-2 text-xs font-bold rounded-xl shadow-xs"
             onClick={() => onCheckout(att)}
-            icon={<FontAwesomeIcon icon={faRightFromBracket} />}
+            icon={<LogOut size="1em"   aria-hidden="true"/>}
           >
             <span>{t('dashboard.checkout', 'Fichar Salida')}</span>
           </GlassButton>

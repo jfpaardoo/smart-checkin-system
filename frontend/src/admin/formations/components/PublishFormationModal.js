@@ -1,17 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { Calendar, Loader2, MapPin, Megaphone, Presentation, Rocket, Search, UserCheck, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faRocket,
-  faUsers,
-  faUserCheck,
-  faSearch,
-  faBullhorn,
-  faCalendarAlt,
-  faLocationDot,
-  faChalkboardUser,
-  faSpinner
-} from '@fortawesome/free-solid-svg-icons';
 import GlassModal from '../../../components/GlassModal';
 import GlassButton from '../../../components/GlassButton';
 import { useToast } from '../../../components/ToastProvider';
@@ -110,7 +99,7 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
     if (loadingUsers) {
       return (
         <div className="flex items-center justify-center py-6 text-slate-400 text-xs gap-2">
-          <FontAwesomeIcon icon={faSpinner} className="animate-spin" />
+          <Loader2 size="1em"  className="animate-spin"  aria-hidden="true"/>
           <span>{t('common.loading', 'Cargando empleados...')}</span>
         </div>
       );
@@ -172,7 +161,7 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
       toggle={onClose}
       title={
         <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-          <FontAwesomeIcon icon={faRocket} />
+          <Rocket size="1em"   aria-hidden="true"/>
           <span className="font-bold text-slate-900 dark:text-slate-100">
             {t('formation.publishTitle', 'Publicar Formación')}
           </span>
@@ -189,19 +178,19 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
           
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300">
             <div className="flex items-center gap-2">
-              <FontAwesomeIcon icon={faCalendarAlt} className="text-primary" />
+              <Calendar size="1em"  className="text-primary"  aria-hidden="true"/>
               <span>{formatDate(formation.formationDate)}</span>
             </div>
             <div className="flex items-center gap-2">
-              <FontAwesomeIcon icon={faLocationDot} className="text-rose-500" />
+              <MapPin size="1em"  className="text-rose-500"  aria-hidden="true"/>
               <span className="truncate">{formation.location || 'BA VILLAFRANCA'}</span>
             </div>
             <div className="flex items-center gap-2">
-              <FontAwesomeIcon icon={faChalkboardUser} className="text-sky-500" />
+              <Presentation size="1em"  className="text-sky-500"  aria-hidden="true"/>
               <span className="truncate">{formation.trainer || 'VICTOR PARDO'}</span>
             </div>
             <div className="flex items-center gap-2">
-              <FontAwesomeIcon icon={faUsers} className="text-emerald-500" />
+              <Users size="1em"  className="text-emerald-500"  aria-hidden="true"/>
               <span>{users.length} {t('formation.activeEmployees', 'empleados activos')}</span>
             </div>
           </div>
@@ -209,7 +198,7 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
 
         {/* Banner informativo de orquestación multicanal */}
         <div className="p-3 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/15 border border-emerald-500/30 flex items-start gap-3">
-          <FontAwesomeIcon icon={faBullhorn} className="text-emerald-600 dark:text-emerald-400 mt-1 shrink-0 text-base" />
+          <Megaphone size="1em"  className="text-emerald-600 dark:text-emerald-400 mt-1 shrink-0 text-base"  aria-hidden="true"/>
           <div className="text-xs text-emerald-900 dark:text-emerald-200">
             <p className="font-bold m-0 mb-0.5">{t('formation.publishNoticeTitle', 'Difusión Automática Multi-Canal')}</p>
             <p className="m-0 leading-relaxed text-[11px] opacity-90">
@@ -234,7 +223,7 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
                   : 'bg-white/50 dark:bg-slate-800/50 border-white/80 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:bg-white/80'
               }`}
             >
-              <FontAwesomeIcon icon={faUsers} className={notifyAll ? 'text-primary' : 'text-slate-400'} size="lg" />
+              <Users  className={notifyAll ? 'text-primary' : 'text-slate-400'} size={18}  aria-hidden="true"/>
               <span className="text-xs">{t('formation.allEmployees', 'Todos los Empleados')}</span>
               <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({users.length} activos)</span>
             </button>
@@ -248,7 +237,7 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
                   : 'bg-white/50 dark:bg-slate-800/50 border-white/80 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:bg-white/80'
               }`}
             >
-              <FontAwesomeIcon icon={faUserCheck} className={!notifyAll ? 'text-primary' : 'text-slate-400'} size="lg" />
+              <UserCheck  className={!notifyAll ? 'text-primary' : 'text-slate-400'} size={18}  aria-hidden="true"/>
               <span className="text-xs">{t('formation.customSelection', 'Personalizar Asistentes')}</span>
               <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({selectedUserIds.length} seleccionados)</span>
             </button>
@@ -260,7 +249,7 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
           <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/70 border border-white/80 dark:border-white/10 flex flex-col gap-3 da-fade-in">
             <div className="flex items-center justify-between gap-2">
               <div className="relative flex-1">
-                <FontAwesomeIcon icon={faSearch} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" />
+                <Search size="1em"  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"  aria-hidden="true"/>
                 <input
                   type="text"
                   placeholder={t('common.search', 'Buscar por nombre, usuario o código...')}
@@ -308,7 +297,7 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
             onClick={handlePublish}
             loading={publishing}
             loadingText={t('formation.publishing', 'Publicando y notificando...')}
-            icon={<FontAwesomeIcon icon={faRocket} />}
+            icon={<Rocket size="1em"   aria-hidden="true"/>}
             className="px-6 py-2.5 text-xs font-bold rounded-2xl shadow-md"
           >
             {t('formation.confirmPublish', 'Confirmar y Publicar')}

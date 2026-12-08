@@ -1,7 +1,7 @@
 import React, { Suspense } from "react";
 import "./App.css";
 import { Route, Routes, useLocation, Navigate } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
 import { SWRConfig } from "swr";
 import { ErrorBoundary } from "react-error-boundary";
 import AppNavbar from "./AppNavbar";
@@ -167,7 +167,9 @@ function App() {
             <PwaInstallPrompt />
             <PwaUpdateNotification />
             <main className="pb-20 md:pb-6">
-              <AnimatedRoutes />
+              <LazyMotion features={domAnimation} strict>
+                <AnimatedRoutes />
+              </LazyMotion>
             </main>
             <BottomTabBar />
           </ErrorBoundary>

@@ -1,6 +1,6 @@
 import React from 'react';
+import { ArrowDownWideNarrow } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FaSortAmountDown } from 'react-icons/fa';
 import GlassDropdown from './GlassDropdown';
 
 /**
@@ -40,7 +40,7 @@ export default function MobileSortBar({
     <div className={`md:hidden flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-xs mb-3 relative z-40 ${className}`}>
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <div className="p-2 rounded-xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] flex-shrink-0 flex items-center justify-center">
-          <FaSortAmountDown size={13} />
+          <ArrowDownWideNarrow size={13}  aria-hidden="true"/>
         </div>
         <div className="min-w-0 flex-1">
           <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-0.5">

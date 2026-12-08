@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FaShieldAlt } from "react-icons/fa";
+import { ShieldCheck } from 'lucide-react';
 
 export default function TwoFactorLoginForm({
   username2FA,
@@ -19,7 +19,7 @@ export default function TwoFactorLoginForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <div className="text-center">
-        <FaShieldAlt className="text-4xl text-[#b3c34c] mx-auto mb-3 drop-shadow-sm" />
+        <ShieldCheck size="1em" className="text-4xl text-[#b3c34c] mx-auto mb-3 drop-shadow-sm"  aria-hidden="true"/>
         <h2 className="text-xl font-bold text-slate-800 mb-1">{t('login.twoFactorHeader', 'Verificación en dos pasos')}</h2>
         <p className="text-sm text-slate-600">
           {t('login.twoFactorPrompt', 'Autenticación de Doble Factor (2FA) requerida para')} <strong className="text-slate-800">{username2FA}</strong>

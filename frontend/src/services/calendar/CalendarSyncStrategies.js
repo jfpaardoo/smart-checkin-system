@@ -1,4 +1,4 @@
-import { FaGoogle, FaApple, FaMicrosoft, FaCalendarAlt } from "react-icons/fa";
+import { Globe, Mail, Building2, Smartphone, Calendar } from "lucide-react";
 import api from "../api";
 
 /**
@@ -43,7 +43,7 @@ class CalendarStrategy {
  */
 export class GoogleCalendarStrategy extends CalendarStrategy {
   constructor() {
-    super("google", "Google Calendar", FaGoogle, "Añadir a Google Calendar web y app");
+    super("google", "Google Calendar", Globe, "Añadir a Google Calendar web y app");
   }
 
   async sync(formation) {
@@ -69,7 +69,7 @@ export class GoogleCalendarStrategy extends CalendarStrategy {
  */
 export class OutlookCalendarStrategy extends CalendarStrategy {
   constructor() {
-    super("outlook", "Outlook (Personal / Live)", FaMicrosoft, "Para cuentas de Outlook.com y Hotmail");
+    super("outlook", "Outlook (Personal / Live)", Mail, "Para cuentas de Outlook.com y Hotmail");
   }
 
   async sync(formation) {
@@ -96,7 +96,7 @@ export class OutlookCalendarStrategy extends CalendarStrategy {
  */
 export class Office365CalendarStrategy extends CalendarStrategy {
   constructor() {
-    super("office365", "Microsoft 365 / Empresa", FaMicrosoft, "Para cuentas profesionales y corporativas");
+    super("office365", "Microsoft 365 / Empresa", Building2, "Para cuentas profesionales y corporativas");
   }
 
   async sync(formation) {
@@ -132,7 +132,7 @@ export const isMobileDevice = () => {
  */
 export class AppleCalendarStrategy extends CalendarStrategy {
   constructor() {
-    super("apple", "Apple Calendar / Dispositivo", FaApple, "Añadir a la app nativa de Calendario");
+    super("apple", "Apple Calendar / Dispositivo", Smartphone, "Añadir a la app nativa de Calendario");
   }
 
   async sync(formation) {
@@ -145,7 +145,7 @@ export class AppleCalendarStrategy extends CalendarStrategy {
  */
 export class IcsCalendarStrategy extends CalendarStrategy {
   constructor() {
-    super("ics", "Archivo iCalendar (.ics)", FaCalendarAlt, "Descargar archivo estándar compatible");
+    super("ics", "Archivo iCalendar (.ics)", Calendar, "Descargar archivo estándar compatible");
   }
 
   async sync(formation) {

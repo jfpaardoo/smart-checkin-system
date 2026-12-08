@@ -1,5 +1,5 @@
 import React from "react";
-import { FaShieldAlt, FaCopy, FaCheckCircle, FaDownload } from "react-icons/fa";
+import { CheckCircle2, Copy, Download, ShieldCheck } from 'lucide-react';
 
 export default function TwoFactorBackupCodesView({
   backupCodes,
@@ -16,7 +16,7 @@ export default function TwoFactorBackupCodesView({
     <div className="flex flex-col gap-4 text-center">
       <div className="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-4 text-start">
         <p className="font-bold text-amber-800 text-sm flex items-center gap-2 m-0 mb-1">
-          <FaShieldAlt className="text-amber-600" />
+          <ShieldCheck size="1em" className="text-amber-600"  aria-hidden="true"/>
           {t('profile.backupCodesKeepSafe', 'Guarda tus códigos de recuperación')}
         </p>
         <p className="text-xs text-amber-700 m-0">
@@ -41,7 +41,7 @@ export default function TwoFactorBackupCodesView({
           onClick={onCopy}
           className={`${glassButtonPrimarySmallClass} flex-1`}
         >
-          {copiedCodes ? <FaCheckCircle className="text-green-700" /> : <FaCopy />}
+          {copiedCodes ? <CheckCircle2 size="1em" className="text-green-700"  aria-hidden="true"/> : <Copy size="1em"  aria-hidden="true"/>}
           {copiedCodes ? t('profile.copied', 'Copiados') : t('profile.copyAll', 'Copiar todos')}
         </button>
         <button
@@ -49,7 +49,7 @@ export default function TwoFactorBackupCodesView({
           onClick={onDownload}
           className={`${glassButtonSecondaryClass} !py-2.5 !px-4 !rounded-xl !text-sm flex-1`}
         >
-          <FaDownload />
+          <Download size="1em"  aria-hidden="true"/>
           {t('profile.downloadTxt', 'Descargar .txt')}
         </button>
       </div>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
+import { ArrowRight, Check, Copy, FileCheck2 } from 'lucide-react';
+import DynamicIcon from '../../../components/DynamicIcon';
 import { Link } from 'react-router-dom';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRight, faFileCircleCheck, faCopy, faCheck } from '@fortawesome/free-solid-svg-icons';
 import SecureCaptureShield from '../../../components/SecureCaptureShield';
 import soundAndHaptics from '../../../util/soundAndHaptics';
 import { useToast } from '../../../components/ToastProvider';
@@ -49,14 +49,14 @@ export default function PINDisplaySection({
                         className="da-btn-secondary px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 no-underline hover:scale-105 active:scale-95 transition-all text-center flex-1"
                     >
                         <span>{t('qr.viewFormation', 'Ver Formación')}</span>
-                        <FontAwesomeIcon icon={faArrowRight} />
+                        <ArrowRight size="1em"   aria-hidden="true"/>
                     </Link>
                     <a
                         href={`/api/v1/exports/formations/${selectedFormationId}/official-sheet`}
                         className="da-btn-excel px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 no-underline hover:scale-105 active:scale-95 transition-all text-white text-center flex-1"
                         download
                     >
-                        <FontAwesomeIcon icon={faFileCircleCheck} />
+                        <FileCheck2 size="1em"   aria-hidden="true"/>
                         <span>{t('qr.officialSheet', 'Acta FOR 99')}</span>
                     </a>
                 </div>
@@ -98,7 +98,7 @@ export default function PINDisplaySection({
                     title={copied ? t('qr.pinCopiedTooltip', '¡PIN copiado al portapapeles!') : t('qr.copyPinTooltip', 'Copiar PIN de 6 dígitos')}
                     aria-label={t('qr.copyPin', 'Copiar PIN')}
                 >
-                    <FontAwesomeIcon icon={copied ? faCheck : faCopy} className="text-xs" />
+                    <DynamicIcon icon={copied ? Check : Copy} className="text-xs" />
                     <span className="hidden sm:inline">{copied ? t('qr.pinCopied', 'Copiado') : t('qr.copy', 'Copiar')}</span>
                 </button>
             </div>

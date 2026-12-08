@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Calendar, GraduationCap, TrendingUp, Users } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import api from '../../services/api';
 import GlassDropdown from '../../components/GlassDropdown';
 import { useTranslation } from 'react-i18next';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartLine, faUsers, faGraduationCap, faCalendarAlt } from '@fortawesome/free-solid-svg-icons';
 import tokenService from '../../services/token.service';
 import { useSubscription } from '../../hooks/useSubscription';
 import UserAnalyticsDetailModal from './UserAnalyticsDetailModal';
@@ -138,7 +137,7 @@ export default function AnalyticsDashboard() {
         <div className="da-card-header da-admin-header border-0 flex flex-col md:flex-row justify-between items-center gap-4 mb-4 text-center sm:text-left">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3 w-full md:w-auto">
             <div className="p-3.5 rounded-2xl bg-[#b3c34c]/20 border border-[#b3c34c]/40 text-[#73841e] text-2xl flex-shrink-0 flex items-center justify-center shadow-xs">
-              <FontAwesomeIcon icon={faChartLine} />
+              <TrendingUp size="1em"   aria-hidden="true"/>
             </div>
             <div>
               <h2 className="mb-1 text-2xl font-bold text-slate-800 dark:text-slate-100">
@@ -161,7 +160,7 @@ export default function AnalyticsDashboard() {
                   value: 'overview', 
                   label: (
                     <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                      <FontAwesomeIcon icon={faChartLine} style={{ color: 'var(--da-primary)' }} />
+                      <TrendingUp size="1em"  style={{ color: 'var(--da-primary)' }}  aria-hidden="true"/>
                       {t('analytics.overviewTab', 'Platform Overview')}
                     </span>
                   )
@@ -170,7 +169,7 @@ export default function AnalyticsDashboard() {
                   value: 'employees', 
                   label: (
                     <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                      <FontAwesomeIcon icon={faUsers} style={{ color: 'var(--da-primary)' }} />
+                      <Users size="1em"  style={{ color: 'var(--da-primary)' }}  aria-hidden="true"/>
                       {t('analytics.employeesTab', 'Employee Control')}
                     </span>
                   )
@@ -179,7 +178,7 @@ export default function AnalyticsDashboard() {
                   value: 'formations', 
                   label: (
                     <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                      <FontAwesomeIcon icon={faGraduationCap} style={{ color: 'var(--da-primary)' }} />
+                      <GraduationCap size="1em"  style={{ color: 'var(--da-primary)' }}  aria-hidden="true"/>
                       {t('analytics.formationsTab', 'Rendimiento Formaciones')}
                     </span>
                   )
@@ -192,7 +191,7 @@ export default function AnalyticsDashboard() {
             {activeTab === 'overview' && (
               <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
                 <div className="da-date-filter-box w-full sm:w-48 xl:w-52">
-                  <FontAwesomeIcon icon={faCalendarAlt} className="text-slate-400 text-xs shrink-0" />
+                  <Calendar size="1em"  className="text-slate-400 text-xs shrink-0"  aria-hidden="true"/>
                   <div className="flex flex-col flex-1 min-w-0 justify-center">
                     <label htmlFor="startDate" className="text-[9px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-none mb-0.5 cursor-pointer truncate">
                       {t('analytics.startDate', 'Fecha inicio')}
@@ -221,7 +220,7 @@ export default function AnalyticsDashboard() {
                 </div>
 
                 <div className="da-date-filter-box w-full sm:w-48 xl:w-52">
-                  <FontAwesomeIcon icon={faCalendarAlt} className="text-slate-400 text-xs shrink-0" />
+                  <Calendar size="1em"  className="text-slate-400 text-xs shrink-0"  aria-hidden="true"/>
                   <div className="flex flex-col flex-1 min-w-0 justify-center">
                     <label htmlFor="endDate" className="text-[9px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-none mb-0.5 cursor-pointer truncate">
                       {t('analytics.endDate', 'Fecha fin')}
@@ -261,7 +260,7 @@ export default function AnalyticsDashboard() {
 
         <AnimatePresence mode="wait">
           {activeTab === 'overview' && (
-            <motion.div
+            <m.div
               key="overview"
               variants={tabContentVariants}
               initial="initial"
@@ -270,11 +269,11 @@ export default function AnalyticsDashboard() {
               className="w-full"
             >
               <AnalyticsOverviewTab statistics={statistics} />
-            </motion.div>
+            </m.div>
           )}
 
           {activeTab === 'employees' && (
-            <motion.div
+            <m.div
               key="employees"
               variants={tabContentVariants}
               initial="initial"
@@ -287,11 +286,11 @@ export default function AnalyticsDashboard() {
                 companies={companies}
                 onOpenUserDetail={handleOpenUserDetail} 
               />
-            </motion.div>
+            </m.div>
           )}
 
           {activeTab === 'formations' && (
-            <motion.div
+            <m.div
               key="formations"
               variants={tabContentVariants}
               initial="initial"
@@ -300,7 +299,7 @@ export default function AnalyticsDashboard() {
               className="w-full"
             >
               <AnalyticsFormationsTab formations={formationAnalyticsList} />
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>

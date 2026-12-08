@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { Building2, MapPin, Plus, SquarePen, Trash2 } from 'lucide-react';
 import { Link } from "react-router-dom";
 import useSWR from "swr";
-import { FaBuilding, FaPlus, FaEdit, FaTrash, FaMapMarkerAlt, FaMapPin } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import { useToast } from "../../components/ToastProvider";
 import GlassSearchBar from "../../components/GlassSearchBar";
@@ -174,7 +174,7 @@ export default function CompanyListAdmin() {
                   <td colSpan={4} className="py-12 px-5 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 py-4">
                       <div className="p-3.5 rounded-2xl bg-[#b3c34c]/10 dark:bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a]">
-                        <FaBuilding size={22} />
+                        <Building2 size={22}  aria-hidden="true"/>
                       </div>
                       <p className="font-bold text-slate-700 dark:text-slate-200 text-sm m-0">
                         {t("companies.emptyTitle", "No se encontraron empresas")}
@@ -183,7 +183,7 @@ export default function CompanyListAdmin() {
                         {t("companies.emptySubtitle", "Añade una nueva empresa o modifica tu término de búsqueda.")}
                       </p>
                       <Link to="/companies/new" className="da-btn-primary inline-flex items-center gap-2 text-decoration-none mt-2 text-xs">
-                        <FaPlus /> {t("companies.create", "Nueva Empresa")}
+                        <Plus size="1em"  aria-hidden="true"/> {t("companies.create", "Nueva Empresa")}
                       </Link>
                     </div>
                   </td>
@@ -197,7 +197,7 @@ export default function CompanyListAdmin() {
                     <td className="py-4 px-5">
                       <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#8fa228] shadow-xs flex-shrink-0">
-                          <FaBuilding size={16} />
+                          <Building2 size={16}  aria-hidden="true"/>
                         </div>
                         <span className="font-bold text-slate-800 dark:text-slate-100 tracking-tight">{company.name}</span>
                       </div>
@@ -207,12 +207,12 @@ export default function CompanyListAdmin() {
                         {company.description && <p className="m-0 text-sm">{company.description}</p>}
                         {company.address && (
                           <p className="m-0 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                            <FaMapMarkerAlt className="text-slate-400 flex-shrink-0" /> {company.address}
+                            <MapPin size="1em" className="text-slate-400 flex-shrink-0"  aria-hidden="true"/> {company.address}
                           </p>
                         )}
                         {company.latitude && company.longitude && (
                           <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                            <FaMapPin className="text-emerald-500" /> Geofencing: {company.radiusMeters || 100}m
+                            <MapPin size="1em" className="text-emerald-500"  aria-hidden="true"/> Geofencing: {company.radiusMeters || 100}m
                           </span>
                         )}
                         {!company.description && !company.address && !company.latitude && (
@@ -227,7 +227,7 @@ export default function CompanyListAdmin() {
                           className="p-2 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:text-slate-900 hover:bg-white hover:scale-105 active:scale-95 transition shadow-xs"
                           title={t("common.edit", "Editar")}
                         >
-                          <FaEdit size={14} />
+                          <SquarePen size={14}  aria-hidden="true"/>
                         </Link>
                         <button
                           type="button"
@@ -235,7 +235,7 @@ export default function CompanyListAdmin() {
                           className="p-2 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-rose-500 hover:text-rose-700 hover:bg-rose-50/80 hover:scale-105 active:scale-95 transition shadow-xs cursor-pointer"
                           title={t("common.delete", "Eliminar")}
                         >
-                          <FaTrash size={14} />
+                          <Trash2 size={14}  aria-hidden="true"/>
                         </button>
                       </div>
                     </td>
@@ -259,7 +259,7 @@ export default function CompanyListAdmin() {
             <div className="text-center p-6 text-slate-500 dark:text-slate-400 bg-white/40 dark:bg-slate-800/40 rounded-2xl border border-white/40 dark:border-white/10 backdrop-blur-xl">
               <div className="flex flex-col items-center justify-center gap-2">
                 <div className="p-3 rounded-xl bg-[#b3c34c]/10 dark:bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a]">
-                  <FaBuilding size={18} />
+                  <Building2 size={18}  aria-hidden="true"/>
                 </div>
                 <p className="font-bold text-slate-700 dark:text-slate-200 text-sm m-0">
                   {t("companies.emptyTitle", "No se encontraron empresas")}
@@ -268,7 +268,7 @@ export default function CompanyListAdmin() {
                   {t("companies.emptySubtitle", "Añade una nueva empresa o modifica tu término de búsqueda.")}
                 </p>
                 <Link to="/companies/new" className="da-btn-primary inline-flex items-center gap-2 text-decoration-none mt-2 text-xs">
-                  <FaPlus /> {t("companies.create", "Nueva Empresa")}
+                  <Plus size="1em"  aria-hidden="true"/> {t("companies.create", "Nueva Empresa")}
                 </Link>
               </div>
             </div>
@@ -281,7 +281,7 @@ export default function CompanyListAdmin() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <div className="p-2 rounded-xl bg-[#b3c34c]/20 text-[#8fa228] flex-shrink-0">
-                      <FaBuilding size={16} />
+                      <Building2 size={16}  aria-hidden="true"/>
                     </div>
                     <div>
                       <h4 className="font-bold text-slate-800 dark:text-slate-100 text-sm mb-0">{company.name}</h4>
@@ -290,7 +290,7 @@ export default function CompanyListAdmin() {
                   </div>
                   {company.latitude && company.longitude && (
                     <span className="text-[10px] px-2 py-0.5 rounded-md font-semibold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 inline-flex items-center gap-1">
-                      <FaMapPin size={10} className="text-emerald-600 dark:text-emerald-400" /> {company.radiusMeters || 100}m
+                      <MapPin size={10} className="text-emerald-600 dark:text-emerald-400"  aria-hidden="true"/> {company.radiusMeters || 100}m
                     </span>
                   )}
                 </div>
@@ -300,7 +300,7 @@ export default function CompanyListAdmin() {
                     {company.description && <p className="m-0">{company.description}</p>}
                     {company.address && (
                       <p className="m-0 text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                        <FaMapMarkerAlt size={11} className="text-slate-400" /> {company.address}
+                        <MapPin size={11} className="text-slate-400"  aria-hidden="true"/> {company.address}
                       </p>
                     )}
                   </div>
@@ -311,14 +311,14 @@ export default function CompanyListAdmin() {
                     to={`/companies/${company.id}`}
                     className="px-3 py-1.5 rounded-xl bg-white/70 dark:bg-slate-700 border border-white dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white inline-flex items-center justify-center gap-1.5 shadow-xs w-full sm:w-auto text-center text-decoration-none"
                   >
-                    <FaEdit size={12} /> {t("common.edit", "Editar")}
+                    <SquarePen size={12}  aria-hidden="true"/> {t("common.edit", "Editar")}
                   </Link>
                   <button
                     type="button"
                     onClick={() => confirmDelete(company)}
                     className="px-3 py-1.5 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-semibold text-rose-600 dark:text-rose-300 hover:bg-rose-100 inline-flex items-center justify-center gap-1.5 shadow-xs w-full sm:w-auto cursor-pointer"
                   >
-                    <FaTrash size={12} /> {t("common.delete", "Eliminar")}
+                    <Trash2 size={12}  aria-hidden="true"/> {t("common.delete", "Eliminar")}
                   </button>
                 </div>
               </div>
@@ -345,12 +345,12 @@ export default function CompanyListAdmin() {
     <div className="da-container">
       <div className="da-card">
         <GlassPageHeader
-          icon={FaBuilding}
+          icon={Building2}
           title={t("companies.title", "Gestión de Empresas")}
           subtitle={t("companies.subtitle", "Administra las entidades y empresas registradas en la plataforma")}
           actions={
             <Link className="da-btn-primary flex items-center justify-center gap-2 w-full sm:w-auto shadow-md text-decoration-none" to="/companies/new">
-              <FaPlus /> {t("companies.create", "Nueva Empresa")}
+              <Plus size="1em"  aria-hidden="true"/> {t("companies.create", "Nueva Empresa")}
             </Link>
           }
         />

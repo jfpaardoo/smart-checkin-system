@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { AlertTriangle, CheckCircle2, Download, Loader2, Lock, ShieldCheck } from 'lucide-react';
 import useSWR from 'swr';
 import api from '../../services/api';
-import { FaShieldAlt, FaDownload, FaCheckCircle, FaExclamationTriangle, FaLock, FaSpinner } from 'react-icons/fa';
 import { TableGhostLoader } from '../../components/GhostLoader';
 import GlassSearchBar from '../../components/GlassSearchBar';
 import GlassDropdown from '../../components/GlassDropdown';
@@ -63,27 +63,27 @@ const getIntegrityButtonConfig = (result, isVerifying, t) => {
   if (isVerifying) {
     return {
       className: 'bg-white/80 dark:bg-slate-800/80 hover:bg-white text-slate-800 dark:text-slate-100 border-white dark:border-slate-700',
-      icon: <FaSpinner className="animate-spin text-[#b3c34c] inline-block" />,
+      icon: <Loader2 size="1em" className="animate-spin text-[#b3c34c] inline-block"  aria-hidden="true"/>,
       label: t('audit.verifying', 'Verificando SHA-256...')
     };
   }
   if (result?.valid) {
     return {
       className: 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800',
-      icon: <FaCheckCircle className="text-emerald-500" />,
+      icon: <CheckCircle2 size="1em" className="text-emerald-500"  aria-hidden="true"/>,
       label: t('audit.integrityVerified', 'Cadena Íntegra')
     };
   }
   if (result && !result.valid) {
     return {
       className: 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800',
-      icon: <FaExclamationTriangle className="text-rose-500" />,
+      icon: <AlertTriangle size="1em" className="text-rose-500"  aria-hidden="true"/>,
       label: t('audit.integrityTamperedAlert', 'Cadena Alterada')
     };
   }
   return {
     className: 'bg-white/80 dark:bg-slate-800/80 hover:bg-white text-slate-800 dark:text-slate-100 border-white dark:border-slate-700',
-    icon: <FaShieldAlt className="text-[#b3c34c]" />,
+    icon: <ShieldCheck size="1em" className="text-[#b3c34c]"  aria-hidden="true"/>,
     label: t('audit.verifyChain', 'Verificar SHA-256')
   };
 };
@@ -198,12 +198,12 @@ export default function AuditDashboard() {
       <div className="da-card">
         {/* Cabecera con botones de exportación y verificación */}
         <GlassPageHeader
-          icon={FaShieldAlt}
+          icon={ShieldCheck}
           title={
             <div className="flex items-center gap-2">
               <span>{t('audit.title', 'Registro de Auditoría y Seguridad')}</span>
               <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#b3c34c]/20 text-[#73841e] border border-[#b3c34c]/30">
-                <FaLock className="text-[10px]" /> SHA-256 Chain
+                <Lock size="1em" className="text-[10px]"  aria-hidden="true"/> SHA-256 Chain
               </span>
             </div>
           }
@@ -226,7 +226,7 @@ export default function AuditDashboard() {
                 className="inline-flex items-center justify-center px-4 py-2 bg-white/80 dark:bg-slate-800/80 hover:bg-white text-slate-800 dark:text-slate-100 font-semibold text-xs rounded-full transition border border-white dark:border-slate-700 shadow-[0_8px_25px_rgba(0,0,0,0.06)] backdrop-blur-xl active:scale-95 hover:-translate-y-0.5 gap-2 w-full sm:w-auto disabled:opacity-50 cursor-pointer" 
                 onClick={handleDownloadCsv}
               >
-                {exportingType === 'csv' ? <FaSpinner className="animate-spin text-[#b3c34c]" /> : <FaDownload className="text-[#b3c34c]" />} 
+                {exportingType === 'csv' ? <Loader2 size="1em" className="animate-spin text-[#b3c34c]"  aria-hidden="true"/> : <Download size="1em" className="text-[#b3c34c]"  aria-hidden="true"/>} 
                 <span>{t('audit.exportCSV', 'Exportar a CSV')}</span>
               </button>
               <button 
@@ -235,7 +235,7 @@ export default function AuditDashboard() {
                 className="inline-flex items-center justify-center px-4 py-2 bg-white/80 dark:bg-slate-800/80 hover:bg-white text-slate-800 dark:text-slate-100 font-semibold text-xs rounded-full transition border border-white dark:border-slate-700 shadow-[0_8px_25px_rgba(0,0,0,0.06)] backdrop-blur-xl active:scale-95 hover:-translate-y-0.5 gap-2 w-full sm:w-auto disabled:opacity-50 cursor-pointer" 
                 onClick={handleDownloadPdf}
               >
-                {exportingType === 'pdf' ? <FaSpinner className="animate-spin text-[#b3c34c]" /> : <FaDownload className="text-[#b3c34c]" />} 
+                {exportingType === 'pdf' ? <Loader2 size="1em" className="animate-spin text-[#b3c34c]"  aria-hidden="true"/> : <Download size="1em" className="text-[#b3c34c]"  aria-hidden="true"/>} 
                 <span>{t('audit.exportPDF', 'Exportar a PDF')}</span>
               </button>
             </div>

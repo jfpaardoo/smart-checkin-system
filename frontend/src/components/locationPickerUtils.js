@@ -1,9 +1,9 @@
 import React from "react";
+import { Building, Building2, MapPin } from 'lucide-react';
 import L from "leaflet";
-import { FaCity, FaBuilding, FaMapMarkerAlt } from "react-icons/fa";
 
 /**
- * Authentic Map Pin Marker using official FontAwesome faMapMarkerAlt path
+ * Authentic Map Pin Marker using official FontAwesome MapPin path
  */
 export const createCustomIcon = () => {
   return L.divIcon({
@@ -23,12 +23,12 @@ export const createCustomIcon = () => {
 
 export const getPlaceIcon = (type) => {
   if (type === "city" || type === "administrative" || type === "town") {
-    return <FaCity size={13} />;
+    return <Building size={13}  aria-hidden="true"/>;
   }
   if (type === "industrial" || type === "commercial" || type === "company") {
-    return <FaBuilding size={13} />;
+    return <Building2 size={13}  aria-hidden="true"/>;
   }
-  return <FaMapMarkerAlt size={13} />;
+  return <MapPin size={13}  aria-hidden="true"/>;
 };
 
 export const parseCoord = (val) => {

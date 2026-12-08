@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FaBell } from 'react-icons/fa';
+import { Bell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNotifications } from '../context/NotificationContext';
 import { getPushSupportStatus } from '../util/pushNotificationUtil';
@@ -43,7 +43,7 @@ export default function NotificationBell({ isMobile = false, isOpen = false, onT
         onClick={handleToggle}
         aria-label={t('notifications.title', 'Notificaciones')}
       >
-        <FaBell size={18} />
+        <Bell size={18}  aria-hidden="true"/>
         {unreadCount > 0 && (
           <span className="absolute top-1 right-1 bg-red-500 text-white text-[0.65rem] font-bold px-[5px] py-[2px] rounded-full leading-none shadow-sm animate-pulse">
             {unreadCount > 99 ? '99+' : unreadCount}
@@ -58,7 +58,7 @@ export default function NotificationBell({ isMobile = false, isOpen = false, onT
           <div className="py-1" role="menu">
             <div className="flex justify-between items-center px-4 py-2 border-b border-slate-300/40 dark:border-white/10 mb-2">
               <strong className="text-slate-800 dark:text-white text-[11px] uppercase tracking-widest flex items-center gap-1.5">
-                <FaBell className="text-[#8fa228] dark:text-[#d4e157] text-xs" />
+                <Bell size="1em" className="text-[#8fa228] dark:text-[#d4e157] text-xs"  aria-hidden="true"/>
                 {t('notifications.title', 'Notificaciones')}
               </strong>
               {notifications.length > 0 && (
@@ -96,7 +96,7 @@ export default function NotificationBell({ isMobile = false, isOpen = false, onT
             <div className="max-h-[50vh] overflow-y-auto px-1 space-y-1">
               {notifications.length === 0 ? (
                 <div className="text-center py-6">
-                  <FaBell className="mx-auto mb-2 text-slate-400 dark:text-white/20" size={28} />
+                  <Bell className="mx-auto mb-2 text-slate-400 dark:text-white/20" size={28}  aria-hidden="true"/>
                   <div className="text-xs text-slate-500 dark:text-white/50">{t('notifications.empty', 'Sin notificaciones')}</div>
                 </div>
               ) : (

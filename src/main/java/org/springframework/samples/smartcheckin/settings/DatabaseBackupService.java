@@ -101,6 +101,7 @@ public class DatabaseBackupService {
      * Generates a full compressed backup package streaming directly into ZipOutputStream
      * to avoid OutOfMemoryError in constrained heap environments (-Xmx320m).
      */
+    @Transactional(readOnly = true)
     public byte[] generateBackupZip() throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {

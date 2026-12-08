@@ -1,7 +1,7 @@
 import React, { useState } from "react";
+import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, Download, FileSpreadsheet, FileText, Loader2, Lock, Pencil, QrCode, Rocket, Share2, Trash2 } from 'lucide-react';
+import DynamicIcon from '../../components/DynamicIcon';
 import { Link } from "react-router-dom";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faQrcode, faPencil, faTrash, faFileLines, faChevronDown, faChevronUp, faArrowLeft, faFileExcel, faFilePdf, faCheckDouble, faLock, faSpinner, faRocket, faDownload, faShareNodes } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from "react-i18next";
 import dayjs from "dayjs";
 import getIdFromUrl from "../../util/getIdFromUrl";
@@ -114,7 +114,7 @@ export default function FormationDetailsAdmin() {
               className="p-2.5 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-white/70 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 hover:scale-105 active:scale-95 transition shadow-xs flex items-center justify-center shrink-0 text-decoration-none mt-1 sm:mt-0"
               title={t("common.back", "Volver")}
             >
-              <FontAwesomeIcon icon={faArrowLeft} />
+              <ArrowLeft size="1em"   aria-hidden="true"/>
             </Link>
 
             <div className="flex flex-col items-start text-left min-w-0 flex-1">
@@ -124,7 +124,7 @@ export default function FormationDetailsAdmin() {
                 </span>
                 {formation.isClosed && (
                   <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/20 px-2.5 sm:px-3 py-0.5 rounded-xl border border-emerald-500/30 inline-flex items-center gap-1.5">
-                    <FontAwesomeIcon icon={faLock} className="text-xs" />
+                    <Lock size="1em"  className="text-xs"  aria-hidden="true"/>
                     {t('formationDetails.closedBadge', 'Finalizada y Certificada')}
                   </span>
                 )}
@@ -145,8 +145,8 @@ export default function FormationDetailsAdmin() {
                   onClick={() => downloadOfficialSheet('excel')}
                   title={t('formationDetails.exportOfficialSheetExcel', 'FOR 99 (Excel)')}
                 >
-                  <FontAwesomeIcon
-                    icon={isDownloadingSheet === 'excel' ? faSpinner : faFileExcel}
+                  <DynamicIcon
+                    icon={isDownloadingSheet === 'excel' ? Loader2 : FileSpreadsheet}
                     className={isDownloadingSheet === 'excel' ? "fa-spin" : ""}
                   />
                   <span className="whitespace-nowrap">
@@ -163,8 +163,8 @@ export default function FormationDetailsAdmin() {
                   onClick={() => downloadOfficialSheet('pdf')}
                   title={t('formationDetails.exportOfficialSheetPdf', 'FOR 99 (PDF)')}
                 >
-                  <FontAwesomeIcon
-                    icon={isDownloadingSheet === 'pdf' ? faSpinner : faFilePdf}
+                  <DynamicIcon
+                    icon={isDownloadingSheet === 'pdf' ? Loader2 : FileText}
                     className={isDownloadingSheet === 'pdf' ? "fa-spin" : ""}
                   />
                   <span className="whitespace-nowrap">
@@ -188,7 +188,7 @@ export default function FormationDetailsAdmin() {
                 variant="primary"
                 className="col-span-3 sm:col-span-1 sm:w-auto px-4 py-2.5 rounded-2xl shadow-md min-h-[40px]"
                 onClick={() => setPublishModalOpen(true)}
-                icon={<FontAwesomeIcon icon={faRocket} />}
+                icon={<Rocket size="1em"   aria-hidden="true"/>}
                 title={t('formation.publishTitle', 'Publicar Formación')}
               >
                 <span className="whitespace-nowrap">{t('formation.publishTitle', 'Publicar Formación')}</span>
@@ -211,7 +211,7 @@ export default function FormationDetailsAdmin() {
                 }}
                 title={t('formationDetails.closeAction', 'Finalizar Formación')}
               >
-                <FontAwesomeIcon icon={faCheckDouble} />
+                <CheckCheck size="1em"   aria-hidden="true"/>
                 <span className="whitespace-nowrap">{t('formationDetails.closeAction', 'Finalizar Formación')}</span>
               </button>
             )}
@@ -222,7 +222,7 @@ export default function FormationDetailsAdmin() {
                 to={`/formations/${id}`}
                 title={t('formations.edit')}
               >
-                <FontAwesomeIcon icon={faPencil} />
+                <Pencil size="1em"   aria-hidden="true"/>
                 <span className="whitespace-nowrap">{t('formations.edit', 'Editar')}</span>
               </Link>
             )}
@@ -233,7 +233,7 @@ export default function FormationDetailsAdmin() {
                 to={`/qr-generator?formationId=${id}`}
                 title={t('formationDetails.qrButton')}
               >
-                <FontAwesomeIcon icon={faQrcode} />
+                <QrCode size="1em"   aria-hidden="true"/>
                 <span className="whitespace-nowrap">{t('formationDetails.qrButton', 'QR')}</span>
               </Link>
             )}
@@ -245,7 +245,7 @@ export default function FormationDetailsAdmin() {
                 onClick={handleDeleteFormation}
                 title={t('formations.delete')}
               >
-                <FontAwesomeIcon icon={faTrash} />
+                <Trash2 size="1em"   aria-hidden="true"/>
                 <span className="whitespace-nowrap">{t('formations.delete', 'Eliminar')}</span>
               </button>
             )}
@@ -257,7 +257,7 @@ export default function FormationDetailsAdmin() {
           <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6 da-fade-in shadow-xs">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-                <FontAwesomeIcon icon={faRocket} size="lg" />
+                <Rocket  size={18}  aria-hidden="true"/>
               </div>
               <div>
                 <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 m-0">
@@ -272,7 +272,7 @@ export default function FormationDetailsAdmin() {
               type="button"
               variant="primary"
               onClick={() => setPublishModalOpen(true)}
-              icon={<FontAwesomeIcon icon={faRocket} />}
+              icon={<Rocket size="1em"   aria-hidden="true"/>}
               className="px-5 py-2.5 text-xs font-bold rounded-2xl shadow-md shrink-0 w-full sm:w-auto justify-center"
             >
               <span>{t('formation.publishTitle', 'Publicar Ahora')}</span>
@@ -337,11 +337,11 @@ export default function FormationDetailsAdmin() {
                 onClick={() => setDocsOpen(!docsOpen)}
               >
                 <span className="text-sm text-[#73841e] dark:text-[#d4e84a] flex items-center gap-2 font-bold uppercase tracking-wider">
-                  <FontAwesomeIcon icon={faFileLines} />
+                  <FileText size="1em"   aria-hidden="true"/>
                   {t('formationDetails.documentation', 'Documentación Adjunta')} ({formation.documentUrls.length})
                 </span>
                 <span className="p-0 text-[#73841e] dark:text-[#d4e84a]">
-                  <FontAwesomeIcon icon={docsOpen ? faChevronUp : faChevronDown} />
+                  <DynamicIcon icon={docsOpen ? ChevronUp : ChevronDown} />
                 </span>
               </button>
 
@@ -363,7 +363,7 @@ export default function FormationDetailsAdmin() {
                           onClick={(e) => openDocumentModal(e, fileMeta)}
                           title={`${t('common.preview', 'Previsualizar')} ${fileMeta.name}`}
                         >
-                          <FontAwesomeIcon icon={fileMeta.icon} style={{ color: fileMeta.color }} />
+                          <DynamicIcon icon={fileMeta.icon} style={{ color: fileMeta.color }} />
                           <span className="truncate max-w-[180px] sm:max-w-[220px]">{fileMeta.name}</span>
                         </button>
 
@@ -377,7 +377,7 @@ export default function FormationDetailsAdmin() {
                               title={t('common.download', 'Descargar')}
                               aria-label={`${t('common.download', 'Descargar')} ${fileMeta.name}`}
                             >
-                              <FontAwesomeIcon icon={isDownloadingThis ? faSpinner : faDownload} spin={isDownloadingThis} size="xs" />
+                              <DynamicIcon icon={isDownloadingThis ? Loader2 : Download} spin={isDownloadingThis} size="xs" />
                             </button>
                             <button
                               type="button"
@@ -387,7 +387,7 @@ export default function FormationDetailsAdmin() {
                               title={t('common.share', 'Compartir')}
                               aria-label={`${t('common.share', 'Compartir')} ${fileMeta.name}`}
                             >
-                              <FontAwesomeIcon icon={isSharingThis ? faSpinner : faShareNodes} spin={isSharingThis} size="xs" />
+                              <DynamicIcon icon={isSharingThis ? Loader2 : Share2} spin={isSharingThis} size="xs" />
                             </button>
                           </div>
                         )}

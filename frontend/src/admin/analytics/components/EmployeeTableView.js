@@ -1,7 +1,6 @@
 import React from 'react';
+import { Building2, Clock, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faClock, faEye, faBuilding } from '@fortawesome/free-solid-svg-icons';
 import { formatDuration } from '../../../util/dateUtils';
 import SortableHeader from '../../../components/SortableHeader';
 
@@ -94,7 +93,7 @@ export default function EmployeeTableView({ users = [], onOpenUserDetail, sortCo
               <td className="py-4 px-4">
                 {user.companyName ? (
                   <div className="flex items-center gap-1.5">
-                    <FontAwesomeIcon icon={faBuilding} className="text-[#8fa228] text-xs flex-shrink-0" />
+                    <Building2 size="1em"  className="text-[#8fa228] text-xs flex-shrink-0"  aria-hidden="true"/>
                     <span className="font-semibold text-slate-700 dark:text-slate-200 text-xs truncate max-w-[130px]" title={user.companyName}>
                       {user.companyName}
                     </span>
@@ -118,7 +117,7 @@ export default function EmployeeTableView({ users = [], onOpenUserDetail, sortCo
               </td>
               <td className="py-4 px-4">
                 <span className="flex items-center gap-1.5 text-slate-800 dark:text-slate-100 font-bold text-xs">
-                  <FontAwesomeIcon icon={faClock} className="text-blue-500" />
+                  <Clock size="1em"  className="text-blue-500"  aria-hidden="true"/>
                   {formatDuration(user.totalFormationMinutes)}
                 </span>
               </td>
@@ -129,7 +128,7 @@ export default function EmployeeTableView({ users = [], onOpenUserDetail, sortCo
                   onClick={() => onOpenUserDetail(user.userId)}
                   title={t('analytics.viewDetails', 'Ver Detalles')}
                 >
-                  <FontAwesomeIcon icon={faEye} />
+                  <Eye size="1em"   aria-hidden="true"/>
                 </button>
               </td>
             </tr>

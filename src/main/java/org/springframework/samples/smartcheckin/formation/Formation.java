@@ -15,6 +15,7 @@ import jakarta.persistence.ElementCollection;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.FetchType;
+import org.hibernate.annotations.BatchSize;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -59,13 +60,15 @@ public class Formation extends BaseEntity {
     @Builder.Default
     private FormationStatus status = FormationStatus.DRAFT;
 
-    @ElementCollection(fetch = FetchType.EAGER)
+    @ElementCollection(fetch = FetchType.LAZY)
+    @BatchSize(size = 25)
     @CollectionTable(name = "formation_documents", joinColumns = @JoinColumn(name = "formation_id"))
     @Column(name = "document_url", length = 1000)
     @Builder.Default
     private List<String> documentUrls = new ArrayList<>();
 
-    @OneToMany(mappedBy = "formation", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OneToMany(mappedBy = "formation", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @BatchSize(size = 25)
     @JsonIgnoreProperties("formation")
     @Builder.Default
     private List<FormationAttendance> attendances = new ArrayList<>();

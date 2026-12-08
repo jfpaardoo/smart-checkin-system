@@ -1,5 +1,5 @@
 import React from "react";
-import { FaGraduationCap, FaCheckCircle, FaExclamationTriangle, FaAward, FaClock, FaFilePdf } from "react-icons/fa";
+import { AlertTriangle, Award, CheckCircle2, Clock, FileText, GraduationCap } from 'lucide-react';
 import { TableGhostLoader } from "../../../components/GhostLoader";
 import api from "../../../services/api";
 import { calculateDuration, formatDate } from "../../../util/dateUtils";
@@ -40,7 +40,7 @@ export default function FormationsTab({ loadingFormations, formations, t }) {
         <div>
           <div className="p-4 rounded-3xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-[0_8px_32px_0_rgba(31,38,135,0.06)] flex items-center gap-3.5">
             <div className="p-3 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20 shadow-xs flex-shrink-0">
-              <FaGraduationCap size={22} />
+              <GraduationCap size={22}  aria-hidden="true"/>
             </div>
             <div>
               <div className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider">{t('profile.totalFormations', 'Total Registradas')}</div>
@@ -51,7 +51,7 @@ export default function FormationsTab({ loadingFormations, formations, t }) {
         <div>
           <div className="p-4 rounded-3xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-[0_8px_32px_0_rgba(31,38,135,0.06)] flex items-center gap-3.5">
             <div className="p-3 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shadow-xs flex-shrink-0">
-              <FaAward size={22} />
+              <Award size={22}  aria-hidden="true"/>
             </div>
             <div>
               <div className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider">{t('profile.completedSigned', 'Completadas y Firmadas')}</div>
@@ -62,7 +62,7 @@ export default function FormationsTab({ loadingFormations, formations, t }) {
         <div>
           <div className="p-4 rounded-3xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-[0_8px_32px_0_rgba(31,38,135,0.06)] flex items-center gap-3.5">
             <div className="p-3 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 shadow-xs flex-shrink-0">
-              <FaClock size={22} />
+              <Clock size={22}  aria-hidden="true"/>
             </div>
             <div>
               <div className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider">{t('profile.accumulatedTime', 'Tiempo Acumulado')}</div>
@@ -73,12 +73,12 @@ export default function FormationsTab({ loadingFormations, formations, t }) {
       </div>
 
       <h5 className="font-bold mb-3 flex items-center text-slate-800 dark:text-slate-100">
-        <FaGraduationCap className="me-2 text-[#8a9e29] dark:text-[#d4e84a]" /> {t('profile.myFormationHistory', 'Historial de Formaciones')}
+        <GraduationCap size="1em" className="me-2 text-[#8a9e29] dark:text-[#d4e84a]"  aria-hidden="true"/> {t('profile.myFormationHistory', 'Historial de Formaciones')}
       </h5>
 
       {formations.length === 0 ? (
         <div className="text-center py-8 text-slate-500 dark:text-slate-400 rounded-3xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-white/10">
-          <FaGraduationCap size={48} className="block mx-auto mb-3 opacity-50 text-[#8a9e29]" />
+          <GraduationCap size={48} className="block mx-auto mb-3 opacity-50 text-[#8a9e29]"  aria-hidden="true"/>
           <h6>{t('profile.noFormationsYet', 'No tienes ninguna formación registrada todavía.')}</h6>
         </div>
       ) : (
@@ -105,7 +105,7 @@ export default function FormationsTab({ loadingFormations, formations, t }) {
                       <td className="py-4 px-5">
                         <div className="flex items-center gap-3">
                           <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">
-                            <FaGraduationCap size={15} />
+                            <GraduationCap size={15}  aria-hidden="true"/>
                           </div>
                           <span className="font-bold text-slate-800 dark:text-slate-100 tracking-tight">
                             {att.formation?.name || "Formación"}
@@ -129,11 +129,11 @@ export default function FormationsTab({ loadingFormations, formations, t }) {
                       <td className="py-4 px-5 text-center">
                         {isSigned ? (
                           <span className="da-badge da-badge-active text-xs">
-                            <FaCheckCircle className="mr-1" /> {t('profile.signed', 'Firmado')}
+                            <CheckCircle2 size="1em" className="mr-1"  aria-hidden="true"/> {t('profile.signed', 'Firmado')}
                           </span>
                         ) : (
                           <span className="da-badge da-badge-warning text-xs">
-                            <FaExclamationTriangle className="mr-1" /> {t('profile.pendingSignature', 'Pendiente')}
+                            <AlertTriangle size="1em" className="mr-1"  aria-hidden="true"/> {t('profile.pendingSignature', 'Pendiente')}
                           </span>
                         )}
                       </td>
@@ -148,7 +148,7 @@ export default function FormationsTab({ loadingFormations, formations, t }) {
                               title={t('profile.downloadCertificate', 'Descargar Certificado PDF')}
                               aria-label={t('profile.downloadCertificate', 'Descargar Certificado PDF')}
                             >
-                              <FaFilePdf size={14} />
+                              <FileText size={14}  aria-hidden="true"/>
                             </button>
                           ) : (
                             <span className="text-slate-400 dark:text-slate-600 text-xs self-center">-</span>
@@ -177,11 +177,11 @@ export default function FormationsTab({ loadingFormations, formations, t }) {
                     <div className="flex-shrink-0">
                       {isSigned ? (
                         <span className="da-badge da-badge-active text-[11px]">
-                          <FaCheckCircle className="mr-1" /> {t('profile.signed', 'Firmado')}
+                          <CheckCircle2 size="1em" className="mr-1"  aria-hidden="true"/> {t('profile.signed', 'Firmado')}
                         </span>
                       ) : (
                         <span className="da-badge da-badge-warning text-[11px]">
-                          <FaExclamationTriangle className="mr-1" /> {t('profile.pendingSignature', 'Pendiente')}
+                          <AlertTriangle size="1em" className="mr-1"  aria-hidden="true"/> {t('profile.pendingSignature', 'Pendiente')}
                         </span>
                       )}
                     </div>
@@ -190,7 +190,7 @@ export default function FormationsTab({ loadingFormations, formations, t }) {
                   {/* Título de la Formación */}
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">
-                      <FaGraduationCap size={14} />
+                      <GraduationCap size={14}  aria-hidden="true"/>
                     </div>
                     <h3 className="font-bold text-slate-800 dark:text-slate-100 m-0 text-sm sm:text-base leading-snug break-words">
                       {att.formation?.name || "Formación"}
@@ -223,7 +223,7 @@ export default function FormationsTab({ loadingFormations, formations, t }) {
                         onClick={() => handleDownloadCertificate(att.id)}
                         title={t('profile.downloadCertificate', 'Descargar Certificado PDF')}
                       >
-                        <FaFilePdf size={14} />
+                        <FileText size={14}  aria-hidden="true"/>
                       </button>
                     )}
                   </div>

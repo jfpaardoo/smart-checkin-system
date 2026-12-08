@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import SignatureCanvas from 'react-signature-canvas';
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faDownload, faExternalLinkAlt, faShareNodes, faSpinner } from "@fortawesome/free-solid-svg-icons";
+import { Download, ExternalLink, Loader2, Share2 } from 'lucide-react';
+import DynamicIcon from '../../../components/DynamicIcon';
+import SignaturePadCanvas from '../../../components/SignaturePadCanvas';
 import { useTranslation } from "react-i18next";
 import { useToast } from "../../../components/ToastProvider";
 import api from "../../../services/api";
@@ -85,7 +85,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
 
   const modalTitle = (
     <div className="truncate max-w-[55vw] text-slate-800 dark:text-slate-100 flex items-center gap-2">
-      <FontAwesomeIcon icon={fileInfo.icon} style={{ color: fileInfo.color }} />
+      <DynamicIcon icon={fileInfo.icon} style={{ color: fileInfo.color }} />
       <span>{doc.name}</span>
     </div>
   );
@@ -94,7 +94,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
     if (loadingDoc) {
       return (
         <div className="mb-4 flex flex-col items-center justify-center h-[260px] bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
-          <FontAwesomeIcon icon={faSpinner} spin size="2x" className="text-[#73841e] dark:text-[#d4e84a] mb-3" />
+          <DynamicIcon icon={Loader2} spin size="2x" className="text-[#73841e] dark:text-[#d4e84a] mb-3" />
           <p className="text-slate-500 dark:text-slate-400 text-xs font-semibold mb-0">
             {t('common.loading', 'Cargando documento...')}
           </p>
@@ -105,7 +105,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
     if (loadError || !blobUrl) {
       return (
         <div className="mb-4 flex flex-col items-center justify-center h-[220px] bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
-          <FontAwesomeIcon icon={fileInfo.icon} style={{ fontSize: "48px", color: fileInfo.color, marginBottom: "12px" }} />
+          <DynamicIcon icon={fileInfo.icon} style={{ fontSize: "48px", color: fileInfo.color, marginBottom: "12px" }} />
           <p className="text-slate-500 dark:text-slate-400 text-xs text-center px-4 mb-0">
             {t('formationDetails.documentLoadError', 'No se pudo cargar la vista previa del documento.')}
           </p>
@@ -126,7 +126,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
       if (isCoarsePointer) {
         return (
           <div className="mb-4 flex flex-col items-center justify-center min-h-[200px] px-4 py-5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 overflow-hidden">
-            <FontAwesomeIcon icon={fileInfo.icon} style={{ fontSize: "50px", color: fileInfo.color, marginBottom: "12px" }} />
+            <DynamicIcon icon={fileInfo.icon} style={{ fontSize: "50px", color: fileInfo.color, marginBottom: "12px" }} />
             <p className="text-slate-600 dark:text-slate-300 font-semibold text-xs text-center px-2 mb-0 max-w-full break-words">
               {t('formationDetails.mobilePdfHint', 'Usa Descargar o Abrir en pestaña nueva para visualizar este PDF en dispositivos móviles.')}
             </p>
@@ -149,7 +149,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
 
     return (
       <div className="mb-4 flex flex-col items-center justify-center min-h-[200px] px-4 py-5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 overflow-hidden">
-        <FontAwesomeIcon icon={fileInfo.icon} style={{ fontSize: "50px", color: fileInfo.color, marginBottom: "12px" }} />
+        <DynamicIcon icon={fileInfo.icon} style={{ fontSize: "50px", color: fileInfo.color, marginBottom: "12px" }} />
         <h5 className="text-slate-600 dark:text-slate-300 font-bold text-sm mb-1 max-w-full break-all text-center">{doc.name}</h5>
         <p className="text-slate-400 text-xs text-center px-2 mb-0 max-w-full break-words">
           {t('formationDetails.downloadReady', 'Documento listo para descargar directamente sin iniciar sesión.')}
@@ -188,7 +188,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
                     onClick={handleProxyDownload}
                     className="da-btn-blue px-4 py-2 inline-flex items-center justify-center gap-2 rounded-xl text-xs font-bold border-0 cursor-pointer"
                   >
-                    <FontAwesomeIcon icon={faDownload} />
+                    <Download size="1em"   aria-hidden="true"/>
                     {t('common.download', 'Descargar')}
                   </button>
                   <button
@@ -196,7 +196,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
                     onClick={handleProxyShare}
                     className="px-4 py-2 inline-flex items-center justify-center gap-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition-colors cursor-pointer"
                   >
-                    <FontAwesomeIcon icon={faShareNodes} />
+                    <Share2 size="1em"   aria-hidden="true"/>
                     {t('common.share', 'Compartir')}
                   </button>
                   {(fileInfo.type === 'pdf' || fileInfo.type === 'image') && (
@@ -206,7 +206,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
                       rel="noopener noreferrer"
                       className="da-btn-secondary px-4 py-2 inline-flex items-center justify-center gap-2 rounded-xl text-xs font-bold text-decoration-none"
                     >
-                      <FontAwesomeIcon icon={faExternalLinkAlt} />
+                      <ExternalLink size="1em"   aria-hidden="true"/>
                       {t('common.openInNewTab', 'Abrir en pestaña nueva')}
                     </a>
                   )}
@@ -229,7 +229,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
                 </div>
               ) : (
                 <div className="mb-4 flex flex-col items-center justify-center h-[220px] bg-slate-50 dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
-                  <FontAwesomeIcon icon={fileInfo.icon} style={{ fontSize: "50px", color: fileInfo.color, marginBottom: "15px" }} />
+                  <DynamicIcon icon={fileInfo.icon} style={{ fontSize: "50px", color: fileInfo.color, marginBottom: "15px" }} />
                   <h5 className="text-slate-500 dark:text-slate-400 font-bold text-sm">{t('formationDetails.previewNotAvailable', 'Previsualización no disponible')}</h5>
                   <p className="text-slate-400 text-xs text-center px-4 mb-0">
                     {t('formationDetails.cspMessage', 'Por políticas de seguridad de Microsoft OneDrive, este documento no puede incrustarse directamente aquí.')}
@@ -246,7 +246,7 @@ export function DocumentPreviewModal({ isOpen, toggle, document, fileUrl, fileNa
                 rel="noopener noreferrer"
                 className="da-btn-blue px-4 py-2 inline-flex items-center justify-center gap-2 text-decoration-none rounded-xl text-xs font-bold"
               >
-                <FontAwesomeIcon icon={faExternalLinkAlt} />
+                <ExternalLink size="1em"   aria-hidden="true"/>
                 {t('common.openSecure', 'Abrir / Ver Documento en la Nube')}
               </a>
             </>
@@ -494,7 +494,7 @@ export function CloseFormationModal({ isOpen, toggle, formation, onCloseFormatio
             </button>
           </div>
           <div className="w-full max-w-[380px] mx-auto border border-dashed border-slate-300 dark:border-slate-600 rounded-2xl bg-white overflow-hidden shadow-inner flex justify-center items-center">
-            <SignatureCanvas
+            <SignaturePadCanvas
               ref={sigCanvas}
               penColor="#000000"
               canvasProps={{
@@ -591,7 +591,7 @@ export function AdminCheckoutModal({ isOpen, toggle, attendance, onConfirmChecko
             </button>
           </div>
           <div className="w-full max-w-[380px] mx-auto border border-dashed border-slate-300 dark:border-slate-600 rounded-2xl bg-white overflow-hidden shadow-inner flex justify-center items-center">
-            <SignatureCanvas
+            <SignaturePadCanvas
               ref={sigCanvas}
               penColor="#000000"
               canvasProps={{

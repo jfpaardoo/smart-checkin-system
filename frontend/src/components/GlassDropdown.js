@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FaChevronDown, FaCheck } from 'react-icons/fa';
 
 function filterOptions(options, searchTerm, searchable) {
   if (!searchable || !searchTerm) return options;
@@ -43,7 +43,7 @@ function DropdownOptionItem({ opt, isSelected, onSelect }) {
       className={`w-full flex items-center justify-between text-left px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-150 ${selectedStyle}`}
     >
       <span className="truncate">{opt.label}</span>
-      {isSelected && <FaCheck className="text-[#8a9b1c] text-xs flex-shrink-0 ms-2" />}
+      {isSelected && <Check size="1em" className="text-[#8a9b1c] text-xs flex-shrink-0 ms-2"  aria-hidden="true"/>}
     </button>
   );
 }
@@ -138,7 +138,7 @@ export default function GlassDropdown({
         className={`da-glass-dropdown-trigger w-full flex items-center justify-between text-left transition-all duration-200 border border-white/80 dark:border-white/15 bg-white/75 dark:bg-slate-900/80 hover:bg-white/95 dark:hover:bg-slate-900/95 backdrop-blur-md shadow-xs active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed ${buttonSizeClass} ${buttonOpenClass}`}
       >
         <span className="truncate flex-1 text-slate-800 dark:text-slate-100">{displayLabel}</span>
-        <FaChevronDown className={`ms-2 flex-shrink-0 transition-transform duration-300 ${chevronSizeClass} ${chevronOpenClass}`} />
+        <ChevronDown size="1em" className={`ms-2 flex-shrink-0 transition-transform duration-300 ${chevronSizeClass} ${chevronOpenClass}`}  aria-hidden="true"/>
       </button>
 
       {/* Menú: animado en móvil y desktop con sombra suave sin cortes */}

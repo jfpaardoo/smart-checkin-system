@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { FileSpreadsheet, FileText, Filter, Loader2, Plus, Users } from 'lucide-react';
+import DynamicIcon from '../../components/DynamicIcon';
 import { Link } from "react-router-dom";
 import useSWR from "swr";
 import { useTranslation } from "react-i18next";
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUsers, faFileCsv, faFileExcel, faFilePdf, faPlus, faFilter, faSpinner } from '@fortawesome/free-solid-svg-icons';
 import GlassSearchBar from "../../components/GlassSearchBar";
 import GlassDropdown from "../../components/GlassDropdown";
 import GlassPageHeader from "../../components/GlassPageHeader";
@@ -236,7 +236,7 @@ export default function UserListAdmin() {
         
         {/* Cabecera Liquid Glass */}
         <GlassPageHeader
-          icon={<FontAwesomeIcon icon={faUsers} />}
+          icon={<Users size="1em"   aria-hidden="true"/>}
           title={t('users.title', 'Gestión de Empleados y Usuarios')}
           subtitle={t('users.subtitle', 'Administra los roles, centros asociados, estado de actividad y solicitudes de registro')}
           actions={
@@ -253,7 +253,7 @@ export default function UserListAdmin() {
                 title={t('analytics.exportCsv', 'Exportar CSV')}
                 aria-label={t('analytics.exportCsv', 'Exportar CSV')}
               >
-                  <FontAwesomeIcon icon={exportingType === 'csv' ? faSpinner : faFileCsv} spin={exportingType === 'csv'} size="lg" />
+                  <DynamicIcon icon={exportingType === 'csv' ? Loader2 : FileSpreadsheet} spin={exportingType === 'csv'} size="lg" />
               </button>
               
               {/* Botón PDF */}
@@ -268,7 +268,7 @@ export default function UserListAdmin() {
                 title={t('analytics.exportPdf', 'Exportar PDF')}
                 aria-label={t('analytics.exportPdf', 'Exportar PDF')}
               >
-                  <FontAwesomeIcon icon={exportingType === 'pdf' ? faSpinner : faFilePdf} spin={exportingType === 'pdf'} size="lg" />
+                  <DynamicIcon icon={exportingType === 'pdf' ? Loader2 : FileText} spin={exportingType === 'pdf'} size="lg" />
               </button>
 
               {/* Botón Excel */}
@@ -283,7 +283,7 @@ export default function UserListAdmin() {
                 title={t('analytics.exportExcel', 'Exportar Excel')}
                 aria-label={t('analytics.exportExcel', 'Exportar Excel')}
               >
-                  <FontAwesomeIcon icon={exportingType === 'excel' ? faSpinner : faFileExcel} spin={exportingType === 'excel'} size="lg" />
+                  <DynamicIcon icon={exportingType === 'excel' ? Loader2 : FileSpreadsheet} spin={exportingType === 'excel'} size="lg" />
               </button>
 
               {/* Botón Principal Añadir */}
@@ -291,7 +291,7 @@ export default function UserListAdmin() {
                 className="da-btn-primary px-4 py-2 rounded-2xl font-bold text-xs sm:text-sm text-slate-950 inline-flex items-center gap-2 shadow-md hover:scale-102 active:scale-98 transition-all text-decoration-none" 
                 to="/users/new"
               >
-                  <FontAwesomeIcon icon={faPlus} />
+                  <Plus size="1em"   aria-hidden="true"/>
                   <span>{t('users.addUser', 'Añadir Empleado')}</span>
               </Link>
             </>
@@ -354,7 +354,7 @@ export default function UserListAdmin() {
               />
             ) : (
               <div className="text-xs text-slate-500 dark:text-slate-400 italic flex items-center gap-1.5 px-2">
-                <FontAwesomeIcon icon={faFilter} className="text-[#8fa228]" />
+                <Filter size="1em"  className="text-[#8fa228]"  aria-hidden="true"/>
                 {t('users.pendingFilterHint', 'Mostrando solicitudes que esperan validación')}
               </div>
             )}

@@ -1,7 +1,6 @@
 import React from 'react';
+import { Building2, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEye, faBuilding } from '@fortawesome/free-solid-svg-icons';
 import { formatDuration } from '../../../util/dateUtils';
 import MobileSortBar from '../../../components/MobileSortBar';
 
@@ -59,7 +58,7 @@ export default function EmployeeCardList({ users = [], onOpenUserDetail, sortCon
             <span className="font-semibold text-slate-500">{t('users.company', 'Empresa / Centro')}:</span>
             {user.companyName ? (
               <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 break-words">
-                <FontAwesomeIcon icon={faBuilding} className="text-[#8fa228] shrink-0" /> {user.companyName}
+                <Building2 size="1em"  className="text-[#8fa228] shrink-0"  aria-hidden="true"/> {user.companyName}
               </span>
             ) : (
               <span className="italic text-slate-400">{t('users.noCompany', 'Sin empresa')}</span>
@@ -87,7 +86,7 @@ export default function EmployeeCardList({ users = [], onOpenUserDetail, sortCon
               className="da-btn-blue font-bold shadow-sm !rounded-2xl px-5 py-2 inline-flex items-center justify-center gap-2 text-xs w-full sm:w-auto border-0"
               onClick={() => onOpenUserDetail(user.userId)}
             >
-              <FontAwesomeIcon icon={faEye} />
+              <Eye size="1em"   aria-hidden="true"/>
               {t('analytics.viewDetails', 'Ver Detalles')}
             </button>
           </div>

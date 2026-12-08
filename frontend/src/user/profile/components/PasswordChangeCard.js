@@ -1,5 +1,5 @@
 import React from "react";
-import { FaLock, FaKey, FaEye, FaEyeSlash } from "react-icons/fa";
+import { Eye, EyeOff, KeyRound, Lock } from 'lucide-react';
 import tokenService from "../../../services/token.service";
 
 export default function PasswordChangeCard({
@@ -19,7 +19,7 @@ export default function PasswordChangeCard({
       <div>
         <div className="flex items-center gap-3 mb-6 pb-3 border-b border-white/40 dark:border-white/10">
           <div className="w-10 h-10 rounded-2xl bg-[#b3c34c]/20 border border-[#b3c34c]/40 flex items-center justify-center shrink-0 shadow-2xs">
-            <FaLock size={18} className="text-[#73841e] dark:text-[#d4e84a]" />
+            <Lock size={18} className="text-[#73841e] dark:text-[#d4e84a]"  aria-hidden="true"/>
           </div>
           <div>
             <h2 className="font-extrabold text-slate-800 dark:text-slate-100 text-base sm:text-lg m-0 leading-tight">
@@ -61,7 +61,7 @@ export default function PasswordChangeCard({
                 onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                 aria-label={t('common.togglePasswordVisibility', 'Mostrar/Ocultar contraseña')}
               >
-                {showCurrentPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                {showCurrentPassword ? <EyeOff size={18}  aria-hidden="true"/> : <Eye size={18}  aria-hidden="true"/>}
               </button>
             </div>
           </div>
@@ -90,7 +90,7 @@ export default function PasswordChangeCard({
                 onClick={() => setShowNewPassword(!showNewPassword)}
                 aria-label={t('common.togglePasswordVisibility', 'Mostrar/Ocultar contraseña')}
               >
-                {showNewPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                {showNewPassword ? <EyeOff size={18}  aria-hidden="true"/> : <Eye size={18}  aria-hidden="true"/>}
               </button>
             </div>
           </div>
@@ -119,7 +119,7 @@ export default function PasswordChangeCard({
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 aria-label={t('common.togglePasswordVisibility', 'Mostrar/Ocultar contraseña')}
               >
-                {showConfirmPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                {showConfirmPassword ? <EyeOff size={18}  aria-hidden="true"/> : <Eye size={18}  aria-hidden="true"/>}
               </button>
             </div>
           </div>
@@ -131,7 +131,7 @@ export default function PasswordChangeCard({
           >
             {submittingPassword ? "..." : (
               <>
-                <FaKey className="text-base" />
+                <KeyRound size="1em" className="text-base"  aria-hidden="true"/>
                 <span>{t('profile.updatePasswordBtn', 'Actualizar Contraseña')}</span>
               </>
             )}
