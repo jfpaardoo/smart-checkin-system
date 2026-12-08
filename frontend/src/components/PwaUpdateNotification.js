@@ -2,6 +2,57 @@ import React, { useState, useEffect, useRef } from "react";
 import { RefreshCw, Rocket, X } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
+import { checkLatestBuildTime } from "../util/pwaHelper";
+
+function setupSwLifecycle({ onWaitingWorker, isMountedRef }) {
+  let activeRegistration = null;
+  let installingWorker = null;
+
+  const handleWorkerStateChange = () => {
+    if (installingWorker?.state === 'installed' && navigator.serviceWorker.controller) {
+      onWaitingWorker(installingWorker);
+    }
+  };
+
+  const handleUpdateFound = () => {
+    if (!activeRegistration) return;
+    if (installingWorker) {
+      installingWorker.removeEventListener('statechange', handleWorkerStateChange);
+    }
+    installingWorker = activeRegistration.installing;
+    if (!installingWorker) return;
+    installingWorker.addEventListener('statechange', handleWorkerStateChange);
+  };
+
+  navigator.serviceWorker.register('/sw.js').then((registration) => {
+    if (!isMountedRef.current) return;
+    activeRegistration = registration;
+
+    if (registration.waiting) {
+      onWaitingWorker(registration.waiting);
+    }
+
+    registration.addEventListener('updatefound', handleUpdateFound);
+  }).catch((err) => {
+    console.warn("ServiceWorker registration error:", err);
+  });
+
+  return {
+    checkForUpdates: () => {
+      if (activeRegistration) {
+        activeRegistration.update().catch(() => {});
+      }
+    },
+    cleanup: () => {
+      if (activeRegistration) {
+        activeRegistration.removeEventListener('updatefound', handleUpdateFound);
+      }
+      if (installingWorker) {
+        installingWorker.removeEventListener('statechange', handleWorkerStateChange);
+      }
+    }
+  };
+}
 
 export default function PwaUpdateNotification() {
   const { t } = useTranslation();
@@ -17,20 +68,14 @@ export default function PwaUpdateNotification() {
 
     const checkVersion = async () => {
       try {
-        const res = await fetch(`/version.json?t=${Date.now()}`, {
-          cache: 'no-store',
-          headers: { 'Cache-Control': 'no-cache, no-store' }
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        
+        const latestBuild = await checkLatestBuildTime();
+        if (!latestBuild) return;
+
         if (!currentBuildTimeRef.current) {
-          currentBuildTimeRef.current = data.buildTime || data.version;
-        } else if (data.buildTime && data.buildTime !== currentBuildTimeRef.current) {
-          if (isMounted) {
-            setUpdateAvailable(true);
-            setDismissed(false);
-          }
+          currentBuildTimeRef.current = latestBuild;
+        } else if (latestBuild !== currentBuildTimeRef.current && isMounted) {
+          setUpdateAvailable(true);
+          setDismissed(false);
         }
       } catch (err) {
         console.debug("PWA version check network info:", err);
@@ -60,10 +105,17 @@ export default function PwaUpdateNotification() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return undefined;
 
-    let isMounted = true;
+    const isMountedRef = { current: true };
     let refreshing = false;
-    let activeRegistration = null;
-    let intervalId = null;
+
+    const swWatcher = setupSwLifecycle({
+      isMountedRef,
+      onWaitingWorker: (worker) => {
+        waitingWorkerRef.current = worker;
+        setUpdateAvailable(true);
+        setDismissed(false);
+      }
+    });
 
     const handleControllerChange = () => {
       if (!refreshing) {
@@ -73,51 +125,21 @@ export default function PwaUpdateNotification() {
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && activeRegistration) {
-        activeRegistration.update().catch(() => {});
+      if (document.visibilityState === 'visible') {
+        swWatcher.checkForUpdates();
       }
     };
 
     navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    intervalId = setInterval(() => {
-      if (activeRegistration) {
-        activeRegistration.update().catch(() => {});
-      }
-    }, 10 * 60 * 1000);
-
-    navigator.serviceWorker.register('/sw.js').then((registration) => {
-      if (!isMounted) return;
-      activeRegistration = registration;
-
-      if (registration.waiting) {
-        waitingWorkerRef.current = registration.waiting;
-        setUpdateAvailable(true);
-      }
-
-      registration.addEventListener('updatefound', () => {
-        const newWorker = registration.installing;
-        if (!newWorker) return;
-
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-            waitingWorkerRef.current = newWorker;
-            setUpdateAvailable(true);
-            setDismissed(false);
-          }
-        });
-      });
-    }).catch((err) => {
-      console.warn("ServiceWorker registration error:", err);
-    });
+    const intervalId = setInterval(swWatcher.checkForUpdates, 10 * 60 * 1000);
 
     return () => {
-      isMounted = false;
+      isMountedRef.current = false;
       navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (intervalId) {
-        clearInterval(intervalId);
-      }
+      swWatcher.cleanup();
+      clearInterval(intervalId);
     };
   }, []);
 

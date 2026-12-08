@@ -71,7 +71,7 @@ export default function LanguageSwitcher({ isMobile = false, isOpen = false, onT
       {/* Menú emergente exclusivo para escritorio */}
       {!isMobile && (
         <div
-          className={`da-nav-dropdown-container right-0 min-w-[180px] w-max transition-all duration-300 origin-top-right z-[100] ${
+          className={`da-nav-dropdown-container right-0 min-w-[180px] w-max transition duration-300 origin-top-right z-[100] ${
             isOpen
               ? 'opacity-100 scale-100 translate-y-0 visible'
               : 'opacity-0 scale-95 -translate-y-4 invisible pointer-events-none'

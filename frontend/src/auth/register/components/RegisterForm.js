@@ -36,7 +36,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
             {t('register.email', 'Correo Electrónico')} <span className="text-rose-500">*</span>
           </label>
           <input
-            className="w-full px-4 py-3 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition-all duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
+            className="w-full px-4 py-3 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
             type="email"
             id="email"
             name="email"
@@ -54,7 +54,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
             {t('register.firstName', 'Nombre')} <span className="text-rose-500">*</span>
           </label>
           <input
-            className="w-full px-4 py-3 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition-all duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
+            className="w-full px-4 py-3 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
             type="text"
             id="firstName"
             name="firstName"
@@ -72,7 +72,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
             {t('register.lastName', 'Apellidos')} <span className="text-rose-500">*</span>
           </label>
           <input
-            className="w-full px-4 py-3 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition-all duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
+            className="w-full px-4 py-3 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
             type="text"
             id="lastName"
             name="lastName"
@@ -90,7 +90,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
             {t('register.username', 'Nombre de Usuario')} <span className="text-rose-500">*</span>
           </label>
           <input
-            className="w-full px-4 py-3 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition-all duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
+            className="w-full px-4 py-3 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
             type="text"
             id="username"
             name="username"
@@ -108,7 +108,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
             {t('register.personalCode', 'Código Personal (4 dígitos)')} <span className="text-rose-500">*</span>
           </label>
           <input
-            className="w-full px-4 py-3 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition-all duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
+            className="w-full px-4 py-3 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
             type="text"
             id="personalCode"
             name="personalCode"
@@ -173,7 +173,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
           </label>
           <div className="relative w-full">
             <input
-              className="w-full px-4 py-3 pr-11 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition-all duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
+              className="w-full px-4 py-3 pr-11 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
               type={showPassword ? 'text' : 'password'}
               id="password"
               name="password"
@@ -203,7 +203,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
           </label>
           <div className="relative w-full">
             <input
-              className="w-full px-4 py-3 pr-11 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition-all duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
+              className="w-full px-4 py-3 pr-11 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
               type={showConfirmPassword ? 'text' : 'password'}
               id="confirmPassword"
               name="confirmPassword"

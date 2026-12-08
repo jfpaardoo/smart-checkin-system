@@ -275,6 +275,234 @@ function getStackMotionProps(isStacked, index) {
   );
 }
 
+function ToastHeaderControls({ isStacked, index, isFrontOrExpanded, isExpanded, totalCount, toastType, onToggleStack, toggleExpand, handleClose, t }) {
+  return (
+    <div className="flex items-center gap-1.5 shrink-0">
+      {isStacked && index === 0 && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleStack();
+          }}
+          className="
+            flex items-center gap-1 px-2.5 py-1 rounded-full
+            text-[11px] font-bold text-slate-700 dark:text-slate-200
+            bg-black/5 hover:bg-black/10 dark:bg-white/15 dark:hover:bg-white/25
+            border border-black/5 dark:border-white/10
+            shadow-2xs transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer shrink-0
+          "
+          title={t("common.expandStack", "Ver todas las notificaciones")}
+        >
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className="w-3 h-3 text-slate-500 dark:text-slate-400" aria-hidden="true">
+            <path d="M2 5l6-3 6 3-6 3-6-3z" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M2 8.5l6 3 6-3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M2 12l6 3 6-3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>+{totalCount - 1}</span>
+        </button>
+      )}
+
+      {isFrontOrExpanded && (
+        <button
+          type="button"
+          onClick={toggleExpand}
+          aria-expanded={isExpanded}
+          className="w-5 h-5 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] bg-transparent border-0 p-0 cursor-pointer"
+          style={{ transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)" }}
+          aria-label={isExpanded ? t("common.collapse", "Contraer") : t("common.expand", "Expandir")}
+        >
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className="w-2.5 h-2.5" aria-hidden="true">
+            <path d="M4 6l4 4 4-4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
+
+      {toastType !== "confirm" && isFrontOrExpanded && (
+        <button
+          type="button"
+          onClick={handleClose}
+          className="
+            w-5 h-5 rounded-full flex items-center justify-center
+            bg-white/50 hover:bg-white/80 text-slate-600 hover:text-slate-950
+            dark:bg-white/10 dark:hover:bg-white/20 dark:text-slate-300 dark:hover:text-white
+            border border-white/60 dark:border-white/15
+            shadow-2xs transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer p-0
+          "
+          aria-label={t("common.close", "Cerrar")}
+        >
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" className="w-2.5 h-2.5" aria-hidden="true">
+            <path d="M1 1l10 10M11 1L1 11" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ToastExpandedBody({ isExpanded, toast, handleConfirm, handleClose, t }) {
+  return (
+    <div
+      className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+        isExpanded
+          ? "grid-rows-[1fr] opacity-100 mt-2.5"
+          : "grid-rows-[0fr] opacity-0 mt-0 pointer-events-none"
+      }`}
+    >
+      <div className="overflow-hidden">
+        <p className="text-slate-700 dark:text-slate-200 text-[0.88rem] sm:text-[0.92rem] leading-relaxed font-medium select-text break-words m-0">
+          {toast.message}
+        </p>
+
+        {toast.type === "confirm" && (
+          <div className="flex gap-2 justify-end mt-3 pt-2.5 border-t border-black/5 dark:border-white/10">
+            <button
+              type="button"
+              onClick={handleConfirm}
+              className="px-4 py-1.5 rounded-full text-xs font-bold text-slate-950 bg-[#b3c34c] hover:bg-[#a2b144] transition-transform active:scale-95 cursor-pointer border-0 shadow-2xs"
+            >
+              {t("common.yes", "Sí")}
+            </button>
+            <button
+              type="button"
+              onClick={handleClose}
+              className="px-4 py-1.5 rounded-full text-xs font-semibold text-slate-700 hover:text-slate-900 bg-black/5 hover:bg-black/10 dark:text-white/80 dark:hover:text-white dark:bg-white/10 dark:hover:bg-white/20 transition-transform active:scale-95 cursor-pointer border-0"
+            >
+              {t("common.no", "No")}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function useToastAutoDismiss(toast, isSuspended, dismiss, duration) {
+  const remainingRef = useRef(duration);
+  const lastStartRef = useRef(0);
+
+  useEffect(() => {
+    if (!toast.bumpKey || toast.bumpKey === toast.id) return;
+    remainingRef.current = duration;
+    lastStartRef.current = Date.now();
+  }, [toast.bumpKey, toast.id, duration]);
+
+  useEffect(() => {
+    if (isSuspended) return;
+
+    const delay = Math.max(0, remainingRef.current);
+    lastStartRef.current = Date.now();
+    const timerId = setTimeout(() => {
+      dismiss(toast.id);
+    }, delay);
+
+    return () => {
+      clearTimeout(timerId);
+      const elapsed = Date.now() - lastStartRef.current;
+      remainingRef.current = Math.max(0, remainingRef.current - elapsed);
+    };
+  }, [isSuspended, toast.bumpKey, toast.id, dismiss]);
+}
+
+function ToastMainButton({ toast, isStacked, isExpanded, cfg, typeLabel, onToggleStack, toggleExpand, t }) {
+  return (
+    <button
+      type="button"
+      onClick={isStacked ? onToggleStack : toggleExpand}
+      aria-expanded={isExpanded}
+      className="flex items-center gap-2.5 min-w-0 flex-1 bg-transparent border-0 p-0 text-left cursor-pointer focus:outline-none"
+    >
+      <div className="shrink-0 flex items-center justify-center p-0.5">
+        <span className={`relative flex h-2.5 w-2.5 rounded-full ring-2 ${cfg.ringColor}`}>
+          <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-40 ${cfg.badgeDot}`} />
+          <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${cfg.badgeDot} shadow-2xs`} />
+        </span>
+      </div>
+
+      {toast.count > 1 && (
+        <m.span
+          key={toast.bumpKey}
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 550, damping: 24 }}
+          className="shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-black tracking-tight text-white bg-gradient-to-r from-rose-500 to-red-600 shadow-xs border border-white/40 ring-1 ring-rose-500/30"
+          title={`${toast.count} ${t("common.repetitions", "repeticiones")}`}
+        >
+          ×{toast.count}
+        </m.span>
+      )}
+
+      {isExpanded ? (
+        <m.div
+          initial={{ opacity: 0, y: -2 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          className="flex items-center gap-2 min-w-0"
+        >
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Smart Check-in
+          </span>
+          <span
+            className={`text-[10px] px-2 py-0.5 rounded-full font-semibold bg-white/40 dark:bg-white/10 border border-white/40 dark:border-white/10 ${cfg.badgeText}`}
+          >
+            {typeLabel}
+          </span>
+        </m.div>
+      ) : (
+        <span className="text-slate-800 dark:text-slate-100 text-[0.85rem] sm:text-[0.90rem] font-semibold tracking-tight truncate min-w-0">
+          {toast.message}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function getToastTypeLabel(type, t) {
+  const labels = {
+    success: t("common.success", "Éxito"),
+    error: t("common.error", "Error"),
+    warning: t("common.warning", "Aviso"),
+    info: t("common.info", "Información"),
+    confirm: t("common.confirm", "Confirmación"),
+  };
+  return labels[type] || labels.info;
+}
+
+function getToastContainerClass(isExpanded, isStacked, index, canSwipeDismiss) {
+  const stateClass = isExpanded
+    ? "rounded-[24px] p-4 sm:p-4.5 my-2"
+    : "rounded-full px-4 py-2 sm:px-4.5 sm:py-2.5 my-1";
+  const shadowClass = isStacked && index === 0
+    ? "shadow-[0_18px_45px_rgba(15,23,42,0.16),inset_0_1px_1.5px_rgba(255,255,255,0.9)]"
+    : "";
+  const dragClass = canSwipeDismiss ? "touch-pan-x cursor-grab active:cursor-grabbing" : "";
+  return `
+    pointer-events-auto relative overflow-hidden block w-full
+    bg-white/45 dark:bg-slate-900/55 backdrop-blur-2xl
+    border border-white/60 dark:border-white/10
+    border-t-white/80 dark:border-t-white/15
+    shadow-[0_12px_40px_rgba(15,23,42,0.08),inset_0_1px_1.5px_rgba(255,255,255,0.85)]
+    dark:shadow-[0_15px_35px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.06)]
+    ${shadowClass} ${stateClass} ${dragClass}
+  `;
+}
+
+function getToastContainerStyle(stackMotion) {
+  const absPos = stackMotion.position === "absolute" ? 0 : undefined;
+  return {
+    position: stackMotion.position,
+    top: absPos,
+    left: absPos,
+    right: absPos,
+    zIndex: stackMotion.zIndex,
+    pointerEvents: stackMotion.pointerEvents,
+    transformOrigin: "center top",
+    backfaceVisibility: "hidden",
+    WebkitBackfaceVisibility: "hidden",
+    isolation: "isolate",
+  };
+}
+
 const ToastItem = React.forwardRef(function ToastItem(
   {
     toast,
@@ -291,14 +519,10 @@ const ToastItem = React.forwardRef(function ToastItem(
   const [isHovered, setIsHovered] = useState(false);
 
   const DURATION = 4500;
-  const remainingRef = useRef(DURATION);
-  const lastStartRef = useRef(Date.now());
-
   const isStacked = totalCount > 1 && !isStackExpanded;
   const isFrontOrExpanded = !isStacked || index === 0;
   const canSwipeDismiss = isFrontOrExpanded && !isExpanded && !toast.persistent;
 
-  // Estado único de suspensión: mientras esté activo, el temporizador NO corre bajo ningún concepto
   const isSuspended =
     toast.persistent ||
     isHovered ||
@@ -307,59 +531,29 @@ const ToastItem = React.forwardRef(function ToastItem(
     (isStacked && index > 0);
 
   const cfg = TOAST_CONFIG[toast.type] || TOAST_CONFIG.info;
+  const typeLabel = getToastTypeLabel(toast.type, t);
 
-  const typeLabels = {
-    success: t("common.success", "Éxito"),
-    error: t("common.error", "Error"),
-    warning: t("common.warning", "Aviso"),
-    info: t("common.info", "Información"),
-    confirm: t("common.confirm", "Confirmación"),
-  };
-  const typeLabel = typeLabels[toast.type] || typeLabels.info;
-
-  // Si se repite la notificación (deduplicada): reiniciar el tiempo de lectura a 4.5s
-  useEffect(() => {
-    if (!toast.bumpKey || toast.bumpKey === toast.id) return;
-    remainingRef.current = DURATION;
-    lastStartRef.current = Date.now();
-  }, [toast.bumpKey, toast.id]);
-
-  // Temporizador unificado estricto:
-  // - Si isSuspended es true: limpia inmediatamente el timeout y guarda el tiempo restante.
-  // - Si isSuspended es false: programa un timeout con exactamente el tiempo que restaba.
-  useEffect(() => {
-    if (isSuspended) return;
-
-    const delay = Math.max(0, remainingRef.current);
-    lastStartRef.current = Date.now();
-    const timerId = setTimeout(() => {
-      dismiss(toast.id);
-    }, delay);
-
-    return () => {
-      clearTimeout(timerId);
-      const elapsed = Date.now() - lastStartRef.current;
-      remainingRef.current = Math.max(0, remainingRef.current - elapsed);
-    };
-  }, [isSuspended, toast.bumpKey, toast.id, dismiss]);
+  useToastAutoDismiss(toast, isSuspended, dismiss, DURATION);
 
   const handleClose = (e) => {
-    if (e) e.stopPropagation();
+    e?.stopPropagation();
     dismiss(toast.id);
   };
 
   const handleConfirm = (e) => {
-    if (e) e.stopPropagation();
-    if (toast.onConfirm) toast.onConfirm();
+    e?.stopPropagation();
+    toast.onConfirm?.();
     handleClose();
   };
 
   const toggleExpand = (e) => {
-    if (e) e.stopPropagation();
+    e?.stopPropagation();
     setIsExpanded((prev) => !prev);
   };
 
   const stackMotion = getStackMotionProps(isStacked, index);
+  const containerClass = getToastContainerClass(isExpanded, isStacked, index, canSwipeDismiss);
+  const containerStyle = getToastContainerStyle(stackMotion);
 
   return (
     <m.output
@@ -389,195 +583,43 @@ const ToastItem = React.forwardRef(function ToastItem(
       }}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`
-        pointer-events-auto relative overflow-hidden block w-full
-        bg-white/45 dark:bg-slate-900/55
-        backdrop-blur-2xl
-        border border-white/60 dark:border-white/10
-        border-t-white/80 dark:border-t-white/15
-        shadow-[0_12px_40px_rgba(15,23,42,0.08),inset_0_1px_1.5px_rgba(255,255,255,0.85)]
-        dark:shadow-[0_15px_35px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.06)]
-        ${
-          isStacked && index === 0
-            ? "shadow-[0_18px_45px_rgba(15,23,42,0.16),inset_0_1px_1.5px_rgba(255,255,255,0.9)]"
-            : ""
-        }
-        ${
-          isExpanded
-            ? "rounded-[24px] p-4 sm:p-4.5 my-2"
-            : "rounded-full px-4 py-2 sm:px-4.5 sm:py-2.5 my-1"
-        }
-        ${canSwipeDismiss ? "touch-pan-x cursor-grab active:cursor-grabbing" : ""}
-      `}
-      style={{
-        position: stackMotion.position,
-        top: stackMotion.position === "absolute" ? 0 : undefined,
-        left: stackMotion.position === "absolute" ? 0 : undefined,
-        right: stackMotion.position === "absolute" ? 0 : undefined,
-        zIndex: stackMotion.zIndex,
-        pointerEvents: stackMotion.pointerEvents,
-        transformOrigin: "center top",
-        backfaceVisibility: "hidden",
-        WebkitBackfaceVisibility: "hidden",
-        isolation: "isolate",
-      }}
+      className={containerClass}
+      style={containerStyle}
     >
-      {/* Contenedor interno */}
       <div className="relative z-10 w-full flex flex-col">
-        {/* Fila principal alineada: dot, contador, título y controles */}
         <div className="flex items-center justify-between gap-3 w-full select-none">
-          <button
-            type="button"
-            onClick={isStacked ? onToggleStack : toggleExpand}
-            aria-expanded={isExpanded}
-            className="flex items-center gap-2.5 min-w-0 flex-1 bg-transparent border-0 p-0 text-left cursor-pointer focus:outline-none"
-          >
-            {/* Halo e indicador circular luminoso */}
-            <div className="shrink-0 flex items-center justify-center p-0.5">
-              <span className={`relative flex h-2.5 w-2.5 rounded-full ring-2 ${cfg.ringColor}`}>
-                <span
-                  className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-40 ${cfg.badgeDot}`}
-                />
-                <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${cfg.badgeDot} shadow-2xs`} />
-              </span>
-            </div>
+          <ToastMainButton
+            toast={toast}
+            isStacked={isStacked}
+            isExpanded={isExpanded}
+            cfg={cfg}
+            typeLabel={typeLabel}
+            onToggleStack={onToggleStack}
+            toggleExpand={toggleExpand}
+            t={t}
+          />
 
-            {/* Badge de deduplicación con pop elástico */}
-            {toast.count > 1 && (
-              <m.span
-                key={toast.bumpKey}
-                initial={{ scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 550, damping: 24 }}
-                className="shrink-0 px-2 py-0.5 rounded-full text-[10.5px] font-black tracking-tight text-white bg-gradient-to-r from-rose-500 to-red-600 shadow-xs border border-white/40 ring-1 ring-rose-500/30"
-                title={`${toast.count} ${t("common.repetitions", "repeticiones")}`}
-              >
-                ×{toast.count}
-              </m.span>
-            )}
-
-            {isExpanded ? (
-              <m.div
-                initial={{ opacity: 0, y: -2 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center gap-2 min-w-0"
-              >
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Smart Check-in
-                </span>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-semibold bg-white/40 dark:bg-white/10 border border-white/40 dark:border-white/10 ${cfg.badgeText}`}
-                >
-                  {typeLabel}
-                </span>
-              </m.div>
-            ) : (
-              <span className="text-slate-800 dark:text-slate-100 text-[0.85rem] sm:text-[0.90rem] font-semibold tracking-tight truncate min-w-0">
-                {toast.message}
-              </span>
-            )}
-          </button>
-
-          {/* Controles: botón de despliegue de pila, chevron de mensaje y botón de cierre */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Pill indicador de pila apilada */}
-            {isStacked && index === 0 && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleStack();
-                }}
-                className="
-                  flex items-center gap-1 px-2.5 py-1 rounded-full
-                  text-[11px] font-bold text-slate-700 dark:text-slate-200
-                  bg-black/5 hover:bg-black/10 dark:bg-white/15 dark:hover:bg-white/25
-                  border border-black/5 dark:border-white/10
-                  shadow-2xs transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer shrink-0
-                "
-                title={t("common.expandStack", "Ver todas las notificaciones")}
-              >
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className="w-3 h-3 text-slate-500 dark:text-slate-400">
-                  <path d="M2 5l6-3 6 3-6 3-6-3z" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M2 8.5l6 3 6-3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M2 12l6 3 6-3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <span>+{totalCount - 1}</span>
-              </button>
-            )}
-
-            {/* Chevron para ver el mensaje completo en detalle */}
-            {isFrontOrExpanded && (
-              <button
-                type="button"
-                onClick={toggleExpand}
-                aria-expanded={isExpanded}
-                className="w-5 h-5 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] bg-transparent border-0 p-0 cursor-pointer"
-                style={{ transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)" }}
-                aria-label={isExpanded ? t("common.collapse", "Contraer") : t("common.expand", "Expandir")}
-              >
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" className="w-2.5 h-2.5">
-                  <path d="M4 6l4 4 4-4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            )}
-
-            {/* Botón cerrar */}
-            {toast.type !== "confirm" && isFrontOrExpanded && (
-              <button
-                type="button"
-                onClick={handleClose}
-                className="
-                  w-5 h-5 rounded-full flex items-center justify-center
-                  bg-white/50 hover:bg-white/80 text-slate-600 hover:text-slate-950
-                  dark:bg-white/10 dark:hover:bg-white/20 dark:text-slate-300 dark:hover:text-white
-                  border border-white/60 dark:border-white/15
-                  shadow-2xs transition-transform duration-150 hover:scale-105 active:scale-95 cursor-pointer p-0
-                "
-                aria-label={t("common.close", "Cerrar")}
-              >
-                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" className="w-2.5 h-2.5">
-                  <path d="M1 1l10 10M11 1L1 11" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-              </button>
-            )}
-          </div>
+          <ToastHeaderControls
+            isStacked={isStacked}
+            index={index}
+            isFrontOrExpanded={isFrontOrExpanded}
+            isExpanded={isExpanded}
+            totalCount={totalCount}
+            toastType={toast.type}
+            onToggleStack={onToggleStack}
+            toggleExpand={toggleExpand}
+            handleClose={handleClose}
+            t={t}
+          />
         </div>
 
-        {/* Contenido desplegable suave sin animar propiedades de layout */}
-        <div
-          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-            isExpanded
-              ? "grid-rows-[1fr] opacity-100 mt-2.5"
-              : "grid-rows-[0fr] opacity-0 mt-0 pointer-events-none"
-          }`}
-        >
-          <div className="overflow-hidden">
-            <p className="text-slate-700 dark:text-slate-200 text-[0.88rem] sm:text-[0.92rem] leading-relaxed font-medium select-text break-words m-0">
-              {toast.message}
-            </p>
-
-            {toast.type === "confirm" && (
-              <div className="flex gap-2 justify-end mt-3 pt-2.5 border-t border-black/5 dark:border-white/10">
-                <button
-                  type="button"
-                  onClick={handleConfirm}
-                  className="px-4 py-1.5 rounded-full text-xs font-bold text-slate-950 bg-[#b3c34c] hover:bg-[#a2b144] transition-transform active:scale-95 cursor-pointer border-0 shadow-2xs"
-                >
-                  {t("common.yes", "Sí")}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="px-4 py-1.5 rounded-full text-xs font-semibold text-slate-700 hover:text-slate-900 bg-black/5 hover:bg-black/10 dark:text-white/80 dark:hover:text-white dark:bg-white/10 dark:hover:bg-white/20 transition-transform active:scale-95 cursor-pointer border-0"
-                >
-                  {t("common.no", "No")}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <ToastExpandedBody
+          isExpanded={isExpanded}
+          toast={toast}
+          handleConfirm={handleConfirm}
+          handleClose={handleClose}
+          t={t}
+        />
       </div>
 
       {/* Barra de progreso continua */}

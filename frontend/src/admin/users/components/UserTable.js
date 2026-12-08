@@ -209,7 +209,7 @@ function UserTable({
           </div>
         ) : (
           users.map((user) => (
-          <div key={user.id} className="content-auto bg-white/70 dark:bg-slate-800/70 backdrop-blur-md shadow-sm rounded-2xl p-4 border border-white/40 dark:border-white/10 flex flex-col gap-3 overflow-hidden transition-all duration-150">
+          <div key={user.id} className="content-auto bg-white/70 dark:bg-slate-800/70 backdrop-blur-md shadow-sm rounded-2xl p-4 border border-white/40 dark:border-white/10 flex flex-col gap-3 overflow-hidden transition duration-150">
             <div className="flex justify-between items-start gap-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">

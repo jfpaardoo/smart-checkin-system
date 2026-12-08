@@ -57,6 +57,16 @@ export default function SecureCaptureShield({
         setIsBlackedOut(false);
     }, [applyBlackoutDOM]);
 
+    const scheduleUnblackout = useCallback((delayMs) => {
+        if (unblackoutTimeoutRef.current) clearTimeout(unblackoutTimeoutRef.current);
+        unblackoutTimeoutRef.current = setTimeout(() => {
+            if (document.hasFocus() && document.visibilityState === 'visible') {
+                applyBlackoutDOM(false);
+                setIsBlackedOut(false);
+            }
+        }, delayMs);
+    }, [applyBlackoutDOM]);
+
     useEffect(() => {
         const handleBlur = () => {
             // Cuando la ventana pierde el foco, activar blackout visual inmediato síncrono
@@ -65,13 +75,7 @@ export default function SecureCaptureShield({
 
         const handleFocus = () => {
             // Al recuperar el foco, restaurar automáticamente la visualización
-            if (unblackoutTimeoutRef.current) clearTimeout(unblackoutTimeoutRef.current);
-            unblackoutTimeoutRef.current = setTimeout(() => {
-                if (document.hasFocus() && document.visibilityState === 'visible') {
-                    applyBlackoutDOM(false);
-                    setIsBlackedOut(false);
-                }
-            }, 80);
+            scheduleUnblackout(80);
         };
 
         const handleVisibilityChange = () => {
@@ -126,37 +130,36 @@ export default function SecureCaptureShield({
         const handleKeyUp = (e) => {
             if (e.key === 'PrintScreen' || e.keyCode === 44) {
                 wipeClipboardSafe();
-                if (unblackoutTimeoutRef.current) clearTimeout(unblackoutTimeoutRef.current);
-                unblackoutTimeoutRef.current = setTimeout(() => {
-                    if (document.hasFocus() && document.visibilityState === 'visible') {
-                        applyBlackoutDOM(false);
-                        setIsBlackedOut(false);
-                    }
-                }, 3000);
+                scheduleUnblackout(3000);
             }
         };
 
-        const controller = new AbortController();
-        const { signal } = controller;
-
-        window.addEventListener('blur', handleBlur, { signal });
-        window.addEventListener('focus', handleFocus, { signal });
-        document.addEventListener('visibilitychange', handleVisibilityChange, { signal });
-        window.addEventListener('pagehide', handlePageHide, { signal });
-        window.addEventListener('beforeunload', handlePageHide, { signal });
-        window.addEventListener('keydown', handleKeyDown, { capture: true, signal });
-        window.addEventListener('keyup', handleKeyUp, { capture: true, signal });
-        window.addEventListener('touchstart', handleTouchStart, { passive: true, signal });
-        document.addEventListener('mouseleave', handleMouseLeave, { signal });
+        window.addEventListener('blur', handleBlur);
+        window.addEventListener('focus', handleFocus);
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+        window.addEventListener('pagehide', handlePageHide);
+        window.addEventListener('beforeunload', handlePageHide);
+        window.addEventListener('keydown', handleKeyDown, true);
+        window.addEventListener('keyup', handleKeyUp, true);
+        window.addEventListener('touchstart', handleTouchStart, { passive: true });
+        document.addEventListener('mouseleave', handleMouseLeave);
 
         return () => {
-            controller.abort();
+            window.removeEventListener('blur', handleBlur);
+            window.removeEventListener('focus', handleFocus);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+            window.removeEventListener('pagehide', handlePageHide);
+            window.removeEventListener('beforeunload', handlePageHide);
+            window.removeEventListener('keydown', handleKeyDown, true);
+            window.removeEventListener('keyup', handleKeyUp, true);
+            window.removeEventListener('touchstart', handleTouchStart);
+            document.removeEventListener('mouseleave', handleMouseLeave);
             if (unblackoutTimeoutRef.current) {
                 clearTimeout(unblackoutTimeoutRef.current);
                 unblackoutTimeoutRef.current = null;
             }
         };
-    }, [triggerBlackout, handleDismissBlackout, wipeClipboardSafe, applyBlackoutDOM]);
+    }, [triggerBlackout, handleDismissBlackout, wipeClipboardSafe, scheduleUnblackout]);
 
     return (
         <div 
@@ -221,7 +224,7 @@ export default function SecureCaptureShield({
                             <p className="text-[11px] text-slate-400 max-w-xs mt-1.5 leading-snug mb-0">
                                 {overlaySubmessage}
                             </p>
-                            <span className="mt-3 text-[10px] text-slate-300 font-mono tracking-tight bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full border border-white/20 transition-all active:scale-95 shadow-xs">
+                            <span className="mt-3 text-[10px] text-slate-300 font-mono tracking-tight bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full border border-white/20 transition active:scale-95 shadow-xs">
                                 Haz clic aquí para restablecer la vista
                             </span>
                         </>

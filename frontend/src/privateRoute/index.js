@@ -19,7 +19,8 @@ const PrivateRoute = ({ children, roles = [] }) => {
         userRoles = [user.authority];
     }
 
-    const hasRequiredRole = roles.length === 0 || roles.some(role => userRoles.includes(role));
+    const userRoleSet = new Set(userRoles);
+    const hasRequiredRole = roles.length === 0 || roles.some(role => userRoleSet.has(role));
 
     // Si ya fue validado en los últimos 30s y el usuario existe en local, renderizar de inmediato
     const isRecentlyValidated = !!(username && (Date.now() - lastAuthValidationTime < AUTH_VALIDATION_TTL));

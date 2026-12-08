@@ -105,3 +105,13 @@ export const triggerOpenPwaInstall = () => {
     window.dispatchEvent(new CustomEvent('da-open-pwa-install'));
   }
 };
+
+export const checkLatestBuildTime = async () => {
+  const res = await fetch(`/version.json?t=${Date.now()}`, {
+    cache: 'no-store',
+    headers: { 'Cache-Control': 'no-cache, no-store' }
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.buildTime || data.version || null;
+};

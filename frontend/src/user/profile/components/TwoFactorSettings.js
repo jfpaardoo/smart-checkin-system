@@ -106,7 +106,7 @@ export default function TwoFactorSettings({ userData, setUserData, t, toast }) {
   const handleCopyBackupCodes = () => {
     if (!backupCodes) return;
     const text = backupCodes.join("\n");
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard?.writeText(text)?.catch(() => {});
     setCopiedCodes(true);
     setTimeout(() => setCopiedCodes(false), 2000);
     toast.success(t('profile.backupCodesCopied', 'Códigos de recuperación copiados al portapapeles.'));
@@ -121,10 +121,10 @@ export default function TwoFactorSettings({ userData, setUserData, t, toast }) {
     await saveBlobFile(text, filename, "text/plain;charset=utf-8");
   };
 
-  const glassButtonClass = "da-btn-primary w-full py-3 px-4 rounded-2xl font-bold text-xs sm:text-sm text-slate-950 flex items-center justify-center gap-2 shadow-md hover:scale-102 active:scale-98 transition-all cursor-pointer border-0";
-  const glassButtonDangerClass = "w-full py-3 px-4 rounded-2xl font-bold text-xs sm:text-sm text-white bg-rose-600 hover:bg-rose-700 shadow-md transition-all active:scale-98 text-center flex items-center justify-center gap-2 cursor-pointer border-0";
-  const glassButtonSecondaryClass = "py-3 px-6 rounded-2xl font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-200 bg-white/60 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-700 border border-white/60 dark:border-white/10 shadow-xs transition-all active:scale-98 text-center flex items-center justify-center gap-2 cursor-pointer";
-  const glassButtonPrimarySmallClass = "da-btn-primary py-2.5 px-4 rounded-xl font-bold text-xs text-slate-950 shadow-xs transition-all active:scale-98 text-center flex items-center justify-center gap-1.5 cursor-pointer border-0";
+  const glassButtonClass = "da-btn-primary w-full py-3 px-4 rounded-2xl font-bold text-xs sm:text-sm text-slate-950 flex items-center justify-center gap-2 shadow-md hover:scale-102 active:scale-98 transition cursor-pointer border-0";
+  const glassButtonDangerClass = "w-full py-3 px-4 rounded-2xl font-bold text-xs sm:text-sm text-white bg-rose-600 hover:bg-rose-700 shadow-md transition active:scale-98 text-center flex items-center justify-center gap-2 cursor-pointer border-0";
+  const glassButtonSecondaryClass = "py-3 px-6 rounded-2xl font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-200 bg-white/60 dark:bg-slate-800/60 hover:bg-white dark:hover:bg-slate-700 border border-white/60 dark:border-white/10 shadow-xs transition active:scale-98 text-center flex items-center justify-center gap-2 cursor-pointer";
+  const glassButtonPrimarySmallClass = "da-btn-primary py-2.5 px-4 rounded-xl font-bold text-xs text-slate-950 shadow-xs transition active:scale-98 text-center flex items-center justify-center gap-1.5 cursor-pointer border-0";
 
   const renderActiveState = () => (
     <div className="flex flex-col gap-4">
@@ -170,6 +170,7 @@ export default function TwoFactorSettings({ userData, setUserData, t, toast }) {
             inputMode="numeric"
             maxLength="6"
             placeholder="000000"
+            aria-label={t('profile.regeneratePromptMsg', 'Para regenerar tus códigos de recuperación, introduce tu código 2FA actual:')}
             value={regenerateCode}
             onChange={(e) => setRegenerateCode(e.target.value.replace(/\D/g, ""))}
             className="w-full text-center text-xl tracking-[0.3rem] py-2.5 rounded-xl border border-white/60 dark:border-white/10 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 focus:border-amber-400 outline-none transition font-mono"
@@ -202,6 +203,7 @@ export default function TwoFactorSettings({ userData, setUserData, t, toast }) {
             inputMode="numeric"
             maxLength="6"
             placeholder="000000"
+            aria-label={t('profile.disablePromptMsg', 'Para desactivar 2FA, introduce un código de verificación actual:')}
             value={disableCode}
             onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ""))}
             className="w-full text-center text-xl tracking-[0.3rem] py-2.5 rounded-xl border border-white/60 dark:border-white/10 bg-white/70 dark:bg-slate-800/70 text-slate-800 dark:text-slate-100 focus:border-rose-400 outline-none transition font-mono"

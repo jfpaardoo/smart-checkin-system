@@ -44,6 +44,119 @@ const matchesStatusFilter = (user, selectedStatus, isPending) => {
   return true;
 };
 
+function UserListHeaderActions({ exportingType, selectedCompany, handleDownloadExport, t }) {
+  return (
+    <>
+      <button
+        type="button"
+        disabled={!!exportingType}
+        className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-[#73841e] dark:text-[#d4e84a] hover:text-[#525f0e] dark:hover:text-white hover:bg-white dark:hover:bg-slate-600 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+        onClick={() => {
+          const companyQuery = selectedCompany && selectedCompany !== 'NONE' ? `?companyId=${selectedCompany}` : '';
+          void handleDownloadExport(`users/csv${companyQuery}`, 'usuarios.csv', 'csv');
+        }}
+        title={t('analytics.exportCsv', 'Exportar CSV')}
+        aria-label={t('analytics.exportCsv', 'Exportar CSV')}
+      >
+        <DynamicIcon icon={exportingType === 'csv' ? Loader2 : FileSpreadsheet} spin={exportingType === 'csv'} size="lg" />
+      </button>
+
+      <button
+        type="button"
+        disabled={!!exportingType}
+        className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-rose-500 hover:text-rose-700 hover:bg-rose-500/20 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+        onClick={() => {
+          const companyQuery = selectedCompany && selectedCompany !== 'NONE' ? `?companyId=${selectedCompany}` : '';
+          void handleDownloadExport(`users/pdf${companyQuery}`, 'usuarios.pdf', 'pdf');
+        }}
+        title={t('analytics.exportPdf', 'Exportar PDF')}
+        aria-label={t('analytics.exportPdf', 'Exportar PDF')}
+      >
+        <DynamicIcon icon={exportingType === 'pdf' ? Loader2 : FileText} spin={exportingType === 'pdf'} size="lg" />
+      </button>
+
+      <button
+        type="button"
+        disabled={!!exportingType}
+        className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+        onClick={() => {
+          const companyQuery = selectedCompany && selectedCompany !== 'NONE' ? `?companyId=${selectedCompany}` : '';
+          void handleDownloadExport(`users/excel${companyQuery}`, 'usuarios.xlsx', 'excel');
+        }}
+        title={t('analytics.exportExcel', 'Exportar Excel')}
+        aria-label={t('analytics.exportExcel', 'Exportar Excel')}
+      >
+        <DynamicIcon icon={exportingType === 'excel' ? Loader2 : FileSpreadsheet} spin={exportingType === 'excel'} size="lg" />
+      </button>
+
+      <Link
+        className="da-btn-primary px-4 py-2 rounded-2xl font-bold text-xs sm:text-sm text-slate-950 inline-flex items-center gap-2 shadow-md hover:scale-102 active:scale-98 transition text-decoration-none"
+        to="/users/new"
+      >
+        <Plus size="1em" aria-hidden="true" />
+        <span>{t('users.addUser', 'Añadir Empleado')}</span>
+      </Link>
+    </>
+  );
+}
+
+function UserListFilterBar({
+  setSearchQuery,
+  companies,
+  selectedCompany,
+  setSelectedCompany,
+  activeTab,
+  selectedStatus,
+  setSelectedStatus,
+  t
+}) {
+  return (
+    <div className="p-4 rounded-[28px] bg-white/30 dark:bg-slate-800/30 backdrop-blur-md border border-white/50 dark:border-white/10 shadow-xs mb-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center relative z-40">
+      <div className="md:col-span-6">
+        <GlassSearchBar
+          placeholder={t('users.searchPlaceholder', 'Buscar por nombre, código, usuario o empresa...')}
+          onSearch={(query) => setSearchQuery(query)}
+        />
+      </div>
+
+      <div className="md:col-span-3">
+        <GlassDropdown
+          options={[
+            { value: '', label: t('users.allCompanies', 'Todas las empresas') },
+            { value: 'NONE', label: t('users.noCompanyFilter', 'Sin empresa asignada') },
+            ...companies.map(c => ({ value: c.id, label: c.name }))
+          ]}
+          value={selectedCompany}
+          onChange={(val) => setSelectedCompany(val)}
+          placeholder={t('users.filterByCompany', 'Filtrar por Empresa')}
+          className="w-full"
+        />
+      </div>
+
+      <div className="md:col-span-3">
+        {activeTab !== 'pending' ? (
+          <GlassDropdown
+            options={[
+              { value: 'ALL', label: t('users.allStates', 'Todos los estados') },
+              { value: 'WORKING', label: t('users.statusWorking', 'Trabajando') },
+              { value: 'RESTING', label: t('users.statusResting', 'Descansando') }
+            ]}
+            value={selectedStatus}
+            onChange={(val) => setSelectedStatus(val)}
+            placeholder={t('users.filterByStatus', 'Filtrar por Estado')}
+            className="w-full"
+          />
+        ) : (
+          <div className="text-xs text-slate-500 dark:text-slate-400 italic flex items-center gap-1.5 px-2">
+            <Filter size="1em" className="text-[#8fa228]" aria-hidden="true" />
+            {t('users.pendingFilterHint', 'Mostrando solicitudes que esperan validación')}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function UserListAdmin() {
   const { t } = useTranslation();
   const toast = useToast();
@@ -240,61 +353,12 @@ export default function UserListAdmin() {
           title={t('users.title', 'Gestión de Empleados y Usuarios')}
           subtitle={t('users.subtitle', 'Administra los roles, centros asociados, estado de actividad y solicitudes de registro')}
           actions={
-            <>
-              {/* Botón CSV */}
-              <button 
-                type="button"
-                disabled={!!exportingType}
-                className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-[#73841e] dark:text-[#d4e84a] hover:text-[#525f0e] dark:hover:text-white hover:bg-white dark:hover:bg-slate-600 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer disabled:opacity-50" 
-                onClick={() => {
-                  const companyQuery = selectedCompany && selectedCompany !== 'NONE' ? `?companyId=${selectedCompany}` : '';
-                  void handleDownloadExport(`users/csv${companyQuery}`, 'usuarios.csv', 'csv');
-                }}
-                title={t('analytics.exportCsv', 'Exportar CSV')}
-                aria-label={t('analytics.exportCsv', 'Exportar CSV')}
-              >
-                  <DynamicIcon icon={exportingType === 'csv' ? Loader2 : FileSpreadsheet} spin={exportingType === 'csv'} size="lg" />
-              </button>
-              
-              {/* Botón PDF */}
-              <button 
-                type="button"
-                disabled={!!exportingType}
-                className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-rose-500 hover:text-rose-700 hover:bg-rose-500/20 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer disabled:opacity-50" 
-                onClick={() => {
-                  const companyQuery = selectedCompany && selectedCompany !== 'NONE' ? `?companyId=${selectedCompany}` : '';
-                  void handleDownloadExport(`users/pdf${companyQuery}`, 'usuarios.pdf', 'pdf');
-                }}
-                title={t('analytics.exportPdf', 'Exportar PDF')}
-                aria-label={t('analytics.exportPdf', 'Exportar PDF')}
-              >
-                  <DynamicIcon icon={exportingType === 'pdf' ? Loader2 : FileText} spin={exportingType === 'pdf'} size="lg" />
-              </button>
-
-              {/* Botón Excel */}
-              <button 
-                type="button"
-                disabled={!!exportingType}
-                className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer disabled:opacity-50" 
-                onClick={() => {
-                  const companyQuery = selectedCompany && selectedCompany !== 'NONE' ? `?companyId=${selectedCompany}` : '';
-                  void handleDownloadExport(`users/excel${companyQuery}`, 'usuarios.xlsx', 'excel');
-                }}
-                title={t('analytics.exportExcel', 'Exportar Excel')}
-                aria-label={t('analytics.exportExcel', 'Exportar Excel')}
-              >
-                  <DynamicIcon icon={exportingType === 'excel' ? Loader2 : FileSpreadsheet} spin={exportingType === 'excel'} size="lg" />
-              </button>
-
-              {/* Botón Principal Añadir */}
-              <Link 
-                className="da-btn-primary px-4 py-2 rounded-2xl font-bold text-xs sm:text-sm text-slate-950 inline-flex items-center gap-2 shadow-md hover:scale-102 active:scale-98 transition-all text-decoration-none" 
-                to="/users/new"
-              >
-                  <Plus size="1em"   aria-hidden="true"/>
-                  <span>{t('users.addUser', 'Añadir Empleado')}</span>
-              </Link>
-            </>
+            <UserListHeaderActions
+              exportingType={exportingType}
+              selectedCompany={selectedCompany}
+              handleDownloadExport={handleDownloadExport}
+              t={t}
+            />
           }
         />
 
@@ -310,56 +374,16 @@ export default function UserListAdmin() {
           />
         </div>
 
-        {/* Barra de Filtros y Búsqueda Liquid Glass */}
-        <div className="p-4 rounded-[28px] bg-white/30 dark:bg-slate-800/30 backdrop-blur-md border border-white/50 dark:border-white/10 shadow-xs mb-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-center relative z-40">
-          {/* Buscador */}
-          <div className="md:col-span-6">
-            <GlassSearchBar 
-              placeholder={t('users.searchPlaceholder', 'Buscar por nombre, código, usuario o empresa...')}
-              onSearch={(query) => setSearchQuery(query)}
-            />
-          </div>
-
-          {/* Filtro de Empresa */}
-          <div className="md:col-span-3">
-            <GlassDropdown
-              options={[
-                { value: '', label: t('users.allCompanies', 'Todas las empresas') },
-                { value: 'NONE', label: t('users.noCompanyFilter', 'Sin empresa asignada') },
-                ...companies.map(c => ({
-                  value: c.id,
-                  label: c.name
-                }))
-              ]}
-              value={selectedCompany}
-              onChange={(val) => setSelectedCompany(val)}
-              placeholder={t('users.filterByCompany', 'Filtrar por Empresa')}
-              className="w-full"
-            />
-          </div>
-
-          {/* Filtro de Estado (solo en pestaña de activos) */}
-          <div className="md:col-span-3">
-            {activeTab !== 'pending' ? (
-              <GlassDropdown
-                options={[
-                  { value: 'ALL', label: t('users.allStates', 'Todos los estados') },
-                  { value: 'WORKING', label: t('users.statusWorking', 'Trabajando') },
-                  { value: 'RESTING', label: t('users.statusResting', 'Descansando') }
-                ]}
-                value={selectedStatus}
-                onChange={(val) => setSelectedStatus(val)}
-                placeholder={t('users.filterByStatus', 'Filtrar por Estado')}
-                className="w-full"
-              />
-            ) : (
-              <div className="text-xs text-slate-500 dark:text-slate-400 italic flex items-center gap-1.5 px-2">
-                <Filter size="1em"  className="text-[#8fa228]"  aria-hidden="true"/>
-                {t('users.pendingFilterHint', 'Mostrando solicitudes que esperan validación')}
-              </div>
-            )}
-          </div>
-        </div>
+        <UserListFilterBar
+          setSearchQuery={setSearchQuery}
+          companies={companies}
+          selectedCompany={selectedCompany}
+          setSelectedCompany={setSelectedCompany}
+          activeTab={activeTab}
+          selectedStatus={selectedStatus}
+          setSelectedStatus={setSelectedStatus}
+          t={t}
+        />
         
         {/* Tabla de Usuarios */}
         <UserTable 

@@ -45,7 +45,7 @@ export default function PasswordChangeCard({
             </label>
             <div className="relative w-full">
               <input
-                className="w-full px-4 py-3 pr-11 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition-all duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
+                className="w-full px-4 py-3 pr-11 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
                 type={showCurrentPassword ? "text" : "password"}
                 id="currentPassword"
                 name="currentPassword"
@@ -73,7 +73,7 @@ export default function PasswordChangeCard({
             </label>
             <div className="relative w-full">
               <input
-                className="w-full px-4 py-3 pr-11 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition-all duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
+                className="w-full px-4 py-3 pr-11 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
                 type={showNewPassword ? "text" : "password"}
                 id="newPassword"
                 name="newPassword"
@@ -102,7 +102,7 @@ export default function PasswordChangeCard({
             </label>
             <div className="relative w-full">
               <input
-                className="w-full px-4 py-3 pr-11 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition-all duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
+                className="w-full px-4 py-3 pr-11 rounded-2xl border border-white/60 dark:border-white/10 bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm focus:border-[#b3c34c] dark:focus:border-[#d4e84a] focus:bg-white dark:focus:bg-slate-800 focus:ring-4 focus:ring-[#b3c34c]/20 outline-none transition duration-200 text-slate-800 dark:text-slate-100 shadow-inner text-sm font-medium"
                 type={showConfirmPassword ? "text" : "password"}
                 id="confirmPassword"
                 name="confirmPassword"
@@ -127,7 +127,7 @@ export default function PasswordChangeCard({
           <button
             type="submit"
             disabled={submittingPassword}
-            className="da-btn-primary w-full mt-2 py-3 px-4 rounded-2xl font-bold text-xs sm:text-sm text-slate-950 flex items-center justify-center gap-2 shadow-md hover:scale-102 active:scale-98 transition-all cursor-pointer border-0 disabled:opacity-50"
+            className="da-btn-primary w-full mt-2 py-3 px-4 rounded-2xl font-bold text-xs sm:text-sm text-slate-950 flex items-center justify-center gap-2 shadow-md hover:scale-102 active:scale-98 transition cursor-pointer border-0 disabled:opacity-50"
           >
             {submittingPassword ? "..." : (
               <>

@@ -26,7 +26,7 @@ export default function AdminControlsBadges({
                 <button
                     type="button"
                     onClick={onToggleFullscreen}
-                    className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold text-slate-800 bg-[#b3c34c] hover:bg-[#c4d650] active:scale-95 transition-all shadow-md mt-1 cursor-pointer border border-white/60"
+                    className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold text-slate-800 bg-[#b3c34c] hover:bg-[#c4d650] active:scale-95 transition shadow-md mt-1 cursor-pointer border border-white/60"
                     title={t('qr.fullscreenHint', 'Alternar pantalla completa (Atajo: F)')}
                 >
                     <Sun size="1em"  className="text-amber-700"  aria-hidden="true"/>

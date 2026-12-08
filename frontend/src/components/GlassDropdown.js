@@ -17,7 +17,7 @@ function getFloatingClasses(openUpwards, isOpen) {
   const stateClass = isOpen 
     ? 'opacity-100 scale-100 pointer-events-auto translate-y-0 visible' 
     : 'opacity-0 scale-95 pointer-events-none -translate-y-1 invisible';
-  return `absolute left-0 w-full z-[9999] transition-all duration-300 ease-out ${positionClass} ${stateClass}`;
+  return `absolute left-0 w-full z-[9999] transition duration-300 ease-out ${positionClass} ${stateClass}`;
 }
 
 function getAccordionClasses(openUpwards, isOpen) {
@@ -26,7 +26,7 @@ function getAccordionClasses(openUpwards, isOpen) {
     ? 'grid-rows-[1fr] opacity-100 mt-2 z-10 sm:scale-100 sm:translate-y-0 sm:pointer-events-auto sm:visible' 
     : 'grid-rows-[0fr] opacity-0 mt-0 z-0 sm:scale-95 sm:-translate-y-1 sm:pointer-events-none sm:invisible pointer-events-none';
   const overflowClass = isOpen ? 'overflow-visible' : 'overflow-hidden';
-  return `grid transition-all duration-300 ease-out rounded-2xl sm:block sm:absolute sm:left-0 sm:w-full sm:z-[9999] sm:overflow-visible ${overflowClass} ${positionClass} ${stateClass}`;
+  return `grid transition duration-300 ease-out rounded-2xl sm:block sm:absolute sm:left-0 sm:w-full sm:z-[9999] sm:overflow-visible ${overflowClass} ${positionClass} ${stateClass}`;
 }
 
 function DropdownOptionItem({ opt, isSelected, onSelect }) {
@@ -40,7 +40,7 @@ function DropdownOptionItem({ opt, isSelected, onSelect }) {
       type="button"
       disabled={opt.disabled}
       onClick={() => onSelect(opt.value)}
-      className={`w-full flex items-center justify-between text-left px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all duration-150 ${selectedStyle}`}
+      className={`w-full flex items-center justify-between text-left px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition duration-150 ${selectedStyle}`}
     >
       <span className="truncate">{opt.label}</span>
       {isSelected && <Check size="1em" className="text-[#8a9b1c] text-xs flex-shrink-0 ms-2"  aria-hidden="true"/>}
@@ -48,8 +48,10 @@ function DropdownOptionItem({ opt, isSelected, onSelect }) {
   );
 }
 
+const EMPTY_OPTIONS = [];
+
 export default function GlassDropdown({ 
-  options = [], 
+  options = EMPTY_OPTIONS, 
   value, 
   onChange, 
   placeholder = "Seleccionar...", 
@@ -63,9 +65,10 @@ export default function GlassDropdown({
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [openUpwards, setOpenUpwards] = useState(false);
+  const [autoOpenUpwards, setAutoOpenUpwards] = useState(false);
   const [maxMenuHeight, setMaxMenuHeight] = useState(250);
   const dropdownRef = useRef(null);
+  const openUpwards = typeof dropup === 'boolean' ? dropup : autoOpenUpwards;
 
   const toggle = () => {
     if (!disabled) {
@@ -74,18 +77,13 @@ export default function GlassDropdown({
   };
 
   useEffect(() => {
-    if (!isOpen || !dropdownRef.current) return;
-
-    if (typeof dropup === 'boolean') {
-      setOpenUpwards(dropup);
-      return;
-    }
+    if (!isOpen || !dropdownRef.current || typeof dropup === 'boolean') return;
 
     const rect = dropdownRef.current.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
     const shouldDropUp = spaceBelow < 160 && spaceAbove > 220;
-    setOpenUpwards(shouldDropUp);
+    setAutoOpenUpwards(shouldDropUp);
 
     const availableSpace = shouldDropUp ? (spaceAbove - 24) : (spaceBelow - 24);
     setMaxMenuHeight(Math.max(140, Math.min(260, Math.floor(availableSpace))));
@@ -135,7 +133,7 @@ export default function GlassDropdown({
         type="button"
         disabled={disabled}
         onClick={toggle}
-        className={`da-glass-dropdown-trigger w-full flex items-center justify-between text-left transition-all duration-200 border border-white/80 dark:border-white/15 bg-white/75 dark:bg-slate-900/80 hover:bg-white/95 dark:hover:bg-slate-900/95 backdrop-blur-md shadow-xs active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed ${buttonSizeClass} ${buttonOpenClass}`}
+        className={`da-glass-dropdown-trigger w-full flex items-center justify-between text-left transition duration-200 border border-white/80 dark:border-white/15 bg-white/75 dark:bg-slate-900/80 hover:bg-white/95 dark:hover:bg-slate-900/95 backdrop-blur-md shadow-xs active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed ${buttonSizeClass} ${buttonOpenClass}`}
       >
         <span className="truncate flex-1 text-slate-800 dark:text-slate-100">{displayLabel}</span>
         <ChevronDown size="1em" className={`ms-2 flex-shrink-0 transition-transform duration-300 ${chevronSizeClass} ${chevronOpenClass}`}  aria-hidden="true"/>

@@ -74,10 +74,10 @@ export default function PersonalDataTab({ loadingUser, userData, setUserData, t 
         </h2>
         
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          {infoFields.map((field, idx) => {
+          {infoFields.map((field) => {
             const Icon = field.icon;
             return (
-              <div key={idx} className="p-3.5 da-glass-panel flex items-center gap-3.5 rounded-2xl transition-all duration-200">
+              <div key={field.label} className="p-3.5 da-glass-panel flex items-center gap-3.5 rounded-2xl transition duration-200">
                 <div className="w-10 h-10 rounded-xl bg-[#b3c34c]/15 text-[#73841e] dark:text-[#d4e84a] flex items-center justify-center shrink-0">
                   <Icon size={18} />
                 </div>

@@ -1,15 +1,10 @@
 import React, { useState } from "react";
-import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, Download, FileSpreadsheet, FileText, Loader2, Lock, Pencil, QrCode, Rocket, Share2, Trash2 } from 'lucide-react';
-import DynamicIcon from '../../components/DynamicIcon';
-import { Link } from "react-router-dom";
+import { Rocket } from 'lucide-react';
 import { useTranslation } from "react-i18next";
-import dayjs from "dayjs";
 import getIdFromUrl from "../../util/getIdFromUrl";
 import { CardGhostLoader } from "../../components/GhostLoader";
-import { getCleanFileInfo } from "../../util/fileUtils";
 import api from "../../services/api";
 import { saveBlobFile, shareBlobFile } from "../../util/downloadExportFile";
-import SecureImage from "../../components/SecureImage";
 import { useToast } from "../../components/ToastProvider";
 import GlassButton from "../../components/GlassButton";
 import StatusBadge from "../../components/StatusBadge";
@@ -18,7 +13,9 @@ import { useFormationDetails } from "./hooks/useFormationDetails";
 import FormationAttendeesTable from "./components/FormationAttendeesTable";
 import { DocumentPreviewModal, AttendanceDetailsModal, CloseFormationModal, AdminCheckoutModal } from "./components/FormationModals";
 import PublishFormationModal from "./components/PublishFormationModal";
-import CalendarSyncDropdown from "../../components/CalendarSyncDropdown";
+
+import FormationDetailsHeader from "./components/FormationDetailsHeader";
+import FormationInfoCard from "./components/FormationInfoCard";
 
 export default function FormationDetailsAdmin() {
   const id = getIdFromUrl(2);
@@ -107,150 +104,18 @@ export default function FormationDetailsAdmin() {
   return (
     <div className="da-container">
       <div className="da-card">
-        <div className="da-card-header border-0 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 pb-5 mb-6 border-b border-slate-200/60 dark:border-slate-700/60">
-          <div className="flex items-start sm:items-center gap-3 w-full xl:w-auto">
-            <Link
-              to="/formations"
-              className="p-2.5 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-white/70 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-700 hover:scale-105 active:scale-95 transition shadow-xs flex items-center justify-center shrink-0 text-decoration-none mt-1 sm:mt-0"
-              title={t("common.back", "Volver")}
-            >
-              <ArrowLeft size="1em"   aria-hidden="true"/>
-            </Link>
-
-            <div className="flex flex-col items-start text-left min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1.5 max-w-full">
-                <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-[#73841e] dark:text-[#d4e84a] bg-[#b3c34c]/20 px-2.5 sm:px-3 py-0.5 rounded-xl border border-[#b3c34c]/30 inline-flex items-center">
-                  {t('formationDetails.title', 'Detalles de la Formación')}
-                </span>
-                {formation.isClosed && (
-                  <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-500/20 px-2.5 sm:px-3 py-0.5 rounded-xl border border-emerald-500/30 inline-flex items-center gap-1.5">
-                    <Lock size="1em"  className="text-xs"  aria-hidden="true"/>
-                    {t('formationDetails.closedBadge', 'Finalizada y Certificada')}
-                  </span>
-                )}
-              </div>
-              <h2 className="mb-0 text-slate-800 dark:text-slate-100 font-bold text-xl sm:text-2xl break-words max-w-full leading-tight">
-                {formation.name}
-              </h2>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 sm:flex sm:flex-wrap xl:flex-nowrap items-stretch sm:items-center justify-start xl:justify-end gap-2 w-full xl:w-auto xl:shrink-0">
-            {formation.isClosed && (
-              <>
-                <button
-                  type="button"
-                  disabled={Boolean(isDownloadingSheet)}
-                  className="da-btn-excel col-span-3 sm:col-span-1 sm:w-auto px-4 py-2.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-2 shadow-xs hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100 min-h-[40px]"
-                  onClick={() => downloadOfficialSheet('excel')}
-                  title={t('formationDetails.exportOfficialSheetExcel', 'FOR 99 (Excel)')}
-                >
-                  <DynamicIcon
-                    icon={isDownloadingSheet === 'excel' ? Loader2 : FileSpreadsheet}
-                    className={isDownloadingSheet === 'excel' ? "fa-spin" : ""}
-                  />
-                  <span className="whitespace-nowrap">
-                    {isDownloadingSheet === 'excel'
-                      ? t('common.downloading', 'Descargando...')
-                      : t('formationDetails.exportOfficialSheetExcel', 'FOR 99 (Excel)')}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={Boolean(isDownloadingSheet)}
-                  className="da-btn-pdf col-span-3 sm:col-span-1 sm:w-auto px-4 py-2.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-2 shadow-xs hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:scale-100 min-h-[40px]"
-                  onClick={() => downloadOfficialSheet('pdf')}
-                  title={t('formationDetails.exportOfficialSheetPdf', 'FOR 99 (PDF)')}
-                >
-                  <DynamicIcon
-                    icon={isDownloadingSheet === 'pdf' ? Loader2 : FileText}
-                    className={isDownloadingSheet === 'pdf' ? "fa-spin" : ""}
-                  />
-                  <span className="whitespace-nowrap">
-                    {isDownloadingSheet === 'pdf'
-                      ? t('common.downloading', 'Descargando...')
-                      : t('formationDetails.exportOfficialSheetPdf', 'FOR 99 (PDF)')}
-                  </span>
-                </button>
-              </>
-            )}
-
-            <CalendarSyncDropdown
-              formation={formation}
-              buttonLabel={t('formationDetails.syncCalendar', 'Sincronizar Calendario')}
-              className="col-span-3 sm:col-span-1 sm:w-auto h-[40px] min-h-[40px] px-3.5 !rounded-2xl"
-            />
-
-            {formation.status === 'DRAFT' && (
-              <GlassButton
-                type="button"
-                variant="primary"
-                className="col-span-3 sm:col-span-1 sm:w-auto px-4 py-2.5 rounded-2xl shadow-md min-h-[40px]"
-                onClick={() => setPublishModalOpen(true)}
-                icon={<Rocket size="1em"   aria-hidden="true"/>}
-                title={t('formation.publishTitle', 'Publicar Formación')}
-              >
-                <span className="whitespace-nowrap">{t('formation.publishTitle', 'Publicar Formación')}</span>
-              </GlassButton>
-            )}
-
-            {!formation.isClosed && formation.status !== 'DRAFT' && (
-              <button
-                type="button"
-                className={`col-span-3 sm:col-span-1 sm:w-auto px-4 py-2.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-2 transition-all hover:scale-105 active:scale-95 border-0 cursor-pointer min-h-[40px] ${canCloseFormation
-                    ? 'da-btn-primary shadow-md'
-                    : 'da-btn-secondary opacity-75 shadow-xs'
-                  }`}
-                onClick={() => {
-                  if (canCloseFormation) {
-                    setCloseModalOpen(true);
-                  } else {
-                    toast.warning(t('formationDetails.cannotCloseAlert', 'Para finalizar la formación es obligatorio que todos los asistentes inscritos hayan completado el checkout y firmado.'));
-                  }
-                }}
-                title={t('formationDetails.closeAction', 'Finalizar Formación')}
-              >
-                <CheckCheck size="1em"   aria-hidden="true"/>
-                <span className="whitespace-nowrap">{t('formationDetails.closeAction', 'Finalizar Formación')}</span>
-              </button>
-            )}
-
-            {!formation.isClosed && (
-              <Link
-                className="da-btn-secondary col-span-1 sm:w-auto px-2 sm:px-4 py-2.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 sm:gap-2 text-decoration-none shadow-xs hover:scale-105 active:scale-95 transition-all min-h-[40px]"
-                to={`/formations/${id}`}
-                title={t('formations.edit')}
-              >
-                <Pencil size="1em"   aria-hidden="true"/>
-                <span className="whitespace-nowrap">{t('formations.edit', 'Editar')}</span>
-              </Link>
-            )}
-
-            {!formation.isClosed && formation.status !== 'CLOSED' && (
-              <Link
-                className="da-btn-blue col-span-1 sm:w-auto px-2 sm:px-4 py-2.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 sm:gap-2 text-decoration-none shadow-xs hover:scale-105 active:scale-95 transition-all min-h-[40px]"
-                to={`/qr-generator?formationId=${id}`}
-                title={t('formationDetails.qrButton')}
-              >
-                <QrCode size="1em"   aria-hidden="true"/>
-                <span className="whitespace-nowrap">{t('formationDetails.qrButton', 'QR')}</span>
-              </Link>
-            )}
-
-            {!formation.isClosed && (
-              <button
-                type="button"
-                className="da-btn-danger col-span-1 sm:w-auto px-2 sm:px-4 py-2.5 rounded-2xl font-bold text-xs inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-xs hover:scale-105 active:scale-95 transition-all border-0 cursor-pointer text-white min-h-[40px]"
-                onClick={handleDeleteFormation}
-                title={t('formations.delete')}
-              >
-                <Trash2 size="1em"   aria-hidden="true"/>
-                <span className="whitespace-nowrap">{t('formations.delete', 'Eliminar')}</span>
-              </button>
-            )}
-          </div>
-        </div>
+        <FormationDetailsHeader
+          id={id}
+          formation={formation}
+          isDownloadingSheet={isDownloadingSheet}
+          downloadOfficialSheet={downloadOfficialSheet}
+          canCloseFormation={canCloseFormation}
+          setPublishModalOpen={setPublishModalOpen}
+          setCloseModalOpen={setCloseModalOpen}
+          handleDeleteFormation={handleDeleteFormation}
+          toast={toast}
+          t={t}
+        />
 
         {/* Banner destacado si está en Borrador */}
         {formation.status === 'DRAFT' && (
@@ -280,125 +145,16 @@ export default function FormationDetailsAdmin() {
           </div>
         )}
 
-        <div className="p-6 rounded-3xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-[0_8px_32px_0_rgba(31,38,135,0.06)] mb-6 text-left">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-            <div>
-              <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">{t('formationDetails.dateTime')}</h4>
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-0">{dayjs(formation.formationDate).format('YYYY-MM-DD HH:mm')}</p>
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">{t('formationDetails.locationLabel', 'Lugar')}</h4>
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-0">{formation.location || 'BA VILLAFRANCA'}</p>
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">{t('formationDetails.trainerLabel', 'Formador')}</h4>
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-0">{formation.trainer || 'VICTOR PARDO'}</p>
-            </div>
-            <div>
-              <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">{t('formationDetails.statusLabel', 'Estado')}</h4>
-              <div className="pt-0.5">
-                {renderStatusBadge()}
-              </div>
-            </div>
-          </div>
-
-          <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">{t('formationDetails.description')}</h4>
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-4">{formation.description || t('formationDetails.noDescription', 'Sin descripción')}</p>
-
-          {formation.observations && (
-            <div className="mt-4 pt-4 border-t border-white/40 dark:border-white/10">
-              <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">{t('formationDetails.observationsLabel', 'Observaciones / Registro de Incidencias')}</h4>
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 bg-white/50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 mb-0">
-                {formation.observations}
-              </p>
-            </div>
-          )}
-
-          {formation.trainerSignature && (
-            <div className="mt-4 pt-4 border-t border-white/40 dark:border-white/10">
-              <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
-                {t('formationDetails.trainerSignatureLabel', 'Firma del Formador')} ({formation.trainer || 'VICTOR PARDO'})
-              </h4>
-              <div className="max-w-[260px] bg-white rounded-2xl border border-dashed border-slate-300 p-2 shadow-inner">
-                <SecureImage
-                  src={formation.trainerSignature.startsWith('data:image') ? formation.trainerSignature : `/api/v1/signatures/${formation.trainerSignature}`}
-                  alt="Firma del Formador"
-                  className="w-full h-[90px] object-contain block mx-auto"
-                />
-              </div>
-            </div>
-          )}
-
-          {formation.documentUrls && formation.documentUrls.length > 0 && (
-            <div className="formation-document-section mt-4 pt-4 border-t border-white/40 dark:border-white/10">
-              <button
-                type="button"
-                className="flex justify-between items-center w-full border-0 bg-transparent p-0 m-0 text-left cursor-pointer"
-                onClick={() => setDocsOpen(!docsOpen)}
-              >
-                <span className="text-sm text-[#73841e] dark:text-[#d4e84a] flex items-center gap-2 font-bold uppercase tracking-wider">
-                  <FileText size="1em"   aria-hidden="true"/>
-                  {t('formationDetails.documentation', 'Documentación Adjunta')} ({formation.documentUrls.length})
-                </span>
-                <span className="p-0 text-[#73841e] dark:text-[#d4e84a]">
-                  <DynamicIcon icon={docsOpen ? ChevronUp : ChevronDown} />
-                </span>
-              </button>
-
-              {docsOpen && (
-                <div className="mt-3 flex flex-wrap gap-2.5">
-                  {formation.documentUrls.map((item) => {
-                    const fileMeta = getCleanFileInfo(item);
-                    const isDownloadingThis = docActionKey === `download:${fileMeta.itemId}`;
-                    const isSharingThis = docActionKey === `share:${fileMeta.itemId}`;
-
-                    return (
-                      <div
-                        key={item}
-                        className="px-3 py-2 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 shadow-xs inline-flex items-center gap-2 max-w-full"
-                      >
-                        <button
-                          type="button"
-                          className="bg-transparent border-0 p-0 m-0 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white inline-flex items-center gap-2 text-xs font-bold cursor-pointer min-w-0"
-                          onClick={(e) => openDocumentModal(e, fileMeta)}
-                          title={`${t('common.preview', 'Previsualizar')} ${fileMeta.name}`}
-                        >
-                          <DynamicIcon icon={fileMeta.icon} style={{ color: fileMeta.color }} />
-                          <span className="truncate max-w-[180px] sm:max-w-[220px]">{fileMeta.name}</span>
-                        </button>
-
-                        {fileMeta.itemId && (
-                          <div className="inline-flex items-center gap-1 pl-1.5 border-l border-slate-300/60 dark:border-slate-600/60 shrink-0">
-                            <button
-                              type="button"
-                              disabled={Boolean(docActionKey)}
-                              onClick={(e) => handleQuickDocAction(e, fileMeta, 'download')}
-                              className="p-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border-0 cursor-pointer inline-flex items-center justify-center disabled:opacity-50"
-                              title={t('common.download', 'Descargar')}
-                              aria-label={`${t('common.download', 'Descargar')} ${fileMeta.name}`}
-                            >
-                              <DynamicIcon icon={isDownloadingThis ? Loader2 : Download} spin={isDownloadingThis} size="xs" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={Boolean(docActionKey)}
-                              onClick={(e) => handleQuickDocAction(e, fileMeta, 'share')}
-                              className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-0 cursor-pointer inline-flex items-center justify-center disabled:opacity-50"
-                              title={t('common.share', 'Compartir')}
-                              aria-label={`${t('common.share', 'Compartir')} ${fileMeta.name}`}
-                            >
-                              <DynamicIcon icon={isSharingThis ? Loader2 : Share2} spin={isSharingThis} size="xs" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+        <FormationInfoCard
+          formation={formation}
+          renderStatusBadge={renderStatusBadge}
+          docsOpen={docsOpen}
+          setDocsOpen={setDocsOpen}
+          docActionKey={docActionKey}
+          openDocumentModal={openDocumentModal}
+          handleQuickDocAction={handleQuickDocAction}
+          t={t}
+        />
 
         <FormationAttendeesTable
           formation={formation}

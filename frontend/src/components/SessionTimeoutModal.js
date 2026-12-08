@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Clock, LogOut, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import useIdleTimeout from '../hooks/useIdleTimeout';
+import { useAuthUser } from '../hooks/useAuthUser';
 import tokenService from '../services/token.service';
 import api from '../services/api';
 import GlassModal from '../components/GlassModal';
@@ -26,19 +27,7 @@ const formatTime = (secs) => {
 
 export default function SessionTimeoutModal() {
   const { t } = useTranslation();
-  const [user, setUser] = useState(() => tokenService.getUser());
-
-  useEffect(() => {
-    const handleAuthChange = () => {
-      setUser(tokenService.getUser());
-    };
-    window.addEventListener('auth-change', handleAuthChange);
-    window.addEventListener('storage', handleAuthChange);
-    return () => {
-      window.removeEventListener('auth-change', handleAuthChange);
-      window.removeEventListener('storage', handleAuthChange);
-    };
-  }, []);
+  const user = useAuthUser();
 
   const { isWarningModalOpen, remainingSeconds, stayLoggedIn, handleLogout } = useIdleTimeout({
     idleTime: 15 * 60 * 1000, // 15 minutos

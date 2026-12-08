@@ -98,7 +98,7 @@ export default function ActiveSessionsTab({ t, toast }) {
         {sessions.map((session) => (
           <div
             key={session.id || session.tokenHash}
-            className={`p-3.5 sm:p-4 rounded-2xl border transition-all duration-150 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 w-full overflow-hidden ${
+            className={`p-3.5 sm:p-4 rounded-2xl border transition duration-150 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 w-full overflow-hidden ${
               session.isCurrent
                 ? "bg-[#b3c34c]/15 border-[#b3c34c]/40 shadow-xs"
                 : "bg-white/50 dark:bg-slate-800/60 border-white/60 dark:border-white/10 hover:bg-white/70 dark:hover:bg-slate-800/80"
@@ -135,7 +135,7 @@ export default function ActiveSessionsTab({ t, toast }) {
                 type="button"
                 onClick={() => handleRevokeSession(session.id)}
                 disabled={revokingId === session.id}
-                className="w-full sm:w-auto justify-center px-3.5 py-1.5 rounded-xl bg-white/60 dark:bg-slate-700/60 hover:bg-rose-500/20 text-rose-500 hover:text-rose-700 border border-white/80 dark:border-white/10 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer self-stretch sm:self-auto flex-shrink-0 shadow-xs hover:scale-105 active:scale-95"
+                className="w-full sm:w-auto justify-center px-3.5 py-1.5 rounded-xl bg-white/60 dark:bg-slate-700/60 hover:bg-rose-500/20 text-rose-500 hover:text-rose-700 border border-white/80 dark:border-white/10 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer self-stretch sm:self-auto flex-shrink-0 shadow-xs hover:scale-105 active:scale-95"
               >
                 <LogOut size="1em" className="flex-shrink-0"  aria-hidden="true"/>
                 <span>{revokingId === session.id ? "..." : t("profile.revokeSession", "Cerrar sesión")}</span>
@@ -165,7 +165,7 @@ export default function ActiveSessionsTab({ t, toast }) {
             type="button"
             onClick={fetchSessions}
             disabled={loading}
-            className="flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl bg-white/60 dark:bg-slate-700/60 hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-white/80 dark:border-white/10 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer hover:scale-105 active:scale-95"
+            className="flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl bg-white/60 dark:bg-slate-700/60 hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-white/80 dark:border-white/10 transition flex items-center gap-1.5 shadow-xs cursor-pointer hover:scale-105 active:scale-95"
             title={t("profile.refreshSessions", "Actualizar sesiones")}
           >
             <RefreshCw size="1em" className={loading ? "animate-spin text-[#8a9e29] dark:text-[#d4e84a]" : "text-[#8a9e29] dark:text-[#d4e84a]"}  aria-hidden="true"/>
@@ -177,7 +177,7 @@ export default function ActiveSessionsTab({ t, toast }) {
               type="button"
               onClick={handleRevokeOtherSessions}
               disabled={revokingAll}
-              className="flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 text-xs font-bold border border-rose-500/30 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer text-center hover:scale-105 active:scale-95"
+              className="flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 text-xs font-bold border border-rose-500/30 transition flex items-center gap-1.5 shadow-xs cursor-pointer text-center hover:scale-105 active:scale-95"
             >
               <LogOut size="1em" className="flex-shrink-0"  aria-hidden="true"/>
               <span className="leading-tight">{revokingAll ? "..." : t("profile.revokeOtherSessions", "Cerrar las demás sesiones")}</span>

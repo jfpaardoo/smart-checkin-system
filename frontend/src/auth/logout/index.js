@@ -42,7 +42,7 @@ export default function Logout() {
           {/* Botón Cancelar - Cápsula Secundaria */}
           <Link
             to="/"
-            className="w-1/2 h-[48px] rounded-full font-bold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-800/90 backdrop-blur-md border border-white/80 dark:border-white/15 shadow-[0_4px_16px_0_rgba(0,0,0,0.08)] hover:bg-white dark:hover:bg-slate-700 transition-all duration-200 active:scale-95 flex items-center justify-center text-sm no-underline"
+            className="w-1/2 h-[48px] rounded-full font-bold text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-800/90 backdrop-blur-md border border-white/80 dark:border-white/15 shadow-[0_4px_16px_0_rgba(0,0,0,0.08)] hover:bg-white dark:hover:bg-slate-700 transition duration-200 active:scale-95 flex items-center justify-center text-sm no-underline"
           >
             {t('common.no', 'No')}
           </Link>
@@ -52,7 +52,7 @@ export default function Logout() {
             type="button"
             disabled={loading}
             onClick={handleLogout}
-            className="w-1/2 h-[48px] rounded-full font-bold text-slate-950 bg-[#b3c34c] hover:bg-[#a3b33d] backdrop-blur-md border border-white/50 dark:border-white/20 shadow-[0_8px_25px_0_rgba(179,195,76,0.4)] transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-50"
+            className="w-1/2 h-[48px] rounded-full font-bold text-slate-950 bg-[#b3c34c] hover:bg-[#a3b33d] backdrop-blur-md border border-white/50 dark:border-white/20 shadow-[0_8px_25px_0_rgba(179,195,76,0.4)] transition duration-200 active:scale-95 flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-50"
           >
             {loading && <Loader2 size="1em" className="animate-spin text-sm"  aria-hidden="true"/>}
             <span>{t('common.yes', 'Sí')}</span>

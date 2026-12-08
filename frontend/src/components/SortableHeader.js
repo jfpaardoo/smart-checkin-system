@@ -99,7 +99,7 @@ export default function SortableHeader({
       <div className={`inline-flex items-center gap-1.5 ${alignmentClass}`}>
         <span>{label}</span>
         <span 
-          className="inline-flex items-center justify-center w-3.5 h-3.5 transition-all duration-150"
+          className="inline-flex items-center justify-center w-3.5 h-3.5 transition duration-150"
           aria-hidden="true"
         >
           {renderIndicator()}

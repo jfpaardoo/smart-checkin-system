@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useSubscription } from '../hooks/useSubscription';
-import tokenService from '../services/token.service';
+import { useAuthUser } from '../hooks/useAuthUser';
 import { registerPushNotifications } from '../util/pushNotificationUtil';
 
 import soundAndHaptics from '../util/soundAndHaptics';
@@ -31,9 +31,7 @@ function triggerNativeNotification(text) {
 
   if ('serviceWorker' in navigator && navigator.serviceWorker) {
     navigator.serviceWorker.ready
-      .then(reg => {
-        reg.showNotification(notifTitle, options);
-      })
+      .then(reg => reg.showNotification(notifTitle, options))
       .catch(() => {
         try {
           new Notification(notifTitle, options);
@@ -51,20 +49,8 @@ function triggerNativeNotification(text) {
 }
 
 export function NotificationProvider({ children }) {
-  const [user, setUser] = useState(() => tokenService.getUser());
+  const user = useAuthUser();
   const [notifications, setNotifications] = useState([]);
-
-  useEffect(() => {
-    const handleAuthChange = () => {
-      setUser(tokenService.getUser());
-    };
-    window.addEventListener('auth-change', handleAuthChange);
-    window.addEventListener('storage', handleAuthChange);
-    return () => {
-      window.removeEventListener('auth-change', handleAuthChange);
-      window.removeEventListener('storage', handleAuthChange);
-    };
-  }, []);
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -128,7 +114,7 @@ export function NotificationProvider({ children }) {
   const isLoggedIn = !!user?.username;
   useEffect(() => {
     if (isLoggedIn) {
-      registerPushNotifications();
+      void registerPushNotifications();
     }
   }, [isLoggedIn]);
 

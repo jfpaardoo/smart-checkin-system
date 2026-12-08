@@ -20,6 +20,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import java.time.LocalDateTime;
+import java.time.Month;
 import java.util.List;
 import java.util.Map;
 
@@ -91,7 +92,7 @@ class DatabaseBackupServiceTests {
         Formation testFormation = Formation.builder()
             .name("Prevención de Riesgos 2026")
             .description("Formación de seguridad laboral")
-            .formationDate(LocalDateTime.of(2026, 8, 23, 10, 0))
+            .formationDate(LocalDateTime.of(2026, Month.AUGUST, 23, 10, 0))
             .location("BA VILLAFRANCA")
             .trainer("VICTOR PARDO")
             .build();
@@ -103,14 +104,14 @@ class DatabaseBackupServiceTests {
         testAttendance.setFormation(testFormation);
         testAttendance.setWithinWorkingHours(true);
         testAttendance.setSignature("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
-        testAttendance.setCheckInDate(LocalDateTime.of(2026, 8, 23, 10, 5));
-        testAttendance.setCheckOutDate(LocalDateTime.of(2026, 8, 23, 14, 0));
+        testAttendance.setCheckInDate(LocalDateTime.of(2026, Month.AUGUST, 23, 10, 5));
+        testAttendance.setCheckOutDate(LocalDateTime.of(2026, Month.AUGUST, 23, 14, 0));
 
         AuditLog testLog = new AuditLog();
         testLog.setId(1000);
         testLog.setUsername("testuser");
         testLog.setAction("FORMATION_CHECKOUT");
-        testLog.setTimestamp(LocalDateTime.of(2026, 8, 23, 14, 1));
+        testLog.setTimestamp(LocalDateTime.of(2026, Month.AUGUST, 23, 14, 1));
 
         when(companyRepository.findAll()).thenReturn(List.of(testCompany));
         when(userRepository.findAll()).thenReturn(List.of(testUser));

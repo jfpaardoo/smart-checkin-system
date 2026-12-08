@@ -123,7 +123,7 @@ export default function UserAnalyticsDetailModal({ isOpen, toggle, userAnalytics
                 <button 
                     type="button"
                     onClick={toggle}
-                    className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl text-slate-700 dark:text-slate-200 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                    className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl text-slate-700 dark:text-slate-200 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                 >
                     <X size="1em"  className="text-slate-500 dark:text-slate-400"  aria-hidden="true"/>
                     <span>{t('common.close', 'Cerrar')}</span>

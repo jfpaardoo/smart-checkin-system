@@ -46,14 +46,14 @@ export default function PINDisplaySection({
                 <div className="flex flex-col sm:flex-row gap-2">
                     <Link
                         to={`/formations/${selectedFormationId}`}
-                        className="da-btn-secondary px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 no-underline hover:scale-105 active:scale-95 transition-all text-center flex-1"
+                        className="da-btn-secondary px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 no-underline hover:scale-105 active:scale-95 transition text-center flex-1"
                     >
                         <span>{t('qr.viewFormation', 'Ver Formación')}</span>
                         <ArrowRight size="1em"   aria-hidden="true"/>
                     </Link>
                     <a
                         href={`/api/v1/exports/formations/${selectedFormationId}/official-sheet`}
-                        className="da-btn-excel px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 no-underline hover:scale-105 active:scale-95 transition-all text-white text-center flex-1"
+                        className="da-btn-excel px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 no-underline hover:scale-105 active:scale-95 transition text-white text-center flex-1"
                         download
                     >
                         <FileCheck2 size="1em"   aria-hidden="true"/>
@@ -90,7 +90,7 @@ export default function PINDisplaySection({
                 <button
                     type="button"
                     onClick={handleCopyPin}
-                    className={`px-3 py-2 rounded-xl border text-xs font-bold transition-all duration-200 flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0 ${
+                    className={`px-3 py-2 rounded-xl border text-xs font-bold transition duration-200 flex items-center gap-1.5 shadow-xs cursor-pointer shrink-0 ${
                         copied
                             ? 'bg-emerald-500/20 border-emerald-500 text-emerald-600 dark:text-emerald-400 scale-105 shadow-emerald-500/10'
                             : 'bg-white/60 dark:bg-slate-800/50 border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:scale-105 active:scale-95'

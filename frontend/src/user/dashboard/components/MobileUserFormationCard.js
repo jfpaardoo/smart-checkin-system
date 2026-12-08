@@ -1,7 +1,7 @@
 import React from 'react';
 import { Eye, FileText, Info, LogOut, MapPin, Presentation } from 'lucide-react';
 import DynamicIcon from '../../../components/DynamicIcon';
-import StatusBadge from '../../../components/StatusBadge';
+import FormationAttendanceStatusBadge, { getAttendanceFlags } from './FormationAttendanceStatusBadge';
 import GlassButton from '../../../components/GlassButton';
 import CalendarSyncDropdown from '../../../components/CalendarSyncDropdown';
 import { formatDate } from '../../../util/dateUtils';
@@ -20,18 +20,14 @@ export default function MobileUserFormationCard({
   downloadingCertId
 }) {
   const f = att.formation;
-  const isClosed = Boolean(f.isClosed || f.status === 'CLOSED');
-  const isCompleted = !!att.checkOutDate;
-  const isInProgress = !!att.checkInDate && !att.checkOutDate;
-  const isClosedNonAttended = !att.checkInDate && !att.checkOutDate && isClosed;
-  const isScheduled = !att.checkInDate && !att.checkOutDate && !isClosed;
+  const { isCompleted, isInProgress, isClosedNonAttended, isScheduled } = getAttendanceFlags(att, f);
   const themeClasses = getThemeClasses(isInProgress, isCompleted || isClosedNonAttended);
   const icon = getFormationIcon(isCompleted || isClosedNonAttended, isScheduled);
   const relativeBadge = isScheduled ? calculateRelativeTimeBadge(f.formationDate, t) : null;
 
   return (
     <div 
-      className={`backdrop-blur-md shadow-xs rounded-2xl p-4 border flex flex-col gap-3 transition-all ${
+      className={`backdrop-blur-md shadow-xs rounded-2xl p-4 border flex flex-col gap-3 transition ${
         isInProgress
           ? 'bg-amber-500/10 border-amber-500/30 ring-1 ring-amber-500/40'
           : 'bg-white/70 dark:bg-slate-800/70 border-white/60 dark:border-white/10'
@@ -58,10 +54,7 @@ export default function MobileUserFormationCard({
         </div>
 
         <div>
-          {isCompleted && <StatusBadge variant="success">{t('dashboard.statusCompleted', 'Completada')}</StatusBadge>}
-          {isInProgress && <StatusBadge variant="warning" pulse>{t('dashboard.statusInProgress', 'En curso')}</StatusBadge>}
-          {isScheduled && <StatusBadge variant="info">{t('dashboard.statusScheduled', 'Programada')}</StatusBadge>}
-          {isClosedNonAttended && <StatusBadge variant="neutral">{t('dashboard.statusClosedNonAttended', 'Finalizada')}</StatusBadge>}
+          <FormationAttendanceStatusBadge att={att} formation={f} t={t} />
         </div>
       </div>
 

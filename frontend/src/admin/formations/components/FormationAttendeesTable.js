@@ -255,6 +255,119 @@ function RosterActionButtons(props) {
   );
 }
 
+function RosterHeaderPanel({
+  counts,
+  isClosed,
+  formationStatus,
+  withinWorkingHours,
+  setWithinWorkingHours,
+  progressPct,
+  searchQuery,
+  onSearch,
+  filterPills,
+  statusFilter,
+  onSelectFilter,
+  t
+}) {
+  return (
+    <div className="p-4 sm:p-5 rounded-3xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-[0_8px_32px_0_rgba(31,38,135,0.06)]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-800 dark:text-slate-100 m-0 flex items-center gap-2">
+            <UserCheck size="1em" className="text-[#73841e] dark:text-[#d4e84a]" aria-hidden="true" />
+            <span>{t('formationDetails.rosterTitle', 'Check-in / Check-out de Asistentes')}</span>
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 m-0 mt-1">
+            {t('formationDetails.rosterSubtitle', 'Pulsa el botón junto a cada persona para registrar su entrada o salida al instante.')}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="px-3.5 py-2 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-white/70 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-3">
+            <span>
+              <strong className="text-[#73841e] dark:text-[#d4e84a] text-sm">{counts.checkedInTotal}</strong> / {counts.all} {t('formationDetails.progressCheckedIn', 'con entrada')}
+            </span>
+            <span className="text-slate-300 dark:text-slate-600">•</span>
+            <span>
+              <strong className="text-emerald-600 dark:text-emerald-400 text-sm">{counts.completed}</strong> {t('formationDetails.progressCompleted', 'completados')}
+            </span>
+          </div>
+
+          {!isClosed && formationStatus !== 'DRAFT' && (
+            <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-white/70 dark:border-white/10">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
+                <Clock size="1em" aria-hidden="true" />
+                <span className="hidden sm:inline">{t('formationDetails.manualCheckinScheduleLabel', 'Horario check-in:')}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setWithinWorkingHours(true)}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border-0 cursor-pointer transition ${
+                  withinWorkingHours
+                    ? 'bg-[#b3c34c] text-slate-900 shadow-xs'
+                    : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                {t('checkin.insideWorkingHoursShort', 'Dentro horario')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setWithinWorkingHours(false)}
+                className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border-0 cursor-pointer transition ${
+                  !withinWorkingHours
+                    ? 'bg-amber-500 text-slate-950 shadow-xs'
+                    : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                {t('checkin.outsideWorkingHoursShort', 'Fuera horario')}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3 h-2 w-full rounded-full bg-slate-200/80 dark:bg-slate-700/60 overflow-hidden">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-[#b3c34c] to-emerald-500 transition-[width] duration-300"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+
+      <div className="mt-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <div className="flex-1 min-w-0">
+          <GlassSearchBar
+            value={searchQuery}
+            placeholder={t('formationDetails.searchAttendee', 'Buscar asistente por nombre, usuario o código...')}
+            onSearch={onSearch}
+          />
+        </div>
+        <fieldset className="flex flex-wrap gap-1.5 border-0 p-0 m-0" aria-label={t('formationDetails.filterStatus', 'Filtrar estado')}>
+          {filterPills.map((pill) => {
+            const active = statusFilter === pill.key;
+            return (
+              <button
+                key={pill.key}
+                type="button"
+                onClick={() => onSelectFilter(pill.key)}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition inline-flex items-center gap-1.5 ${
+                  active
+                    ? 'bg-[#b3c34c] text-slate-900 border-[#8e9e2f]/50 shadow-xs'
+                    : 'bg-white/60 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 border-white/70 dark:border-white/10 hover:bg-white/80 dark:hover:bg-slate-700'
+                }`}
+              >
+                <span>{pill.label}</span>
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${active ? 'bg-slate-900/15 text-slate-900' : 'bg-slate-500/15 text-slate-600 dark:text-slate-300'}`}>
+                  {pill.count}
+                </span>
+              </button>
+            );
+          })}
+        </fieldset>
+      </div>
+    </div>
+  );
+}
+
 export default function FormationAttendeesTable({
   formation,
   allUsers = EMPTY_USERS,
@@ -348,104 +461,20 @@ export default function FormationAttendeesTable({
 
   return (
     <div className="w-full mt-4 relative z-10 flex flex-col gap-4">
-      {/* Cabecera estilo Eventbrite: resumen en vivo + selector de horario de check-in */}
-      <div className="p-4 sm:p-5 rounded-3xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-[0_8px_32px_0_rgba(31,38,135,0.06)]">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-800 dark:text-slate-100 m-0 flex items-center gap-2">
-              <UserCheck size="1em"  className="text-[#73841e] dark:text-[#d4e84a]"  aria-hidden="true"/>
-              <span>{t('formationDetails.rosterTitle', 'Check-in / Check-out de Asistentes')}</span>
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 m-0 mt-1">
-              {t('formationDetails.rosterSubtitle', 'Pulsa el botón junto a cada persona para registrar su entrada o salida al instante.')}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <div className="px-3.5 py-2 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-white/70 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-3">
-              <span>
-                <strong className="text-[#73841e] dark:text-[#d4e84a] text-sm">{counts.checkedInTotal}</strong> / {counts.all} {t('formationDetails.progressCheckedIn', 'con entrada')}
-              </span>
-              <span className="text-slate-300 dark:text-slate-600">•</span>
-              <span>
-                <strong className="text-emerald-600 dark:text-emerald-400 text-sm">{counts.completed}</strong> {t('formationDetails.progressCompleted', 'completados')}
-              </span>
-            </div>
-
-            {!isClosed && formation?.status !== 'DRAFT' && (
-              <div className="inline-flex items-center gap-1.5 p-1 rounded-2xl bg-white/60 dark:bg-slate-900/50 border border-white/70 dark:border-white/10">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
-                  <Clock size="1em"   aria-hidden="true"/>
-                  <span className="hidden sm:inline">{t('formationDetails.manualCheckinScheduleLabel', 'Horario check-in:')}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setWithinWorkingHours(true)}
-                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border-0 cursor-pointer transition ${
-                    withinWorkingHours
-                      ? 'bg-[#b3c34c] text-slate-900 shadow-xs'
-                      : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  {t('checkin.insideWorkingHoursShort', 'Dentro horario')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWithinWorkingHours(false)}
-                  className={`px-2.5 py-1 rounded-xl text-[11px] font-bold border-0 cursor-pointer transition ${
-                    !withinWorkingHours
-                      ? 'bg-amber-500 text-slate-950 shadow-xs'
-                      : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
-                >
-                  {t('checkin.outsideWorkingHoursShort', 'Fuera horario')}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Barra de progreso visual */}
-        <div className="mt-3 h-2 w-full rounded-full bg-slate-200/80 dark:bg-slate-700/60 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-[#b3c34c] to-emerald-500 transition-[width] duration-300"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-
-        {/* Buscador y Pills de filtro rápido */}
-        <div className="mt-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-          <div className="flex-1 min-w-0">
-            <GlassSearchBar
-              value={searchQuery}
-              placeholder={t('formationDetails.searchAttendee', 'Buscar asistente por nombre, usuario o código...')}
-              onSearch={(q) => { setSearchQuery(q); setCurrentPage(1); }}
-            />
-          </div>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('formationDetails.filterStatus', 'Filtrar estado')}>
-            {filterPills.map((pill) => {
-              const active = statusFilter === pill.key;
-              return (
-                <button
-                  key={pill.key}
-                  type="button"
-                  onClick={() => { setStatusFilter(pill.key); setCurrentPage(1); }}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer transition inline-flex items-center gap-1.5 ${
-                    active
-                      ? 'bg-[#b3c34c] text-slate-900 border-[#8e9e2f]/50 shadow-xs'
-                      : 'bg-white/60 dark:bg-slate-700/50 text-slate-600 dark:text-slate-300 border-white/70 dark:border-white/10 hover:bg-white/80 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  <span>{pill.label}</span>
-                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${active ? 'bg-slate-900/15 text-slate-900' : 'bg-slate-500/15 text-slate-600 dark:text-slate-300'}`}>
-                    {pill.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <RosterHeaderPanel
+        counts={counts}
+        isClosed={isClosed}
+        formationStatus={formation?.status}
+        withinWorkingHours={withinWorkingHours}
+        setWithinWorkingHours={setWithinWorkingHours}
+        progressPct={progressPct}
+        searchQuery={searchQuery}
+        onSearch={(q) => { setSearchQuery(q); setCurrentPage(1); }}
+        filterPills={filterPills}
+        statusFilter={statusFilter}
+        onSelectFilter={(key) => { setStatusFilter(key); setCurrentPage(1); }}
+        t={t}
+      />
 
       {filteredItems.length === 0 ? (
         <div className="text-center p-8 rounded-3xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-white/10 text-slate-500 dark:text-slate-400">
