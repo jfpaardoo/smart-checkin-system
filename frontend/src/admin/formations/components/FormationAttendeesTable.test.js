@@ -11,7 +11,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 const sampleUsers = [
-  { id: 1, firstName: 'Ana', lastName: 'García', username: 'anag', personalCode: '1001', company: 'Logística Norte' },
+  { id: 1, firstName: 'Ana', lastName: 'García', username: 'anag', personalCode: '1001', company: { id: 10, name: 'Logística Norte' } },
   { id: 2, firstName: 'Bruno', lastName: 'López', username: 'brunol', personalCode: '1002', company: 'Logística Sur' },
   { id: 3, firstName: 'Clara', lastName: 'Ruiz', username: 'clarar', personalCode: '1003', company: 'Central' },
   { id: 4, firstName: 'David', lastName: 'Sánchez', username: 'davids', personalCode: '1004', company: 'Central' }
@@ -67,6 +67,8 @@ describe('FormationAttendeesTable Eventbrite Roster', () => {
     );
 
     expect(screen.getAllByText('Ana García').length).toBeGreaterThan(0);
+    expect(screen.getByText('@anag • Logística Norte')).toBeInTheDocument();
+    expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument();
     expect(screen.getAllByText('Bruno López').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Clara Ruiz').length).toBeGreaterThan(0);
     expect(screen.getAllByText('David Sánchez').length).toBeGreaterThan(0);

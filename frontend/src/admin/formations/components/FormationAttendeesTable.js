@@ -24,6 +24,11 @@ function getRosterStatus(attendance) {
   return 'PENDING';
 }
 
+function getCompanyName(user) {
+  if (!user?.company) return '';
+  return typeof user.company === 'string' ? user.company : (user.company.name || '');
+}
+
 function buildRosterItems(attendances, allUsers, isClosed) {
   const attendanceByUserId = new Map();
   for (const att of attendances || []) {
@@ -271,11 +276,12 @@ export default function FormationAttendeesTable({
     return rosterItems.filter((item) => {
       const u = item.user;
       const fullName = `${u.firstName || ''} ${u.lastName || ''}`.toLowerCase();
+      const companyName = getCompanyName(u).toLowerCase();
       const matchesSearch = !q ||
         fullName.includes(q) ||
         u.username?.toLowerCase().includes(q) ||
         u.personalCode?.toLowerCase().includes(q) ||
-        u.company?.toLowerCase().includes(q);
+        companyName.includes(q);
 
       if (!matchesSearch) return false;
 
@@ -448,6 +454,7 @@ export default function FormationAttendeesTable({
                   const { user, attendance, status } = item;
                   const hasCheckedIn = Boolean(attendance?.checkInDate);
                   const isCompleted = Boolean(attendance?.checkOutDate);
+                  const companyName = getCompanyName(user);
                   return (
                     <tr key={user.id} className="hover:bg-white/50 dark:hover:bg-slate-700/50 transition duration-150">
                       <td className="py-4 px-5 font-bold font-mono text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
@@ -463,7 +470,7 @@ export default function FormationAttendeesTable({
                               {user.firstName} {user.lastName}
                             </div>
                             <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                              @{user.username}{user.company ? ` • ${user.company}` : ''}
+                              @{user.username}{companyName ? ` • ${companyName}` : ''}
                             </div>
                           </div>
                         </div>
