@@ -1,0 +1,101 @@
+pub mod config;
+pub mod db;
+pub mod error;
+pub mod routes;
+pub mod security;
+
+use axum::{
+    http::{header::HeaderValue, request::Parts, Method},
+    Router,
+};
+use sqlx::PgPool;
+use std::sync::Arc;
+use tower_http::{
+    compression::CompressionLayer,
+    cors::{AllowHeaders, AllowOrigin, CorsLayer},
+    limit::RequestBodyLimitLayer,
+    trace::TraceLayer,
+};
+
+use config::AppConfig;
+use security::{headers, jwt::JwtService};
+
+#[derive(Clone)]
+pub struct AppState {
+    pub pool: PgPool,
+    pub config: Arc<AppConfig>,
+    pub jwt: Arc<JwtService>,
+}
+
+impl AppState {
+    pub fn new(pool: PgPool, config: AppConfig) -> anyhow::Result<Self> {
+        let jwt = JwtService::new(&config.jwt_secret, config.jwt_expiration_ms)?;
+        Ok(Self {
+            pool,
+            config: Arc::new(config),
+            jwt: Arc::new(jwt),
+        })
+    }
+}
+
+pub fn build_router(state: AppState) -> Router {
+    let cors = build_cors_layer(&state.config.cors_allowed_origins);
+    let secure_hsts = state.config.jwt_cookie_secure;
+
+    let mut router = Router::new()
+        .merge(routes::health::router())
+        .merge(routes::auth::router())
+        .merge(routes::companies::router())
+        .with_state(state)
+        .layer(headers::x_frame_options_layer())
+        .layer(headers::x_content_type_options_layer())
+        .layer(headers::referrer_policy_layer())
+        .layer(headers::csp_layer())
+        .layer(headers::permissions_policy_layer())
+        .layer(CompressionLayer::new())
+        .layer(RequestBodyLimitLayer::new(8 * 1024 * 1024))
+        .layer(cors)
+        .layer(TraceLayer::new_for_http());
+
+    if secure_hsts {
+        router = router.layer(headers::hsts_layer());
+    }
+
+    router
+}
+
+fn origin_matches_pattern(origin: &str, pattern: &str) -> bool {
+    if pattern == "*" {
+        return true;
+    }
+    if let Some((prefix, suffix)) = pattern.split_once('*') {
+        origin.starts_with(prefix) && origin.ends_with(suffix)
+    } else {
+        origin == pattern
+    }
+}
+
+fn build_cors_layer(allowed_patterns: &[String]) -> CorsLayer {
+    let patterns = allowed_patterns.to_vec();
+    CorsLayer::new()
+        .allow_origin(AllowOrigin::predicate(
+            move |origin: &HeaderValue, _parts: &Parts| {
+                let Ok(origin_str) = origin.to_str() else {
+                    return false;
+                };
+                patterns
+                    .iter()
+                    .any(|pattern| origin_matches_pattern(origin_str, pattern))
+            },
+        ))
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::DELETE,
+            Method::OPTIONS,
+            Method::PATCH,
+        ])
+        .allow_headers(AllowHeaders::mirror_request())
+        .allow_credentials(true)
+}
