@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { FaChevronLeft, FaChevronRight, FaAngleDoubleLeft, FaAngleDoubleRight } from 'react-icons/fa';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export default function GlassPagination({
@@ -132,7 +132,7 @@ export default function GlassPagination({
           title={t('pagination.first', 'Primera página')}
           aria-label={t('pagination.first', 'Primera página')}
         >
-          <FaAngleDoubleLeft size={10} />
+          <ChevronsLeft size={10}  aria-hidden="true"/>
         </button>
 
         {/* Anterior */}
@@ -144,7 +144,7 @@ export default function GlassPagination({
           title={t('pagination.prev', 'Página anterior')}
           aria-label={t('pagination.prev', 'Página anterior')}
         >
-          <FaChevronLeft size={10} />
+          <ChevronLeft size={10}  aria-hidden="true"/>
         </button>
 
         {/* Números de página */}
@@ -177,7 +177,7 @@ export default function GlassPagination({
           title={t('pagination.next', 'Página siguiente')}
           aria-label={t('pagination.next', 'Página siguiente')}
         >
-          <FaChevronRight size={10} />
+          <ChevronRight size={10}  aria-hidden="true"/>
         </button>
 
         {/* Última página */}
@@ -189,7 +189,7 @@ export default function GlassPagination({
           title={t('pagination.last', 'Última página')}
           aria-label={t('pagination.last', 'Última página')}
         >
-          <FaAngleDoubleRight size={10} />
+          <ChevronsRight size={10}  aria-hidden="true"/>
         </button>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import React, { Suspense } from "react";
 import "./App.css";
 import { Route, Routes, useLocation, Navigate } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
 import { SWRConfig } from "swr";
 import { ErrorBoundary } from "react-error-boundary";
 import AppNavbar from "./AppNavbar";
@@ -18,6 +18,8 @@ import PageTransition from "./components/PageTransition";
 import { useTranslation } from "react-i18next";
 import lazyWithRetry from "./util/lazyWithRetry";
 import { localStorageProvider } from "./util/swrCacheProvider";
+import PrivacyPolicy from "./legal/DataProtectionInfo";
+import TermsAndConditions from "./legal/TermsAndConditions";
 
 // Lazy-loaded Views (Code-Splitting with auto-recovery for stale chunks)
 const Login = lazyWithRetry(() => import("./auth/login"));
@@ -38,8 +40,6 @@ const QRGeneratorAdmin = lazyWithRetry(() => import("./admin/qr/QRGeneratorAdmin
 const AnalyticsDashboard = lazyWithRetry(() => import("./admin/analytics/AnalyticsDashboard"));
 const AuditDashboard = lazyWithRetry(() => import("./admin/audit/AuditDashboard"));
 const CloudSettingsAdmin = lazyWithRetry(() => import("./admin/settings/CloudSettingsAdmin"));
-const PrivacyPolicy = lazyWithRetry(() => import("./legal/PrivacyPolicy"));
-const TermsAndConditions = lazyWithRetry(() => import("./legal/TermsAndConditions"));
 const ForgotPassword = lazyWithRetry(() => import("./auth/recover/ForgotPassword"));
 const ResetPassword = lazyWithRetry(() => import("./auth/recover/ResetPassword"));
 
@@ -167,7 +167,9 @@ function App() {
             <PwaInstallPrompt />
             <PwaUpdateNotification />
             <main className="pb-20 md:pb-6">
-              <AnimatedRoutes />
+              <LazyMotion features={domAnimation} strict>
+                <AnimatedRoutes />
+              </LazyMotion>
             </main>
             <BottomTabBar />
           </ErrorBoundary>

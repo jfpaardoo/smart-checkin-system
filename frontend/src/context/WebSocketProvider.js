@@ -1,16 +1,22 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Client } from '@stomp/stompjs';
-import SockJS from 'sockjs-client';
 import tokenService from '../services/token.service';
 import api from '../services/api';
 
 const WebSocketContext = createContext(null);
 
 const resolveSocketUrl = () => {
-    if (import.meta.env.REACT_APP_WS_URL) {
-        return import.meta.env.REACT_APP_WS_URL;
+    const customUrl = import.meta.env.REACT_APP_WS_URL;
+    if (customUrl) {
+        if (customUrl.startsWith('https://')) {
+            return `wss://${customUrl.slice('https://'.length)}`;
+        }
+        if (customUrl.startsWith('http://')) {
+            return `ws://${customUrl.slice('http://'.length)}`;
+        }
+        return customUrl;
     }
-    const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     return `${protocol}//${window.location.host}/ws`;
 };
 
@@ -60,7 +66,7 @@ export const WebSocketProvider = ({ children }) => {
             };
 
             client = new Client({
-                webSocketFactory: () => new SockJS(socketUrl),
+                brokerURL: socketUrl,
                 connectHeaders: {},
                 debug: function (str) {
                     if (import.meta.env.DEV && window.DEBUG_STOMP) {

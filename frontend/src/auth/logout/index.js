@@ -1,7 +1,7 @@
 import React, { useState } from "react";
+import { Loader2, LogOut } from 'lucide-react';
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FaSignOutAlt, FaSpinner } from "react-icons/fa";
 import api from "../../services/api";
 import tokenService from "../../services/token.service";
 
@@ -27,7 +27,7 @@ export default function Logout() {
         
         {/* Icono corporativo estilo cápsula */}
         <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gradient-to-tr from-[#8a9e29]/20 to-[#b3c34c]/30 dark:from-[#b3c34c]/20 dark:to-[#b3c34c]/40 text-[#68771b] dark:text-[#b3c34c] flex items-center justify-center text-2xl shadow-xs border border-[#b3c34c]/30">
-          <FaSignOutAlt />
+          <LogOut size="1em"  aria-hidden="true"/>
         </div>
 
         <h3 className="text-xl md:text-2xl font-bold mb-2 text-slate-800 dark:text-slate-100" style={{ letterSpacing: "-0.5px" }}>
@@ -54,7 +54,7 @@ export default function Logout() {
             onClick={handleLogout}
             className="w-1/2 h-[48px] rounded-full font-bold text-slate-950 bg-[#b3c34c] hover:bg-[#a3b33d] backdrop-blur-md border border-white/50 dark:border-white/20 shadow-[0_8px_25px_0_rgba(179,195,76,0.4)] transition-all duration-200 active:scale-95 flex items-center justify-center gap-2 cursor-pointer text-sm disabled:opacity-50"
           >
-            {loading && <FaSpinner className="animate-spin text-sm" />}
+            {loading && <Loader2 size="1em" className="animate-spin text-sm"  aria-hidden="true"/>}
             <span>{t('common.yes', 'Sí')}</span>
           </button>
         </div>

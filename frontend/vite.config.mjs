@@ -1,6 +1,9 @@
 import { defineConfig } from 'vitest/config';
 import { transformWithEsbuild } from 'vite';
 import react from '@vitejs/plugin-react';
+import { visualizer } from 'rollup-plugin-visualizer';
+
+const isAnalyze = process.env.ANALYZE === 'true';
 
 export default defineConfig(({ mode }) => ({
   plugins: [
@@ -18,6 +21,16 @@ export default defineConfig(({ mode }) => ({
       },
     },
     react(),
+    ...(isAnalyze
+      ? [
+          visualizer({
+            filename: 'build/stats.html',
+            gzipSize: true,
+            brotliSize: true,
+            template: 'treemap',
+          }),
+        ]
+      : []),
   ],
   envPrefix: ['VITE_', 'REACT_APP_'],
   define: mode === 'test' ? undefined : {
@@ -48,7 +61,7 @@ export default defineConfig(({ mode }) => ({
           if (id.includes('framer-motion')) {
             return 'vendor-motion';
           }
-          if (id.includes('@fortawesome')) {
+          if (id.includes('lucide-react')) {
             return 'vendor-icons';
           }
         },
@@ -66,6 +79,14 @@ export default defineConfig(({ mode }) => ({
       '/ws': {
         target: 'http://localhost:8080',
         ws: true,
+        changeOrigin: true,
+      },
+      '/swagger-ui': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/v3': {
+        target: 'http://localhost:8080',
         changeOrigin: true,
       },
     },

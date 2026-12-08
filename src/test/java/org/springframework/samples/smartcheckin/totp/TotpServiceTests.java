@@ -16,7 +16,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import dev.samstevens.totp.code.CodeGenerator;
 import dev.samstevens.totp.exceptions.CodeGenerationException;
 
-@SuppressWarnings("null")
 class TotpServiceTests {
 
 	private static final String TEST_SECRET_KEY = "TEST_SECRET_KEY_12345";

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { FaClock, FaSignInAlt, FaSignOutAlt, FaCalendarCheck } from "react-icons/fa";
+import { CalendarCheck, Clock, LogIn, LogOut } from 'lucide-react';
 import { TableGhostLoader } from "../../../components/GhostLoader";
 import GlassPagination from "../../../components/GlassPagination";
 import GlassEmptyState from "../../../components/GlassEmptyState";
@@ -25,7 +25,7 @@ export default function CheckinsTab({ t }) {
 
       if (Array.isArray(res.data?.content)) {
         setCheckins(res.data.content);
-        setTotalElements(res.data.totalElements || 0);
+        setTotalElements(res.data.page?.totalElements ?? res.data.totalElements ?? 0);
       } else if (Array.isArray(res.data)) {
         setCheckins(res.data.slice((currentPage - 1) * pageSize, currentPage * pageSize));
         setTotalElements(res.data.length);
@@ -53,7 +53,7 @@ export default function CheckinsTab({ t }) {
     <div className="p-1 sm:p-2 space-y-4">
       <div className="flex items-center justify-between">
         <h5 className="font-bold m-0 flex items-center text-slate-800 dark:text-slate-100">
-          <FaClock className="me-2 text-[#8a9e29] dark:text-[#d4e84a]" />
+          <Clock size="1em" className="me-2 text-[#8a9e29] dark:text-[#d4e84a]"  aria-hidden="true"/>
           {t("profile.checkinHistory", "Historial de Fichajes y Jornada")}
         </h5>
         {totalElements > 0 && (
@@ -65,7 +65,7 @@ export default function CheckinsTab({ t }) {
 
       {checkins.length === 0 ? (
         <GlassEmptyState
-          icon={FaCalendarCheck}
+          icon={CalendarCheck}
           title={t("profile.noCheckinsYet", "No hay fichajes registrados")}
           description={t("profile.noCheckinsDesc", "Tus registros de entrada y salida aparecerán listados aquí.")}
         />
@@ -96,7 +96,7 @@ export default function CheckinsTab({ t }) {
                               : "bg-amber-100/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border border-amber-300 dark:border-amber-800"
                           }`}
                         >
-                          {isEntry ? <FaSignInAlt size={12} /> : <FaSignOutAlt size={12} />}
+                          {isEntry ? <LogIn size={12}  aria-hidden="true"/> : <LogOut size={12}  aria-hidden="true"/>}
                           {isEntry ? t("checkin.entry", "ENTRADA") : t("checkin.exit", "SALIDA")}
                         </span>
                       </td>
@@ -136,7 +136,7 @@ export default function CheckinsTab({ t }) {
                           : "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300"
                       }`}
                     >
-                      {isEntry ? <FaSignInAlt size={15} /> : <FaSignOutAlt size={15} />}
+                      {isEntry ? <LogIn size={15}  aria-hidden="true"/> : <LogOut size={15}  aria-hidden="true"/>}
                     </div>
                     <div>
                       <div className="text-xs font-bold text-slate-800 dark:text-slate-100">

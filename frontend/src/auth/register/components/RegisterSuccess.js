@@ -1,5 +1,5 @@
 import React from 'react';
-import { FaCheckCircle } from 'react-icons/fa';
+import { CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function RegisterSuccess({ t }) {
@@ -9,7 +9,7 @@ export default function RegisterSuccess({ t }) {
         className="inline-flex items-center justify-center p-5 rounded-full mb-5 shadow-sm" 
         style={{ background: 'rgba(179, 195, 76, 0.2)', color: '#8fa228' }}
       >
-        <FaCheckCircle className="text-5xl" />
+        <CheckCircle2 size="1em" className="text-5xl"  aria-hidden="true"/>
       </div>
       <h3 className="text-2xl font-bold text-slate-800 mb-2">
         {t('register.receivedTitle', '¡Solicitud Enviada!')}

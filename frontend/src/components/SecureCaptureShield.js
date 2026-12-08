@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import PropTypes from 'prop-types';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faShieldHalved } from '@fortawesome/free-solid-svg-icons';
+import { ShieldCheck } from 'lucide-react';
 
 /**
  * SecureCaptureShield
@@ -215,7 +213,7 @@ export default function SecureCaptureShield({
                     ) : (
                         <>
                             <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mb-3 shadow-[0_0_25px_rgba(239,68,68,0.25)]">
-                                <FontAwesomeIcon icon={faShieldHalved} className="text-red-400 text-xl animate-pulse" />
+                                <ShieldCheck size="1em"  className="text-red-400 text-xl animate-pulse"  aria-hidden="true"/>
                             </div>
                             <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-100 flex items-center gap-1.5">
                                 {overlayMessage}
@@ -254,13 +252,3 @@ export default function SecureCaptureShield({
         </div>
     );
 }
-
-SecureCaptureShield.propTypes = {
-    children: PropTypes.node.isRequired,
-    className: PropTypes.string,
-    contentClassName: PropTypes.string,
-    showBadge: PropTypes.bool,
-    compact: PropTypes.bool,
-    overlayMessage: PropTypes.string,
-    overlaySubmessage: PropTypes.string
-};

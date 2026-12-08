@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Bell, BookOpen, Building2, Check, CloudUpload, GraduationCap, Headset, IdCard, LogIn, LogOut, Menu, QrCode, ShieldCheck, Smartphone, TrendingUp, User, UserPlus, Users, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
-import { FaUsers, FaBuilding, FaGraduationCap, FaQrcode, FaSignOutAlt, FaUserShield, FaUser, FaBookOpen, FaChartLine, FaIdCard, FaUserPlus, FaSignInAlt, FaShieldAlt, FaCloudUploadAlt, FaBars, FaTimes, FaCheck, FaBell, FaHeadset, FaMobileAlt } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { isAppStandalone, executeOrOpenInstall } from './util/pwaHelper';
 import tokenService from './services/token.service';
@@ -92,28 +92,28 @@ function AdminDropdownMenu({ isOpen, toggleMenu, closeAll, t, roles = [] }) {
     return (
         <div className="relative dropdown-container">
             <button type="button" onClick={(e) => toggleMenu('admin', e)} className="da-nav-btn">
-                <FaUserShield className="text-slate-600 dark:text-white/80" />
+                <ShieldCheck size="1em" className="text-slate-600 dark:text-white/80"  aria-hidden="true"/>
                 {isAdmin ? t('nav.administration', 'Administración') : t('nav.management', 'Gestión RRHH')}
                 <svg aria-hidden="true" className={`w-4 h-4 ml-1 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
             <div className={`da-nav-dropdown-container left-0 w-[240px] transition-all duration-300 origin-top-left ${isOpen ? 'opacity-100 scale-100 translate-y-0 visible' : 'opacity-0 scale-95 -translate-y-4 invisible pointer-events-none'}`}>
                 <div className="py-1" role="menu">
-                    <Link to="/users" className="da-nav-dropdown-item" onMouseEnter={() => prefetchRouteData('/users')} onClick={closeAll}><FaUsers className="text-slate-500 dark:text-white/60" /> {t('nav.manageUsers', 'Usuarios')}</Link>
+                    <Link to="/users" className="da-nav-dropdown-item" onMouseEnter={() => prefetchRouteData('/users')} onClick={closeAll}><Users size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.manageUsers', 'Usuarios')}</Link>
                     {isAdmin && (
-                        <Link to="/companies" className="da-nav-dropdown-item" onMouseEnter={() => prefetchRouteData('/companies')} onClick={closeAll}><FaBuilding className="text-slate-500 dark:text-white/60" /> {t('nav.manageCompanies', 'Empresas')}</Link>
+                        <Link to="/companies" className="da-nav-dropdown-item" onMouseEnter={() => prefetchRouteData('/companies')} onClick={closeAll}><Building2 size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.manageCompanies', 'Empresas')}</Link>
                     )}
-                    <Link to="/formations" className="da-nav-dropdown-item" onMouseEnter={() => prefetchRouteData('/formations')} onClick={closeAll}><FaGraduationCap className="text-slate-500 dark:text-white/60" /> {t('nav.manageFormations', 'Formaciones')}</Link>
-                    <Link to="/analytics" className="da-nav-dropdown-item" onClick={closeAll}><FaChartLine className="text-slate-500 dark:text-white/60" /> {t('nav.analytics', 'Analíticas')}</Link>
+                    <Link to="/formations" className="da-nav-dropdown-item" onMouseEnter={() => prefetchRouteData('/formations')} onClick={closeAll}><GraduationCap size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.manageFormations', 'Formaciones')}</Link>
+                    <Link to="/analytics" className="da-nav-dropdown-item" onClick={closeAll}><TrendingUp size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.analytics', 'Analíticas')}</Link>
                     {isAdmin && (
                         <>
-                            <Link to="/audit" className="da-nav-dropdown-item" onMouseEnter={() => prefetchRouteData('/audit')} onClick={closeAll}><FaShieldAlt className="text-slate-500 dark:text-white/60" /> {t('nav.audit', 'Auditoría')}</Link>
-                            <Link to="/admin/cloud-settings" className="da-nav-dropdown-item" onClick={closeAll}><FaCloudUploadAlt className="text-slate-500 dark:text-white/60" /> {t('nav.cloudSettings', 'Ajustes de Nube')}</Link>
+                            <Link to="/audit" className="da-nav-dropdown-item" onMouseEnter={() => prefetchRouteData('/audit')} onClick={closeAll}><ShieldCheck size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.audit', 'Auditoría')}</Link>
+                            <Link to="/admin/cloud-settings" className="da-nav-dropdown-item" onClick={closeAll}><CloudUpload size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.cloudSettings', 'Ajustes de Nube')}</Link>
                         </>
                     )}
                     <div className="border-t border-slate-300/40 dark:border-white/20 my-1 mx-2"></div>
-                    <Link to="/qr-generator" className="da-nav-dropdown-item" onClick={closeAll}><FaQrcode className="text-slate-500 dark:text-white/60" /> {t('nav.qrGenerator', 'Generador QR')}</Link>
+                    <Link to="/qr-generator" className="da-nav-dropdown-item" onClick={closeAll}><QrCode size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.qrGenerator', 'Generador QR')}</Link>
                     {isAdmin && (
-                        <Link to="/docs" className="da-nav-dropdown-item" onClick={closeAll}><FaBookOpen className="text-slate-500 dark:text-white/60" /> {t('nav.docs', 'Documentación API')}</Link>
+                        <Link to="/docs" className="da-nav-dropdown-item" onClick={closeAll}><BookOpen size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.docs', 'Documentación API')}</Link>
                     )}
                 </div>
             </div>
@@ -125,13 +125,13 @@ function UserDropdownMenu({ isOpen, toggleMenu, closeAll, username, t, onOpenSup
     return (
         <div className="relative dropdown-container">
             <button type="button" onClick={(e) => toggleMenu('user', e)} className="da-nav-btn">
-                <FaUser className="text-slate-600 dark:text-white/80" />
+                <User size="1em" className="text-slate-600 dark:text-white/80"  aria-hidden="true"/>
                 {username}
                 <svg aria-hidden="true" className={`w-4 h-4 ml-1 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
             <div className={`da-nav-dropdown-container right-0 w-[230px] transition-all duration-300 origin-top-right ${isOpen ? 'opacity-100 scale-100 translate-y-0 visible' : 'opacity-0 scale-95 -translate-y-4 invisible pointer-events-none'}`}>
                 <div className="py-1" role="menu">
-                    <Link to="/profile" className="da-nav-dropdown-item" onClick={closeAll}><FaIdCard className="text-slate-500 dark:text-white/60" /> {t('nav.profile', 'Mi Perfil')}</Link>
+                    <Link to="/profile" className="da-nav-dropdown-item" onClick={closeAll}><IdCard size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.profile', 'Mi Perfil')}</Link>
                     <button
                         type="button"
                         className="da-nav-dropdown-item w-full text-left bg-transparent border-0 cursor-pointer"
@@ -140,7 +140,7 @@ function UserDropdownMenu({ isOpen, toggleMenu, closeAll, username, t, onOpenSup
                             onOpenSupport();
                         }}
                     >
-                        <FaHeadset className="text-[#8a9e22] dark:text-[#d4e84a]" /> {t('nav.support', 'Ayuda y Soporte')}
+                        <Headset size="1em" className="text-[#8a9e22] dark:text-[#d4e84a]"  aria-hidden="true"/> {t('nav.support', 'Ayuda y Soporte')}
                     </button>
                     {!isAppStandalone() && (
                         <button
@@ -151,11 +151,11 @@ function UserDropdownMenu({ isOpen, toggleMenu, closeAll, username, t, onOpenSup
                                 void executeOrOpenInstall();
                             }}
                         >
-                            <FaMobileAlt className="text-[#8a9e22] dark:text-[#d4e84a]" /> {t('pwa.menuInstall', 'Instalar Aplicación')}
+                            <Smartphone size="1em" className="text-[#8a9e22] dark:text-[#d4e84a]"  aria-hidden="true"/> {t('pwa.menuInstall', 'Instalar Aplicación')}
                         </button>
                     )}
                     <div className="border-t border-slate-300/40 dark:border-white/20 my-1 mx-2"></div>
-                    <Link to="/logout" className="da-nav-dropdown-item" onClick={closeAll}><FaSignOutAlt className="text-red-500 dark:text-red-400" /> {t('nav.logout', 'Salir')}</Link>
+                    <Link to="/logout" className="da-nav-dropdown-item" onClick={closeAll}><LogOut size="1em" className="text-red-500 dark:text-red-400"  aria-hidden="true"/> {t('nav.logout', 'Salir')}</Link>
                 </div>
             </div>
         </div>
@@ -170,7 +170,7 @@ function PublicNavLinks({ t, onOpenSupport }) {
                 onClick={onOpenSupport}
                 className="flex items-center justify-center gap-1.5 text-slate-600 dark:text-white/80 hover:text-slate-900 dark:hover:text-white no-underline font-medium transition-colors duration-300 bg-transparent border-0 cursor-pointer p-0 text-xs xl:text-sm whitespace-nowrap"
             >
-                <FaHeadset className="text-[#8a9e22] dark:text-[#d4e84a]" /> {t('nav.support', 'Ayuda y Soporte')}
+                <Headset size="1em" className="text-[#8a9e22] dark:text-[#d4e84a]"  aria-hidden="true"/> {t('nav.support', 'Ayuda y Soporte')}
             </button>
             {!isAppStandalone() && (
                 <button
@@ -178,14 +178,14 @@ function PublicNavLinks({ t, onOpenSupport }) {
                     onClick={executeOrOpenInstall}
                     className="hidden xl:flex items-center justify-center gap-1.5 text-slate-600 dark:text-white/80 hover:text-slate-900 dark:hover:text-white no-underline font-medium transition-colors duration-300 bg-transparent border-0 cursor-pointer p-0 text-xs xl:text-sm whitespace-nowrap"
                 >
-                    <FaMobileAlt className="text-[#8a9e22] dark:text-[#d4e84a]" /> {t('pwa.menuInstall', 'Instalar App')}
+                    <Smartphone size="1em" className="text-[#8a9e22] dark:text-[#d4e84a]"  aria-hidden="true"/> {t('pwa.menuInstall', 'Instalar App')}
                 </button>
             )}
             <Link to="/register" className="flex items-center justify-center gap-1.5 text-slate-600 dark:text-white/80 hover:text-slate-900 dark:hover:text-white no-underline font-medium transition-colors duration-300 text-xs xl:text-sm whitespace-nowrap">
-                <FaUserPlus /> {t('nav.register', 'Solicitar Registro')}
+                <UserPlus size="1em"  aria-hidden="true"/> {t('nav.register', 'Solicitar Registro')}
             </Link>
             <Link to="/login" className="flex items-center justify-center gap-1.5 text-slate-600 dark:text-white/80 hover:text-slate-900 dark:hover:text-white no-underline font-medium transition-colors duration-300 text-xs xl:text-sm whitespace-nowrap">
-                <FaSignInAlt /> {t('nav.login', 'Iniciar Sesión')}
+                <LogIn size="1em"  aria-hidden="true"/> {t('nav.login', 'Iniciar Sesión')}
             </Link>
         </div>
     );
@@ -201,22 +201,22 @@ function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggl
                             {roles.includes("ADMIN") ? t('nav.administration', 'Administración') : t('nav.management', 'Gestión RRHH')}
                         </div>
                         <div className="space-y-1">
-                            <Link to="/users" className="da-nav-dropdown-item" onTouchStart={() => prefetchRouteData('/users')} onMouseEnter={() => prefetchRouteData('/users')} onClick={closeAll}><FaUsers className="text-slate-500 dark:text-white/60" /> {t('nav.manageUsers', 'Usuarios')}</Link>
+                            <Link to="/users" className="da-nav-dropdown-item" onTouchStart={() => prefetchRouteData('/users')} onMouseEnter={() => prefetchRouteData('/users')} onClick={closeAll}><Users size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.manageUsers', 'Usuarios')}</Link>
                             {roles.includes("ADMIN") && (
-                                <Link to="/companies" className="da-nav-dropdown-item" onTouchStart={() => prefetchRouteData('/companies')} onMouseEnter={() => prefetchRouteData('/companies')} onClick={closeAll}><FaBuilding className="text-slate-500 dark:text-white/60" /> {t('nav.manageCompanies', 'Empresas')}</Link>
+                                <Link to="/companies" className="da-nav-dropdown-item" onTouchStart={() => prefetchRouteData('/companies')} onMouseEnter={() => prefetchRouteData('/companies')} onClick={closeAll}><Building2 size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.manageCompanies', 'Empresas')}</Link>
                             )}
-                            <Link to="/formations" className="da-nav-dropdown-item" onTouchStart={() => prefetchRouteData('/formations')} onMouseEnter={() => prefetchRouteData('/formations')} onClick={closeAll}><FaGraduationCap className="text-slate-500 dark:text-white/60" /> {t('nav.manageFormations', 'Formaciones')}</Link>
-                            <Link to="/analytics" className="da-nav-dropdown-item" onClick={closeAll}><FaChartLine className="text-slate-500 dark:text-white/60" /> {t('nav.analytics', 'Analíticas')}</Link>
+                            <Link to="/formations" className="da-nav-dropdown-item" onTouchStart={() => prefetchRouteData('/formations')} onMouseEnter={() => prefetchRouteData('/formations')} onClick={closeAll}><GraduationCap size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.manageFormations', 'Formaciones')}</Link>
+                            <Link to="/analytics" className="da-nav-dropdown-item" onClick={closeAll}><TrendingUp size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.analytics', 'Analíticas')}</Link>
                             {roles.includes("ADMIN") && (
                                 <>
-                                    <Link to="/audit" className="da-nav-dropdown-item" onTouchStart={() => prefetchRouteData('/audit')} onMouseEnter={() => prefetchRouteData('/audit')} onClick={closeAll}><FaShieldAlt className="text-slate-500 dark:text-white/60" /> {t('nav.audit', 'Auditoría')}</Link>
-                                    <Link to="/admin/cloud-settings" className="da-nav-dropdown-item" onClick={closeAll}><FaCloudUploadAlt className="text-slate-500 dark:text-white/60" /> {t('nav.cloudSettings', 'Ajustes de Nube')}</Link>
+                                    <Link to="/audit" className="da-nav-dropdown-item" onTouchStart={() => prefetchRouteData('/audit')} onMouseEnter={() => prefetchRouteData('/audit')} onClick={closeAll}><ShieldCheck size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.audit', 'Auditoría')}</Link>
+                                    <Link to="/admin/cloud-settings" className="da-nav-dropdown-item" onClick={closeAll}><CloudUpload size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.cloudSettings', 'Ajustes de Nube')}</Link>
                                 </>
                             )}
                             <div className="border-t border-slate-300/40 dark:border-white/20 my-1 mx-2"></div>
-                            <Link to="/qr-generator" className="da-nav-dropdown-item" onClick={closeAll}><FaQrcode className="text-slate-500 dark:text-white/60" /> {t('nav.qrGenerator', 'Generador QR')}</Link>
+                            <Link to="/qr-generator" className="da-nav-dropdown-item" onClick={closeAll}><QrCode size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.qrGenerator', 'Generador QR')}</Link>
                             {roles.includes("ADMIN") && (
-                                <Link to="/docs" className="da-nav-dropdown-item" onClick={closeAll}><FaBookOpen className="text-slate-500 dark:text-white/60" /> {t('nav.docs', 'Documentación API')}</Link>
+                                <Link to="/docs" className="da-nav-dropdown-item" onClick={closeAll}><BookOpen size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.docs', 'Documentación API')}</Link>
                             )}
                         </div>
                     </div>
@@ -232,7 +232,7 @@ function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggl
                                     onOpenSupport();
                                 }}
                             >
-                                <FaHeadset className="text-[#8a9e22] dark:text-[#d4e84a]" /> {t('nav.support', 'Ayuda y Soporte')}
+                                <Headset size="1em" className="text-[#8a9e22] dark:text-[#d4e84a]"  aria-hidden="true"/> {t('nav.support', 'Ayuda y Soporte')}
                             </button>
                             {!isAppStandalone() && (
                                 <button
@@ -243,11 +243,11 @@ function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggl
                                         void executeOrOpenInstall();
                                     }}
                                 >
-                                    <FaMobileAlt className="text-[#8a9e22] dark:text-[#d4e84a]" /> {t('pwa.menuInstall', 'Instalar Aplicación')}
+                                    <Smartphone size="1em" className="text-[#8a9e22] dark:text-[#d4e84a]"  aria-hidden="true"/> {t('pwa.menuInstall', 'Instalar Aplicación')}
                                 </button>
                             )}
-                            <Link to="/register" className="da-nav-dropdown-item" onClick={closeAll}><FaUserPlus className="text-slate-500 dark:text-white/60" /> {t('nav.register', 'Solicitar Registro')}</Link>
-                            <Link to="/login" className="flex items-center gap-3 px-[18px] py-[10px] my-1 text-[0.95rem] bg-[#b3c34c] text-slate-900 rounded-[20px] font-semibold shadow-md" onClick={closeAll}><FaSignInAlt /> {t('nav.login', 'Iniciar Sesión')}</Link>
+                            <Link to="/register" className="da-nav-dropdown-item" onClick={closeAll}><UserPlus size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.register', 'Solicitar Registro')}</Link>
+                            <Link to="/login" className="flex items-center gap-3 px-[18px] py-[10px] my-1 text-[0.95rem] bg-[#b3c34c] text-slate-900 rounded-[20px] font-semibold shadow-md" onClick={closeAll}><LogIn size="1em"  aria-hidden="true"/> {t('nav.login', 'Iniciar Sesión')}</Link>
                         </div>
                     ) : (
                         <div className="border-t border-slate-300/40 dark:border-white/10 pt-4 mt-2">
@@ -255,11 +255,11 @@ function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggl
                             <div className="space-y-1">
                                 {!roles.includes("ADMIN") && (
                                     <>
-                                        <Link to="/checkin" className="da-nav-dropdown-item font-semibold text-[#73841e] dark:text-[#d4e84a]" onClick={closeAll}><FaQrcode className="text-[#73841e] dark:text-[#d4e84a]" /> {t('nav.checkin', 'Fichar con QR')}</Link>
-                                        <Link to="/dashboard" className="da-nav-dropdown-item" onClick={closeAll}><FaGraduationCap className="text-slate-500 dark:text-white/60" /> {t('nav.myFormations', 'Mis Formaciones')}</Link>
+                                        <Link to="/checkin" className="da-nav-dropdown-item font-semibold text-[#73841e] dark:text-[#d4e84a]" onClick={closeAll}><QrCode size="1em" className="text-[#73841e] dark:text-[#d4e84a]"  aria-hidden="true"/> {t('nav.checkin', 'Fichar con QR')}</Link>
+                                        <Link to="/dashboard" className="da-nav-dropdown-item" onClick={closeAll}><GraduationCap size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.myFormations', 'Mis Formaciones')}</Link>
                                     </>
                                 )}
-                                <Link to="/profile" className="da-nav-dropdown-item" onClick={closeAll}><FaIdCard className="text-slate-500 dark:text-white/60" /> {t('nav.profile', 'Mi Perfil')}</Link>
+                                <Link to="/profile" className="da-nav-dropdown-item" onClick={closeAll}><IdCard size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.profile', 'Mi Perfil')}</Link>
                                 <button
                                     type="button"
                                     className="da-nav-dropdown-item w-full text-left bg-transparent border-0 cursor-pointer"
@@ -268,7 +268,7 @@ function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggl
                                         onOpenSupport();
                                     }}
                                 >
-                                    <FaHeadset className="text-[#8a9e22] dark:text-[#d4e84a]" /> {t('nav.support', 'Ayuda y Soporte')}
+                                    <Headset size="1em" className="text-[#8a9e22] dark:text-[#d4e84a]"  aria-hidden="true"/> {t('nav.support', 'Ayuda y Soporte')}
                                 </button>
                                 {!isAppStandalone() && (
                                     <button
@@ -279,11 +279,11 @@ function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggl
                                             void executeOrOpenInstall();
                                         }}
                                     >
-                                        <FaMobileAlt className="text-[#8a9e22] dark:text-[#d4e84a]" /> {t('pwa.menuInstall', 'Instalar Aplicación')}
+                                        <Smartphone size="1em" className="text-[#8a9e22] dark:text-[#d4e84a]"  aria-hidden="true"/> {t('pwa.menuInstall', 'Instalar Aplicación')}
                                     </button>
                                 )}
                                 <div className="border-t border-slate-300/40 dark:border-white/20 my-1 mx-2"></div>
-                                <Link to="/logout" className="da-nav-dropdown-item" onClick={closeAll}><FaSignOutAlt className="text-red-500 dark:text-red-400" /> {t('nav.logout', 'Salir')}</Link>
+                                <Link to="/logout" className="da-nav-dropdown-item" onClick={closeAll}><LogOut size="1em" className="text-red-500 dark:text-red-400"  aria-hidden="true"/> {t('nav.logout', 'Salir')}</Link>
                             </div>
                         </div>
                     )}
@@ -312,7 +312,7 @@ function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggl
                                             className={`flex items-center gap-3 px-[18px] py-[10px] my-1 text-[0.95rem] font-medium text-slate-800 dark:text-white rounded-[20px] hover:bg-white/50 dark:hover:bg-white/15 transition-all duration-300 w-full text-left cursor-pointer border-0 ${isSelected ? 'bg-white/60 dark:bg-white/20 font-bold shadow-xs' : 'bg-transparent'}`}
                                         >
                                             <span>{label}</span>
-                                            {isSelected && <FaCheck className="text-[#73841e] dark:text-[#b3c34c] text-xs ml-auto" />}
+                                            {isSelected && <Check size="1em" className="text-[#73841e] dark:text-[#b3c34c] text-xs ml-auto"  aria-hidden="true"/>}
                                         </button>
                                     );
                                 })}
@@ -332,7 +332,7 @@ function MobileNotificationDrawer({ isOpen, t }) {
             <div className="px-6 pt-3 pb-6">
                 <div className="flex justify-between items-center pb-2 border-b border-slate-300/40 dark:border-white/10 mb-3">
                     <span className="text-[11px] font-extrabold text-slate-800 dark:text-white uppercase tracking-widest flex items-center gap-1.5">
-                        <FaBell className="text-[#73841e] dark:text-[#d4e157] text-xs" />
+                        <Bell size="1em" className="text-[#73841e] dark:text-[#d4e157] text-xs"  aria-hidden="true"/>
                         {t('notifications.title', 'Notificaciones')}
                     </span>
                     {notifications.length > 0 && (
@@ -348,7 +348,7 @@ function MobileNotificationDrawer({ isOpen, t }) {
                 <div className="space-y-2">
                     {notifications.length === 0 ? (
                         <div className="text-center py-6">
-                            <FaBell className="mx-auto mb-2 text-slate-400 dark:text-white/30" size={28} />
+                            <Bell className="mx-auto mb-2 text-slate-400 dark:text-white/30" size={28}  aria-hidden="true"/>
                             <p className="text-xs text-slate-600 dark:text-white/60 font-medium m-0">{t('notifications.empty', 'Sin notificaciones')}</p>
                         </div>
                     ) : (
@@ -427,12 +427,12 @@ export default function AppNavbar() {
 
     useEffect(() => {
         if (isMobileDrawerOpen) {
-            document.body.setAttribute('data-mobile-menu-open', 'true');
+            document.body.dataset.mobileMenuOpen = 'true';
         } else {
-            document.body.removeAttribute('data-mobile-menu-open');
+            delete document.body.dataset.mobileMenuOpen;
         }
         return () => {
-            document.body.removeAttribute('data-mobile-menu-open');
+            delete document.body.dataset.mobileMenuOpen;
         };
     }, [isMobileDrawerOpen]);
 
@@ -520,7 +520,7 @@ export default function AppNavbar() {
                                 aria-expanded={isNavMobileOpen}
                                 className="mobile-menu-btn p-2 rounded-[20px] text-slate-700 dark:text-white hover:bg-white/40 dark:hover:bg-white/20 focus:outline-none transition-colors"
                             >
-                                {!isNavMobileOpen ? <FaBars className="h-5 w-5 sm:h-6 sm:w-6" /> : <FaTimes className="h-5 w-5 sm:h-6 sm:w-6" />}
+                                {!isNavMobileOpen ? <Menu size="1em" className="h-5 w-5 sm:h-6 sm:w-6"  aria-hidden="true"/> : <X size="1em" className="h-5 w-5 sm:h-6 sm:w-6"  aria-hidden="true"/>}
                             </button>
                         </div>
                     </div>

@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { GraduationCap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faGraduationCap } from '@fortawesome/free-solid-svg-icons';
 import { TableGhostLoader } from '../../../components/GhostLoader';
 import GlassPagination from '../../../components/GlassPagination';
 import api from '../../../services/api';
@@ -70,7 +69,7 @@ export default function UserFormationsTable({
   if (combinedItems.length === 0) {
     return (
       <div className="text-center p-8 rounded-3xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-xl border border-white/60 dark:border-white/10 text-slate-500 dark:text-slate-400 flex flex-col items-center gap-2">
-        <FontAwesomeIcon icon={faGraduationCap} className="text-4xl text-slate-300 dark:text-slate-600 mb-1" />
+        <GraduationCap size="1em"  className="text-4xl text-slate-300 dark:text-slate-600 mb-1"  aria-hidden="true"/>
         <p className="mb-0 font-bold text-sm">
           {t('dashboard.noFormations', 'No tienes formaciones asignadas ni programadas.')}
         </p>

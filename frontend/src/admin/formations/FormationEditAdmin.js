@@ -1,7 +1,7 @@
 import React from "react";
+import { GraduationCap, Save, Send, Trash2, Upload, X } from 'lucide-react';
+import DynamicIcon from '../../components/DynamicIcon';
 import { Link } from "react-router-dom";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTimes, faUpload, faGraduationCap, faFloppyDisk, faPaperPlane, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from "react-i18next";
 import tokenService from "../../services/token.service";
 import getIdFromUrl from "../../util/getIdFromUrl";
@@ -50,7 +50,7 @@ export default function FormationEditAdmin() {
     <div className="da-container justify-content-center">
       <div className="da-card da-card-form my-auto mx-auto" style={{ maxWidth: "820px" }}>
         <GlassFormHeader
-          icon={<FontAwesomeIcon icon={faGraduationCap} size="lg" />}
+          icon={<GraduationCap  size={18}  aria-hidden="true"/>}
           title={formation.id ? t('formations.editFormation', 'Editar Formación') : t('formations.createNew', 'Nueva Formación')}
           subtitle={formation.id 
             ? t('formations.editSubtitle', 'Modifica los datos, horario y documentación de la formación')
@@ -153,7 +153,7 @@ export default function FormationEditAdmin() {
                       const fileMeta = getCleanFileInfo(item);
                       return (
                         <div key={item} className="da-badge bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 flex items-center gap-2 border border-slate-200 dark:border-slate-600 px-3 py-1.5 rounded-full text-xs">
-                          <FontAwesomeIcon icon={fileMeta.icon} style={{ color: fileMeta.color }} />
+                          <DynamicIcon icon={fileMeta.icon} style={{ color: fileMeta.color }} />
                           <span className="truncate max-w-[200px]" title={fileMeta.name}>{fileMeta.name}</span>
                           <button 
                             type="button" 
@@ -182,7 +182,7 @@ export default function FormationEditAdmin() {
                     accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp"
                   />
                   <div className="upload-dropzone p-4 text-center rounded-2xl border-2 border-dashed border-[#b3c34c] bg-white/60 dark:bg-slate-800/60 transition duration-200">
-                    <FontAwesomeIcon icon={faUpload} size="2x" className="mb-2 text-[#8fa228] opacity-70" />
+                    <Upload  size={28} className="mb-2 text-[#8fa228] opacity-70"  aria-hidden="true"/>
                     <h6 className="font-bold mb-1 text-slate-800 dark:text-slate-100 text-sm">{t('formations.dragDropFiles', 'Arrastra archivos aquí o haz clic para subir')}</h6>
                     <p className="text-slate-500 dark:text-slate-400 text-xs mb-0">{t('formations.acceptedFormats', 'Formatos aceptados: PDF, Word, Excel, PowerPoint, Imágenes')}</p>
                     
@@ -203,7 +203,7 @@ export default function FormationEditAdmin() {
                                 key={`${f.name}-${idx}`}
                                 className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-700/90 border border-slate-200 dark:border-slate-600 shadow-xs text-xs"
                               >
-                                <FontAwesomeIcon icon={fileMeta.icon} style={{ color: fileMeta.color }} />
+                                <DynamicIcon icon={fileMeta.icon} style={{ color: fileMeta.color }} />
                                 <span className="font-bold text-slate-800 dark:text-slate-100 max-w-[200px] truncate" title={f.name}>
                                   {f.name}
                                 </span>
@@ -219,7 +219,7 @@ export default function FormationEditAdmin() {
                                   className="bg-transparent border-0 text-slate-400 hover:text-rose-500 dark:hover:text-rose-400 cursor-pointer p-0.5 ml-1 transition-colors"
                                   title={t('formations.removeFile', 'Eliminar archivo')}
                                 >
-                                  <FontAwesomeIcon icon={faTrash} size="xs" />
+                                  <Trash2  size={12}  aria-hidden="true"/>
                                 </button>
                               </div>
                             );
@@ -234,7 +234,7 @@ export default function FormationEditAdmin() {
 
           <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-white/30 dark:border-white/10 w-full">
             <Link to="/formations" className="da-btn-secondary w-full sm:w-auto text-center text-decoration-none">
-              <FontAwesomeIcon icon={faTimes} className="me-1" /> {t('common.cancel', 'Cancelar')}
+              <X size="1em"  className="me-1"  aria-hidden="true"/> {t('common.cancel', 'Cancelar')}
             </Link>
 
             {/* Si es nueva o es un borrador existente, permitimos guardar como borrador */}
@@ -244,7 +244,7 @@ export default function FormationEditAdmin() {
                 variant="secondary"
                 loading={isSaving}
                 loadingText={t('common.saving', 'Guardando...')}
-                icon={<FontAwesomeIcon icon={faFloppyDisk} />}
+                icon={<Save size="1em"   aria-hidden="true"/>}
                 onClick={(e) => handleSubmit(e, 'DRAFT')}
                 className="w-full sm:w-auto px-5 py-2.5 rounded-2xl shadow-xs"
               >
@@ -257,7 +257,7 @@ export default function FormationEditAdmin() {
               variant="primary"
               loading={isSaving}
               loadingText={t('common.saving', 'Guardando...')}
-              icon={<FontAwesomeIcon icon={formation.id && formation.status !== 'DRAFT' ? faFloppyDisk : faPaperPlane} />}
+              icon={<DynamicIcon icon={formation.id && formation.status !== 'DRAFT' ? Save : Send} />}
               onClick={(e) => handleSubmit(e, formation.status || 'PUBLISHED')}
               className="w-full sm:w-auto px-6 py-2.5 rounded-2xl shadow-md"
             >

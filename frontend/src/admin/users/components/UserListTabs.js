@@ -1,6 +1,6 @@
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUsers, faUserShield, faUserTie, faClock } from '@fortawesome/free-solid-svg-icons';
+import { Clock, ShieldCheck, UserRound, Users } from 'lucide-react';
+import DynamicIcon from '../../../components/DynamicIcon';
 import { useTranslation } from 'react-i18next';
 
 export default function UserListTabs({ 
@@ -14,10 +14,10 @@ export default function UserListTabs({
   const { t } = useTranslation();
 
   const tabs = [
-    { id: 'approved', label: t('users.allActive', 'Todos Activos'), icon: faUsers, count: allCount, activeIds: ['all', 'approved'] },
-    { id: 'admins', label: t('users.adminsTab', 'Administradores'), icon: faUserShield, count: adminCount, activeIds: ['admins'] },
-    { id: 'employees', label: t('users.employeesTab', 'Empleados'), icon: faUserTie, count: employeeCount, activeIds: ['employees'] },
-    { id: 'pending', label: t('users.pendingRequestsTab', 'Solicitudes Pendientes'), icon: faClock, count: null, activeIds: ['pending'], isPending: true },
+    { id: 'approved', label: t('users.allActive', 'Todos Activos'), icon: Users, count: allCount, activeIds: ['all', 'approved'] },
+    { id: 'admins', label: t('users.adminsTab', 'Administradores'), icon: ShieldCheck, count: adminCount, activeIds: ['admins'] },
+    { id: 'employees', label: t('users.employeesTab', 'Empleados'), icon: UserRound, count: employeeCount, activeIds: ['employees'] },
+    { id: 'pending', label: t('users.pendingRequestsTab', 'Solicitudes Pendientes'), icon: Clock, count: null, activeIds: ['pending'], isPending: true },
   ];
 
   return (
@@ -31,7 +31,7 @@ export default function UserListTabs({
             className={`da-tab-pill ${isActive ? (tab.isPending ? 'da-tab-pill-pending' : 'da-tab-pill-active') : ''}`}
             onClick={() => setActiveTab(tab.id)}
           >
-            <FontAwesomeIcon icon={tab.icon} className="me-1" />
+            <DynamicIcon icon={tab.icon} className="me-1" />
             {tab.label}
             {tab.count !== null && ` (${tab.count})`}
             {tab.isPending && pendingCount > 0 && (

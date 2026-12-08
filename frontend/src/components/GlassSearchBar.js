@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useTransition } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSearch, faTimes, faSpinner } from '@fortawesome/free-solid-svg-icons';
+import { Loader2, Search, X } from 'lucide-react';
+import DynamicIcon from './DynamicIcon';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -68,8 +68,8 @@ export default function GlassSearchBar({
 
     return (
         <div className={`da-search-bar-wrapper relative w-full flex items-center gpu-layer ${className}`} style={style}>
-            <FontAwesomeIcon 
-                icon={isPending ? faSpinner : faSearch} 
+            <DynamicIcon 
+                icon={isPending ? Loader2 : Search} 
                 spin={isPending}
                 className={`absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none z-10 ${
                     isPending ? 'text-[#b3c34c]' : 'text-[#73841e] dark:text-[#d4e84a]'
@@ -90,7 +90,7 @@ export default function GlassSearchBar({
                     title={t('common.clearSearch', 'Limpiar búsqueda')}
                     aria-label={t('common.clearSearch', 'Limpiar búsqueda')}
                 >
-                    <FontAwesomeIcon icon={faTimes} />
+                    <X size="1em"   aria-hidden="true"/>
                 </button>
             )}
         </div>

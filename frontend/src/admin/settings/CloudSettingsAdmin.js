@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
+import { AlertTriangle, CheckCircle2, Cloud, CloudUpload, Database, Unlink } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 import tokenService from "../../services/token.service";
@@ -7,7 +8,6 @@ import { useToast } from "../../components/ToastProvider";
 import { CardGhostLoader } from "../../components/GhostLoader";
 import api from "../../services/api";
 import GlassPageHeader from "../../components/GlassPageHeader";
-import { FaCloudUploadAlt, FaDatabase, FaCheckCircle, FaExclamationTriangle, FaUnlink, FaWindows } from "react-icons/fa";
 
 export default function CloudSettingsAdmin() {
   const { t } = useTranslation();
@@ -81,7 +81,7 @@ export default function CloudSettingsAdmin() {
       <div className="da-card">
         
         <GlassPageHeader
-          icon={FaCloudUploadAlt}
+          icon={CloudUpload}
           title={t('cloudSettings.title', 'Ajustes de Nube')}
           subtitle={t('cloudSettings.description', 'Conecta Distribution Academy con Microsoft OneDrive para almacenar la documentación de las formaciones y copias de seguridad de forma automática.')}
         />
@@ -92,7 +92,7 @@ export default function CloudSettingsAdmin() {
           <div className="da-glass-panel p-6 sm:p-8 flex flex-col justify-between items-center text-center rounded-3xl">
             <div className="flex flex-col items-center w-full">
               <div className="w-16 h-16 rounded-2xl bg-[#0078d4]/15 border border-[#0078d4]/30 text-[#0078d4] dark:text-[#50a3eb] flex items-center justify-center text-2xl shadow-xs mb-4">
-                <FaWindows />
+                <Cloud size="1em"  aria-hidden="true"/>
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 mb-2">
                 {t('cloudSettings.oneDriveTitle', 'Microsoft OneDrive')}
@@ -115,12 +115,12 @@ export default function CloudSettingsAdmin() {
               >
                 {isConnected ? (
                   <>
-                    <FaCheckCircle className="text-emerald-500" />
+                    <CheckCircle2 size="1em" className="text-emerald-500"  aria-hidden="true"/>
                     <span>{t('cloudSettings.statusConnected', 'OneDrive Conectado')}</span>
                   </>
                 ) : (
                   <>
-                    <FaExclamationTriangle className="text-amber-500" />
+                    <AlertTriangle size="1em" className="text-amber-500"  aria-hidden="true"/>
                     <span>{t('cloudSettings.statusDisconnected', 'OneDrive No Conectado')}</span>
                   </>
                 )}
@@ -135,7 +135,7 @@ export default function CloudSettingsAdmin() {
                   onClick={handleDisconnect}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl font-semibold shadow-xs transition cursor-pointer border border-red-500/30 text-red-600 dark:text-red-400 bg-red-500/10 hover:bg-red-500/20 text-sm"
                 >
-                  <FaUnlink />
+                  <Unlink size="1em"  aria-hidden="true"/>
                   <span>{t('cloudSettings.disconnectBtn', 'Desconectar cuenta de OneDrive')}</span>
                 </button>
               ) : (
@@ -144,7 +144,7 @@ export default function CloudSettingsAdmin() {
                   onClick={handleConnectOneDrive}
                   className="da-btn-primary w-full sm:w-auto px-6 py-3 rounded-2xl font-bold shadow-md inline-flex items-center justify-center gap-2 border-0 cursor-pointer text-sm"
                 >
-                  <FaWindows />
+                  <Cloud size="1em"  aria-hidden="true"/>
                   <span>{t('cloudSettings.connectBtn', 'Conectar con Microsoft OneDrive')}</span>
                 </button>
               )}
@@ -155,7 +155,7 @@ export default function CloudSettingsAdmin() {
           <div className="da-glass-panel p-6 sm:p-8 flex flex-col justify-between items-center text-center rounded-3xl">
             <div className="flex flex-col items-center w-full">
               <div className="w-16 h-16 rounded-2xl bg-[#b3c34c]/20 border border-[#b3c34c]/40 text-[#73841e] dark:text-[#d4e84a] flex items-center justify-center text-2xl shadow-xs mb-4">
-                <FaDatabase />
+                <Database size="1em"  aria-hidden="true"/>
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 mb-2">
                 {t('cloudSettings.backupTitle', 'Copia de Seguridad de la Base de Datos')}
@@ -168,7 +168,7 @@ export default function CloudSettingsAdmin() {
               <div 
                 className="inline-flex items-center gap-2 px-4 py-2 mb-6 rounded-full shadow-xs bg-slate-500/10 border border-slate-400/20 text-slate-700 dark:text-slate-300 text-xs font-semibold"
               >
-                <FaCloudUploadAlt className="text-[#73841e] dark:text-[#d4e84a]" />
+                <CloudUpload size="1em" className="text-[#73841e] dark:text-[#d4e84a]"  aria-hidden="true"/>
                 <span>{isConnected ? t('cloudSettings.backupReady', 'Destino: Microsoft OneDrive') : t('cloudSettings.backupNeedsCloud', 'Requiere conexión con OneDrive')}</span>
               </div>
             </div>
@@ -181,7 +181,7 @@ export default function CloudSettingsAdmin() {
                 onClick={handleBackup} 
                 disabled={backingUp || !isConnected}
               >
-                <FaDatabase />
+                <Database size="1em"  aria-hidden="true"/>
                 <span>{backingUp ? t('cloudSettings.backingUp', 'Respaldando...') : t('cloudSettings.forceBackupBtn', 'Forzar Backup DB')}</span>
               </button>
             </div>

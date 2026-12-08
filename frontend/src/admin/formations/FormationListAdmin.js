@@ -1,8 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
+import { GraduationCap, Plus } from 'lucide-react';
 import { Link } from "react-router-dom";
 import useSWR from "swr";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus, faGraduationCap } from "@fortawesome/free-solid-svg-icons";
 import { useTranslation } from "react-i18next";
 import GlassSearchBar from "../../components/GlassSearchBar";
 import GlassDropdown from "../../components/GlassDropdown";
@@ -131,12 +130,12 @@ export default function FormationListAdmin() {
     <div className="da-container">
       <div className="da-card">
         <GlassPageHeader
-          icon={<FontAwesomeIcon icon={faGraduationCap} />}
+          icon={<GraduationCap size="1em"   aria-hidden="true"/>}
           title={t('formations.title', 'Gestión de Formaciones')}
           subtitle={t('formations.subtitle', 'Programa sesiones de formación, gestiona asistencias y material didáctico')}
           actions={
             <Link className="da-btn-primary flex items-center justify-center gap-2 w-full sm:w-auto shadow-md text-decoration-none" to="/formations/new">
-              <FontAwesomeIcon icon={faPlus} /> {t('formations.createFormation', 'Crear Formación')}
+              <Plus size="1em"   aria-hidden="true"/> {t('formations.createFormation', 'Crear Formación')}
             </Link>
           }
         />

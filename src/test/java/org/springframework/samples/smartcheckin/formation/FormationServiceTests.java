@@ -20,7 +20,6 @@ import org.springframework.samples.smartcheckin.storage.SignatureStorageService;
 import org.springframework.samples.smartcheckin.totp.TotpService;
 import org.springframework.context.ApplicationEventPublisher;
 
-@SuppressWarnings("null")
 class FormationServiceTests {
 
     private FormationRepository formationRepository;
@@ -638,5 +637,116 @@ class FormationServiceTests {
         assertThrows(IllegalStateException.class, () -> formationService.updateFormation(updateInput, 1));
         assertThrows(IllegalStateException.class, () -> formationService.addAttendee(1, 10));
         assertThrows(IllegalStateException.class, () -> formationService.removeAttendee(1, 10));
+    }
+
+    @Test
+    void testAdminCheckinAttendeeNewUserSuccess() {
+        Formation formation = new Formation();
+        formation.setId(1);
+        formation.setName("Forklift Safety");
+        formation.setStatus(FormationStatus.PUBLISHED);
+        formation.setIsClosed(false);
+        formation.setAttendances(new ArrayList<>());
+
+        User user = new User();
+        user.setId(10);
+        user.setFirstName("Ana");
+
+        when(userService.findUser(10)).thenReturn(user);
+        when(formationRepository.findById(1)).thenReturn(Optional.of(formation));
+        when(attendanceRepository.findByFormationAndUser(formation, user)).thenReturn(Optional.empty());
+
+        Formation res = formationService.adminCheckinAttendee(1, 10, false);
+
+        assertNotNull(res);
+        assertEquals(1, formation.getAttendances().size());
+        assertNotNull(formation.getAttendances().get(0).getCheckInDate());
+        assertEquals(Boolean.FALSE, formation.getAttendances().get(0).getWithinWorkingHours());
+        assertTrue(user.getIsWorking());
+        verify(userService, times(1)).saveUser(user);
+    }
+
+    @Test
+    void testAdminCheckinAttendeePreassignedPendingSuccess() {
+        Formation formation = new Formation();
+        formation.setId(1);
+        formation.setName("Forklift Safety");
+        formation.setStatus(FormationStatus.PUBLISHED);
+        formation.setIsClosed(false);
+
+        User user = new User();
+        user.setId(10);
+
+        FormationAttendance pending = new FormationAttendance();
+        pending.setFormation(formation);
+        pending.setUser(user);
+        pending.setCheckInDate(null);
+        formation.setAttendances(new ArrayList<>(List.of(pending)));
+
+        when(userService.findUser(10)).thenReturn(user);
+        when(formationRepository.findById(1)).thenReturn(Optional.of(formation));
+        when(attendanceRepository.findByFormationAndUser(formation, user)).thenReturn(Optional.of(pending));
+
+        Formation res = formationService.adminCheckinAttendee(1, 10, true);
+
+        assertNotNull(res);
+        assertNotNull(pending.getCheckInDate());
+        assertEquals(Boolean.TRUE, pending.getWithinWorkingHours());
+        assertTrue(user.getIsWorking());
+    }
+
+    @Test
+    void testAdminCheckinAttendeeUserNotFoundThrows() {
+        when(userService.findUser(99)).thenReturn(null);
+        assertThrows(IllegalArgumentException.class, () -> formationService.adminCheckinAttendee(1, 99, true));
+    }
+
+    @Test
+    void testAdminCheckinAttendeeDraftOrClosedThrows() {
+        User user = new User();
+        user.setId(10);
+        when(userService.findUser(10)).thenReturn(user);
+
+        Formation draft = new Formation();
+        draft.setId(1);
+        draft.setStatus(FormationStatus.DRAFT);
+        draft.setIsClosed(false);
+        when(formationRepository.findById(1)).thenReturn(Optional.of(draft));
+        assertThrows(IllegalStateException.class, () -> formationService.adminCheckinAttendee(1, 10, true));
+
+        Formation closed = new Formation();
+        closed.setId(2);
+        closed.setStatus(FormationStatus.CLOSED);
+        closed.setIsClosed(true);
+        when(formationRepository.findById(2)).thenReturn(Optional.of(closed));
+        assertThrows(IllegalStateException.class, () -> formationService.adminCheckinAttendee(2, 10, true));
+    }
+
+    @Test
+    void testRemoveAttendeeWithOpenCheckinResetsIsWorking() {
+        Formation formation = new Formation();
+        formation.setId(1);
+        formation.setIsClosed(false);
+
+        User user = new User();
+        user.setId(10);
+        user.setIsWorking(true);
+
+        FormationAttendance openAtt = new FormationAttendance();
+        openAtt.setFormation(formation);
+        openAtt.setUser(user);
+        openAtt.setCheckInDate(LocalDateTime.now(ZoneId.systemDefault()));
+        openAtt.setCheckOutDate(null);
+        formation.setAttendances(new ArrayList<>(List.of(openAtt)));
+
+        when(formationRepository.findById(1)).thenReturn(Optional.of(formation));
+        when(userService.findUser(10)).thenReturn(user);
+        when(attendanceRepository.findByFormationAndUser(formation, user)).thenReturn(Optional.of(openAtt));
+
+        formationService.removeAttendee(1, 10);
+
+        assertFalse(user.getIsWorking());
+        verify(userService, times(1)).saveUser(user);
+        verify(attendanceRepository, times(1)).delete(openAtt);
     }
 }

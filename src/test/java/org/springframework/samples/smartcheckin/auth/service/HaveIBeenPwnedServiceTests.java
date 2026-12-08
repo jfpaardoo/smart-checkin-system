@@ -18,7 +18,6 @@ import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
-@SuppressWarnings("null")
 class HaveIBeenPwnedServiceTests {
 
     @Mock

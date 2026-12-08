@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
+import { Fingerprint, KeyRound, LogIn, Smartphone } from 'lucide-react';
 import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useToast } from "../../components/ToastProvider";
 import { Turnstile } from '@marsidev/react-turnstile';
 import tokenService from "../../services/token.service";
-import { FaSignInAlt, FaKey, FaFingerprint, FaMobileAlt } from "react-icons/fa";
 import { isAppStandalone, executeOrOpenInstall } from "../../util/pwaHelper";
 import {
   isWebAuthnSupported,
@@ -318,8 +318,8 @@ export default function Login() {
               className="w-full min-h-[48px] py-2.5 px-3.5 rounded-2xl font-bold text-slate-800 dark:text-slate-200 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md border border-white/80 dark:border-white/10 shadow-sm hover:bg-white dark:hover:bg-slate-700 hover:shadow-md transition-all duration-200 active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer text-xs sm:text-sm text-center"
             >
               <div className="flex items-center gap-1.5 flex-shrink-0">
-                <FaFingerprint className="text-[#73841e] dark:text-[#d4e84a] text-base sm:text-lg" />
-                <FaKey className="text-[#8fa228] dark:text-[#d4e84a] text-xs sm:text-sm" />
+                <Fingerprint size="1em" className="text-[#73841e] dark:text-[#d4e84a] text-base sm:text-lg"  aria-hidden="true"/>
+                <KeyRound size="1em" className="text-[#8fa228] dark:text-[#d4e84a] text-xs sm:text-sm"  aria-hidden="true"/>
               </div>
               <span className="leading-tight">{t('login.passkeyBtn', 'Acceder con Llave de Acceso (Biometría)')}</span>
             </button>
@@ -403,7 +403,7 @@ export default function Login() {
             disabled={loading || !captchaToken}
             className={`${glassButtonClass} disabled:opacity-50 disabled:cursor-not-allowed`}
           >
-            <FaSignInAlt />
+            <LogIn size="1em"  aria-hidden="true"/>
             <span>{loading ? t('common.loading', 'Iniciando...') : t('login.title', 'Iniciar Sesión')}</span>
           </button>
         </form>
@@ -429,7 +429,7 @@ export default function Login() {
               onClick={executeOrOpenInstall}
               className="w-full py-2.5 px-4 rounded-2xl bg-white/70 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-2 transition shadow-xs cursor-pointer"
             >
-              <FaMobileAlt className="text-[#7a8a18] dark:text-[#d4e157]" size={14} />
+              <Smartphone className="text-[#7a8a18] dark:text-[#d4e157]" size={14}  aria-hidden="true"/>
               <span>{t('pwa.loginPrompt', 'Instalar la aplicación en este dispositivo')}</span>
             </button>
           </div>

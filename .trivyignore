@@ -13,3 +13,7 @@ CVE-2026-47890
 # Spring Framework: SSE stream corruption in WebMvc.fn ServerResponse.sse (6.2.0 - 6.2.19)
 # Not reachable: this application does not use WebMvc.fn ServerResponse.sse endpoints. exp:2027-06-01
 CVE-2026-59313
+
+# Spring Framework: Cross-site Scripting via EscapedErrors (6.2.0 - 6.2.19)
+# Not reachable: this application serves REST JSON APIs + React SPA and only uses Thymeleaf in EmailNotificationStrategy for outgoing emails (never rendering MVC HTML error forms via EscapedErrors). exp:2027-06-01
+CVE-2026-59281

@@ -53,7 +53,6 @@ import org.springframework.samples.smartcheckin.exports.strategy.CsvExportStrate
 import org.springframework.samples.smartcheckin.exports.strategy.ExcelExportStrategy;
 import org.springframework.samples.smartcheckin.exports.strategy.PdfExportStrategy;
 
-@SuppressWarnings("null")
 @WebMvcTest(controllers = ExportRestController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = SecurityConfiguration.class)
 @Import({ExportFactory.class, CsvExportStrategy.class, ExcelExportStrategy.class, PdfExportStrategy.class})
 class ExportRestControllerTests {

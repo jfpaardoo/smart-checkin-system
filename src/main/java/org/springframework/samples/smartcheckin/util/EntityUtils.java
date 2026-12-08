@@ -30,7 +30,7 @@ import org.springframework.samples.smartcheckin.model.BaseEntity;
  * @see BaseEntity
  * @since 29.10.2003
  */
-@SuppressWarnings("null")
+
 public abstract class EntityUtils {
 
 	private EntityUtils() {

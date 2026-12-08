@@ -1,17 +1,17 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { FaDesktop, FaMobileAlt, FaLaptop, FaSignOutAlt, FaShieldAlt, FaSyncAlt } from "react-icons/fa";
+import { Laptop, LogOut, Monitor, RefreshCw, ShieldCheck, Smartphone } from 'lucide-react';
 import api from "../../../services/api";
 import { formatDate } from "../../../util/dateUtils";
 
 const getDeviceIcon = (deviceInfo, userAgent) => {
   const info = (deviceInfo || userAgent || "").toLowerCase();
   if (info.includes("ios") || info.includes("android") || info.includes("iphone") || info.includes("mobile")) {
-    return <FaMobileAlt className="text-xl text-[#8a9e29] dark:text-[#d4e84a]" />;
+    return <Smartphone size="1em" className="text-xl text-[#8a9e29] dark:text-[#d4e84a]"  aria-hidden="true"/>;
   }
   if (info.includes("macos") || info.includes("macintosh") || info.includes("laptop")) {
-    return <FaLaptop className="text-xl text-[#8a9e29] dark:text-[#d4e84a]" />;
+    return <Laptop size="1em" className="text-xl text-[#8a9e29] dark:text-[#d4e84a]"  aria-hidden="true"/>;
   }
-  return <FaDesktop className="text-xl text-[#8a9e29] dark:text-[#d4e84a]" />;
+  return <Monitor size="1em" className="text-xl text-[#8a9e29] dark:text-[#d4e84a]"  aria-hidden="true"/>;
 };
 
 export default function ActiveSessionsTab({ t, toast }) {
@@ -137,7 +137,7 @@ export default function ActiveSessionsTab({ t, toast }) {
                 disabled={revokingId === session.id}
                 className="w-full sm:w-auto justify-center px-3.5 py-1.5 rounded-xl bg-white/60 dark:bg-slate-700/60 hover:bg-rose-500/20 text-rose-500 hover:text-rose-700 border border-white/80 dark:border-white/10 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer self-stretch sm:self-auto flex-shrink-0 shadow-xs hover:scale-105 active:scale-95"
               >
-                <FaSignOutAlt className="flex-shrink-0" />
+                <LogOut size="1em" className="flex-shrink-0"  aria-hidden="true"/>
                 <span>{revokingId === session.id ? "..." : t("profile.revokeSession", "Cerrar sesión")}</span>
               </button>
             )}
@@ -152,7 +152,7 @@ export default function ActiveSessionsTab({ t, toast }) {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5">
         <div>
           <h5 className="text-xl font-bold flex items-center text-slate-800 dark:text-slate-100 drop-shadow-sm mb-1">
-            <FaShieldAlt className="mr-3 text-[#8a9e29] dark:text-[#d4e84a] text-2xl flex-shrink-0" />
+            <ShieldCheck size="1em" className="mr-3 text-[#8a9e29] dark:text-[#d4e84a] text-2xl flex-shrink-0"  aria-hidden="true"/>
             <span>{t("profile.activeSessionsTitle", "Sesiones Activas y Dispositivos")}</span>
           </h5>
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-0">
@@ -168,7 +168,7 @@ export default function ActiveSessionsTab({ t, toast }) {
             className="flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl bg-white/60 dark:bg-slate-700/60 hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-white/80 dark:border-white/10 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer hover:scale-105 active:scale-95"
             title={t("profile.refreshSessions", "Actualizar sesiones")}
           >
-            <FaSyncAlt className={loading ? "animate-spin text-[#8a9e29] dark:text-[#d4e84a]" : "text-[#8a9e29] dark:text-[#d4e84a]"} />
+            <RefreshCw size="1em" className={loading ? "animate-spin text-[#8a9e29] dark:text-[#d4e84a]" : "text-[#8a9e29] dark:text-[#d4e84a]"}  aria-hidden="true"/>
             <span>{t("profile.refresh", "Actualizar")}</span>
           </button>
 
@@ -179,7 +179,7 @@ export default function ActiveSessionsTab({ t, toast }) {
               disabled={revokingAll}
               className="flex-1 sm:flex-none justify-center px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 text-xs font-bold border border-rose-500/30 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer text-center hover:scale-105 active:scale-95"
             >
-              <FaSignOutAlt className="flex-shrink-0" />
+              <LogOut size="1em" className="flex-shrink-0"  aria-hidden="true"/>
               <span className="leading-tight">{revokingAll ? "..." : t("profile.revokeOtherSessions", "Cerrar las demás sesiones")}</span>
             </button>
           )}

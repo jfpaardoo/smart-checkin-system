@@ -12,7 +12,6 @@ import org.springframework.samples.smartcheckin.exceptions.ResourceNotFoundExcep
 import org.springframework.samples.smartcheckin.user.User;
 import org.springframework.samples.smartcheckin.user.UserRepository;
 
-@SuppressWarnings("null")
 class CompanyServiceTests {
 
     private CompanyRepository companyRepository;

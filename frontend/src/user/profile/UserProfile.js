@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { FaUser, FaGraduationCap, FaShieldAlt, FaTrash } from "react-icons/fa";
+import { GraduationCap, ShieldCheck, Trash2, User } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import tokenService from "../../services/token.service";
 import { useToast } from "../../components/ToastProvider";
@@ -75,7 +75,7 @@ export default function UserProfile() {
 
   const deleteModalTitle = (
     <div className="flex items-center text-red-600 font-bold">
-      <FaTrash className="mr-2 inline-block" />
+      <Trash2 size="1em" className="mr-2 inline-block"  aria-hidden="true"/>
       <span className="text-slate-900 dark:text-slate-100 font-semibold">{t("profile.deleteConfirmTitle", "Eliminar Cuenta Permanentemente")}</span>
     </div>
   );
@@ -92,7 +92,7 @@ export default function UserProfile() {
               className={`px-4 py-3 flex flex-row sm:flex-col items-center justify-center gap-2 text-center w-full sm:min-w-[180px] rounded-2xl transition-all duration-200 cursor-pointer ${activeTab === "1" ? "bg-white dark:bg-slate-800 text-[#73841e] dark:text-[#d4e84a] shadow-md ring-2 ring-[#b3c34c]/60 font-bold" : "bg-white/40 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800/60 border border-white/50 dark:border-white/10 font-semibold"}`} 
               onClick={() => toggleTab("1")} 
             >
-              <FaUser size={18} className={activeTab === "1" ? "text-[#73841e] dark:text-[#d4e84a]" : "text-slate-400"} />
+              <User size={18} className={activeTab === "1" ? "text-[#73841e] dark:text-[#d4e84a]" : "text-slate-400"}  aria-hidden="true"/>
               <span className="text-xs sm:text-sm">{t("profile.personalData", "Datos Personales")}</span>
             </button>
             <button 
@@ -100,7 +100,7 @@ export default function UserProfile() {
               className={`px-4 py-3 flex flex-row sm:flex-col items-center justify-center gap-2 text-center w-full sm:min-w-[180px] rounded-2xl transition-all duration-200 cursor-pointer ${activeTab === "2" ? "bg-white dark:bg-slate-800 text-[#73841e] dark:text-[#d4e84a] shadow-md ring-2 ring-[#b3c34c]/60 font-bold" : "bg-white/40 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800/60 border border-white/50 dark:border-white/10 font-semibold"}`} 
               onClick={() => toggleTab("2")} 
             >
-              <FaGraduationCap size={18} className={activeTab === "2" ? "text-[#73841e] dark:text-[#d4e84a]" : "text-slate-400"} />
+              <GraduationCap size={18} className={activeTab === "2" ? "text-[#73841e] dark:text-[#d4e84a]" : "text-slate-400"}  aria-hidden="true"/>
               <span className="text-xs sm:text-sm">{t("profile.myFormations", "Mis Formaciones")}</span>
             </button>
             <button 
@@ -108,7 +108,7 @@ export default function UserProfile() {
               className={`px-4 py-3 flex flex-row sm:flex-col items-center justify-center gap-2 text-center w-full sm:min-w-[180px] rounded-2xl transition-all duration-200 cursor-pointer ${activeTab === "3" ? "bg-white dark:bg-slate-800 text-[#73841e] dark:text-[#d4e84a] shadow-md ring-2 ring-[#b3c34c]/60 font-bold" : "bg-white/40 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800/60 border border-white/50 dark:border-white/10 font-semibold"}`} 
               onClick={() => toggleTab("3")} 
             >
-              <FaShieldAlt size={18} className={activeTab === "3" ? "text-[#73841e] dark:text-[#d4e84a]" : "text-slate-400"} />
+              <ShieldCheck size={18} className={activeTab === "3" ? "text-[#73841e] dark:text-[#d4e84a]" : "text-slate-400"}  aria-hidden="true"/>
               <span className="text-xs sm:text-sm">{t("profile.securityPassword", "Seguridad y Contraseña")}</span>
             </button>
           </nav>
@@ -164,14 +164,14 @@ export default function UserProfile() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-              ) : <FaTrash className="mr-2" />}
+              ) : <Trash2 size="1em" className="mr-2"  aria-hidden="true"/>}
               {t("profile.deleteConfirmBtn", "Eliminar Cuenta")}
             </button>
           </div>
         }
       >
         <div className="text-center py-2">
-          <FaTrash size={44} className="text-red-500/80 mx-auto mb-3" />
+          <Trash2 size={44} className="text-red-500/80 mx-auto mb-3"  aria-hidden="true"/>
           <h5 className="font-bold text-slate-800 dark:text-slate-100 text-lg mb-1">{t("profile.areYouSure", "¿Estás completamente seguro?")}</h5>
           <p className="text-slate-500 dark:text-slate-400 text-sm">{t("profile.deleteWarningText", "Esta acción eliminará permanentemente todos tus datos.")}</p>
           <input

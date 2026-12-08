@@ -12,6 +12,7 @@ import java.io.IOException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.samples.smartcheckin.notification.NotificationContext;
@@ -29,7 +30,6 @@ import org.springframework.samples.smartcheckin.notification.WebhookIntegrationS
 import org.springframework.samples.smartcheckin.totp.TotpService;
 
 @Service
-@SuppressWarnings("null")
 public class FormationService {
 
     private final FormationRepository formationRepository;
@@ -69,9 +69,24 @@ public class FormationService {
     public static final String ADMIN_MANUAL_CHECKOUT_MARKER = "ADMIN_MANUAL_CHECKOUT";
     private static final String FORMATION_NOT_FOUND_MSG = "Formation not found";
 
+    private Formation initializeDetails(Formation f) {
+        if (f != null) {
+            Hibernate.initialize(f.getDocumentUrls());
+            Hibernate.initialize(f.getAttendances());
+        }
+        return f;
+    }
+
+    private List<Formation> initializeDetailsList(List<Formation> list) {
+        if (list != null) {
+            list.forEach(this::initializeDetails);
+        }
+        return list;
+    }
+
     @Transactional
     public Formation saveFormation(Formation formation) {
-        return formationRepository.save(formation);
+        return initializeDetails(formationRepository.save(formation));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -80,51 +95,53 @@ public class FormationService {
             String fileUrl = cloudStorageAdapter.uploadFile(file, "formations");
             formation.getDocumentUrls().add(fileUrl);
         }
-        return formationRepository.save(formation);
+        return initializeDetails(formationRepository.save(formation));
     }
 
     @Transactional(readOnly = true)
     public List<Formation> findAll() {
-        return (List<Formation>) formationRepository.findAll();
+        return initializeDetailsList((List<Formation>) formationRepository.findAll());
+    }
+
+    private List<Formation> loadAllVisible(boolean isAdmin) {
+        if (isAdmin) {
+            return initializeDetailsList((List<Formation>) formationRepository.findAll());
+        }
+        return initializeDetailsList(formationRepository.findByStatusIn(List.of(FormationStatus.PUBLISHED, FormationStatus.CLOSED)));
     }
 
     @Transactional(readOnly = true)
     public List<Formation> findAllVisible(boolean isAdmin) {
-        if (isAdmin) {
-            return (List<Formation>) formationRepository.findAll();
-        }
-        return formationRepository.findByStatusIn(List.of(FormationStatus.PUBLISHED, FormationStatus.CLOSED));
+        return loadAllVisible(isAdmin);
     }
 
     @Transactional(readOnly = true)
     public List<Formation> findAllVisible(boolean isAdmin, String search) {
         String cleanSearch = (search != null && !search.isBlank()) ? search.trim() : null;
         if (cleanSearch == null) {
-            if (isAdmin) {
-                return (List<Formation>) formationRepository.findAll();
-            }
-            return formationRepository.findByStatusIn(List.of(FormationStatus.PUBLISHED, FormationStatus.CLOSED));
+            return loadAllVisible(isAdmin);
         }
         if (isAdmin) {
-            return formationRepository.searchAll(cleanSearch);
+            return initializeDetailsList(formationRepository.searchAll(cleanSearch));
         }
-        return formationRepository.findByStatusInAndSearch(
-            List.of(FormationStatus.PUBLISHED, FormationStatus.CLOSED), cleanSearch);
+        return initializeDetailsList(formationRepository.findByStatusInAndSearch(
+            List.of(FormationStatus.PUBLISHED, FormationStatus.CLOSED), cleanSearch));
     }
 
     @Transactional(readOnly = true)
     public Page<Formation> findAllVisiblePaged(boolean isAdmin, String search, Pageable pageable) {
         String cleanSearch = (search != null && !search.isBlank()) ? search.trim() : null;
-        if (isAdmin) {
-            return formationRepository.searchAllPaged(cleanSearch, pageable);
-        }
-        return formationRepository.findByStatusInAndSearchPaged(
-            List.of(FormationStatus.PUBLISHED, FormationStatus.CLOSED), cleanSearch, pageable);
+        Page<Formation> page = isAdmin
+            ? formationRepository.searchAllPaged(cleanSearch, pageable)
+            : formationRepository.findByStatusInAndSearchPaged(
+                List.of(FormationStatus.PUBLISHED, FormationStatus.CLOSED), cleanSearch, pageable);
+        page.getContent().forEach(this::initializeDetails);
+        return page;
     }
 
     @Transactional(readOnly = true)
     public Optional<Formation> findById(Integer id) {
-        return formationRepository.findById(id);
+        return formationRepository.findById(id).map(this::initializeDetails);
     }
 
     private void preAssignAttendee(Formation formation, Integer userId) {
@@ -235,7 +252,7 @@ public class FormationService {
         user.setIsWorking(true);
         userService.saveUser(user);
         eventPublisher.publishEvent(new FormationAttendanceEvent(this));
-        return formation;
+        return initializeDetails(formation);
     }
 
     @Transactional
@@ -262,7 +279,7 @@ public class FormationService {
 
     private Formation doCheckoutAttendance(Integer formationId, String personalCode, String signature, String token) {
         if (token != null && !token.isBlank() && !totpService.verifyToken(token, formationId)) {
-            List<Formation> candidates = findActiveFormationsForToday();
+            List<Formation> candidates = loadActiveFormationsForToday();
             Iterable<Formation> searchPool = (candidates != null && !candidates.isEmpty())
                     ? candidates
                     : formationRepository.findAll();
@@ -324,7 +341,16 @@ public class FormationService {
         }
 
         eventPublisher.publishEvent(new FormationAttendanceEvent(this));
-        return formation;
+        return initializeDetails(formation);
+    }
+
+    @Transactional
+    public Formation adminCheckinAttendee(Integer formationId, Integer userId, Boolean withinWorkingHours) {
+        User user = userService.findUser(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("Usuario no encontrado.");
+        }
+        return doRegisterAttendance(formationId, user, withinWorkingHours);
     }
 
     @Transactional
@@ -475,10 +501,15 @@ public class FormationService {
         
         if (existing.isPresent()) {
             FormationAttendance att = existing.get();
+            if (att.getCheckInDate() != null && att.getCheckOutDate() == null && user != null) {
+                user.setIsWorking(false);
+                userService.saveUser(user);
+            }
             if (formation.getAttendances() != null) {
                 formation.getAttendances().remove(att);
             }
             attendanceRepository.delete(att);
+            eventPublisher.publishEvent(new FormationAttendanceEvent(this));
         }
     }
 
@@ -554,9 +585,13 @@ public class FormationService {
         formationRepository.delete(formation);
     }
 
-    @Transactional(readOnly = true)
-    public List<Formation> findActiveFormationsForToday() {
+    private List<Formation> loadActiveFormationsForToday() {
         LocalDate today = LocalDate.now(ZoneId.systemDefault());
         return formationRepository.findActiveFormationsForDateRange(FormationStatus.PUBLISHED, today.atStartOfDay(), today.atTime(LocalTime.MAX));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Formation> findActiveFormationsForToday() {
+        return loadActiveFormationsForToday();
     }
 }

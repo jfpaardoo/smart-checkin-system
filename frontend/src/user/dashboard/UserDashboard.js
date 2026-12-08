@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { GraduationCap, QrCode } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faQrcode, faGraduationCap } from '@fortawesome/free-solid-svg-icons';
 import { useToast } from '../../components/ToastProvider';
 import tokenService from '../../services/token.service';
 import { useSubscription } from '../../hooks/useSubscription';
@@ -105,7 +104,7 @@ export default function UserDashboard() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-6 mb-6 border-b border-white/40 dark:border-white/10">
           <div className="flex items-center gap-3.5 text-center sm:text-left w-full sm:w-auto">
             <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#b3c34c]/30 to-emerald-500/20 text-[#677717] dark:text-[#d4e84a] flex items-center justify-center text-xl shadow-xs border border-white/60 dark:border-white/10 shrink-0">
-              <FontAwesomeIcon icon={faGraduationCap} />
+              <GraduationCap size="1em"   aria-hidden="true"/>
             </div>
             <div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-800 dark:text-slate-100 m-0 tracking-tight">
@@ -121,7 +120,7 @@ export default function UserDashboard() {
             to="/checkin" 
             className="da-btn-primary px-5 py-2.5 text-xs sm:text-sm font-bold rounded-2xl shadow-md hover:shadow-lg transition-all duration-300 hover:scale-102 active:scale-95 flex items-center justify-center gap-2 text-decoration-none shrink-0 w-full sm:w-auto whitespace-nowrap"
           >
-            <FontAwesomeIcon icon={faQrcode} className="text-base" />
+            <QrCode size="1em"  className="text-base"  aria-hidden="true"/>
             <span>{t('dashboard.scannerButton', 'Escanear QR para Fichar')}</span>
           </Link>
         </div>

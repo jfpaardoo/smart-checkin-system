@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { GraduationCap, Home, QrCode, TrendingUp, User } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { LazyMotion, domMax, m } from 'framer-motion';
-import { FaHome, FaQrcode, FaGraduationCap, FaUser, FaChartLine } from 'react-icons/fa';
+import { LazyMotion, domAnimation, m } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import tokenService from '../services/token.service';
 import soundAndHaptics from '../util/soundAndHaptics';
@@ -29,23 +29,23 @@ function getNavigationItems(roles, t) {
         return [
             {
                 to: '/',
-                icon: FaHome,
+                icon: Home,
                 label: t('nav.home', 'Inicio'),
                 exact: true
             },
             {
                 to: '/formations',
-                icon: FaGraduationCap,
+                icon: GraduationCap,
                 label: t('nav.formations', 'Formaciones')
             },
             {
                 to: '/qr-generator',
-                icon: FaQrcode,
+                icon: QrCode,
                 label: t('nav.qrGenerator', 'QR Aula')
             },
             {
                 to: '/profile',
-                icon: FaUser,
+                icon: User,
                 label: t('nav.profile', 'Perfil')
             }
         ];
@@ -55,23 +55,23 @@ function getNavigationItems(roles, t) {
         return [
             {
                 to: '/',
-                icon: FaHome,
+                icon: Home,
                 label: t('nav.home', 'Inicio'),
                 exact: true
             },
             {
                 to: '/formations',
-                icon: FaGraduationCap,
+                icon: GraduationCap,
                 label: t('nav.formations', 'Formaciones')
             },
             {
                 to: '/analytics',
-                icon: FaChartLine,
+                icon: TrendingUp,
                 label: t('nav.analytics', 'Analíticas')
             },
             {
                 to: '/profile',
-                icon: FaUser,
+                icon: User,
                 label: t('nav.profile', 'Perfil')
             }
         ];
@@ -81,23 +81,23 @@ function getNavigationItems(roles, t) {
     return [
         {
             to: '/',
-            icon: FaHome,
+            icon: Home,
             label: t('nav.home', 'Inicio'),
             exact: true
         },
         {
             to: '/checkin',
-            icon: FaQrcode,
+            icon: QrCode,
             label: t('nav.checkin', 'Fichar')
         },
         {
             to: '/dashboard',
-            icon: FaGraduationCap,
+            icon: GraduationCap,
             label: t('nav.myFormations', 'Mis Cursos')
         },
         {
             to: '/profile',
-            icon: FaUser,
+            icon: User,
             label: t('nav.profile', 'Perfil')
         }
     ];
@@ -273,7 +273,7 @@ export default function BottomTabBar() {
             soundAndHaptics.playClick();
             const targetRoute = navItems[targetIdx].to;
             if (targetIdx !== activeIndex) {
-                navigate(targetRoute);
+                Promise.resolve(navigate(targetRoute)).catch(() => {});
             }
         }
     };
@@ -299,7 +299,7 @@ export default function BottomTabBar() {
     const isLensExpanded = isScrubbing || isPressed;
 
     return (
-        <LazyMotion features={domMax}>
+        <LazyMotion features={domAnimation}>
             <nav
                 className="da-bottom-tab-bar md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] inset-x-3 sm:inset-x-6 max-w-md mx-auto z-40 rounded-full p-1 transition-transform duration-300"
                 aria-label={t('nav.bottomNavAria', 'Navegación inferior móvil')}

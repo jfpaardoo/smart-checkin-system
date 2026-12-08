@@ -11,6 +11,7 @@ import java.util.concurrent.CompletableFuture;
 import jakarta.validation.Valid;
 
 import org.apache.commons.codec.binary.Base32;
+import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -214,6 +215,9 @@ class UserRestController {
                 copy.setSignature(att.getSignature());
                 copy.setWithinWorkingHours(att.getWithinWorkingHours());
                 return copy;
+            }
+            if (att.getFormation() != null) {
+                Hibernate.initialize(att.getFormation().getDocumentUrls());
             }
             return att;
         }).toList();

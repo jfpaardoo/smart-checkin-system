@@ -13,7 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
-@SuppressWarnings({"null", "java:S100", "java:S1313"})
+@SuppressWarnings({"java:S100", "java:S1313"})
 class RateLimitFilterTests {
 
     private RateLimitFilter rateLimitFilter;

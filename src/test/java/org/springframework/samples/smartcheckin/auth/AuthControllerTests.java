@@ -68,7 +68,7 @@ import io.qameta.allure.Owner;
 @Epic("Users & Admin Module")
 @Feature("Authentication")
 @Owner("DP1-tutors")
-@SuppressWarnings({ "null", "java:S1313" })
+@SuppressWarnings({ "java:S1313" })
 @WebMvcTest(value = AuthController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = {
 		WebSecurityConfigurer.class, RateLimitFilter.class }), excludeAutoConfiguration = {
 		SecurityAutoConfiguration.class })

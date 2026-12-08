@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { GraduationCap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import GlassSearchBar from '../../../components/GlassSearchBar';
 import GlassDropdown from '../../../components/GlassDropdown';
@@ -6,7 +7,6 @@ import GlassPagination from '../../../components/GlassPagination';
 import SortableHeader from '../../../components/SortableHeader';
 import MobileSortBar from '../../../components/MobileSortBar';
 
-import { FaGraduationCap } from 'react-icons/fa';
 
 const getProgressColor = (percentage) => {
   if (percentage >= 80) return 'bg-emerald-500';
@@ -47,7 +47,7 @@ const FormationTableRow = ({ formation, t }) => {
       <td className="py-4 px-5">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">
-            <FaGraduationCap size={15} />
+            <GraduationCap size={15}  aria-hidden="true"/>
           </div>
           <span className="font-bold text-slate-800 dark:text-slate-100 tracking-tight">
             {formationName}

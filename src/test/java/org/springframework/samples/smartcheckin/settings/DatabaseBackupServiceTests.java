@@ -27,7 +27,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@SuppressWarnings("null")
 class DatabaseBackupServiceTests {
 
     private CompanyRepository companyRepository;
@@ -153,6 +152,7 @@ class DatabaseBackupServiceTests {
             }
         }
 
-        assertThrows(SecurityException.class, () -> backupService.restoreBackupFromZip(baos.toByteArray()));
+        byte[] zipBytes = baos.toByteArray();
+        assertThrows(SecurityException.class, () -> backupService.restoreBackupFromZip(zipBytes));
     }
 }

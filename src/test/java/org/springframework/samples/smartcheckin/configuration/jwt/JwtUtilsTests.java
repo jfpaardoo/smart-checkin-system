@@ -19,7 +19,7 @@ import io.jsonwebtoken.Jwts;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 
-@SuppressWarnings({ "java:S6466", "null" })
+@SuppressWarnings({ "java:S6466" })
 class JwtUtilsTests {
 
 	private JwtUtils jwtUtils;

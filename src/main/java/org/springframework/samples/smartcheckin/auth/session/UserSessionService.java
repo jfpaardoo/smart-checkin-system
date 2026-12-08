@@ -17,7 +17,6 @@ import org.springframework.samples.smartcheckin.util.HashUtils;
 
 @Slf4j
 @Service
-@SuppressWarnings("null")
 public class UserSessionService {
 
     private final UserSessionRepository userSessionRepository;

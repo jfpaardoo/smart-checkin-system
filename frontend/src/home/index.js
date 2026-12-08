@@ -1,22 +1,7 @@
 import React from 'react';
+import { ArrowRight, Award, BarChart3, Briefcase, Calendar, CheckCircle2, Clock, GraduationCap, LogIn, MapPin, QrCode, ShieldCheck, UserPlus, Users } from 'lucide-react';
 import useSWR from 'swr';
 import { Link } from 'react-router-dom';
-import { 
-  FaQrcode, 
-  FaChartBar, 
-  FaUsers, 
-  FaGraduationCap, 
-  FaSignInAlt, 
-  FaShieldAlt, 
-  FaUserPlus,
-  FaClock,
-  FaBriefcase,
-  FaCalendarAlt,
-  FaAward,
-  FaMapMarkerAlt,
-  FaArrowRight,
-  FaCheckCircle
-} from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import tokenService from '../services/token.service';
 import api from '../services/api';
@@ -72,7 +57,7 @@ function EmployeeTrainingStatusCard({ isWorking, t }) {
             ? 'bg-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)] animate-pulse' 
             : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
         }`}>
-          <FaClock className="text-xl" />
+          <Clock size="1em" className="text-xl"  aria-hidden="true"/>
         </div>
         <div>
           <div className="flex items-center gap-2">
@@ -102,14 +87,14 @@ function EmployeeTrainingStatusCard({ isWorking, t }) {
             className="da-btn-primary flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold no-underline w-full md:w-auto text-slate-900 shadow-sm hover:scale-105 active:scale-95 transition-transform"
           >
             <span>{t('home.finishTraining', 'Finalizar Asistencia / Firmar')}</span>
-            <FaArrowRight className="text-xs" />
+            <ArrowRight size="1em" className="text-xs"  aria-hidden="true"/>
           </Link>
         ) : (
           <Link
             to="/checkin"
             className="da-btn-primary flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold no-underline w-full md:w-auto text-slate-900 shadow-sm hover:scale-105 active:scale-95 transition-transform"
           >
-            <FaQrcode className="text-sm" />
+            <QrCode size="1em" className="text-sm"  aria-hidden="true"/>
             <span>{t('home.scanTrainingQR', 'Escanear QR de Formación')}</span>
           </Link>
         )}
@@ -174,7 +159,7 @@ function EmployeeTrainingHub({ attendances, formations }) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 w-full">
         <div className="p-4 rounded-2xl bg-white/40 dark:bg-slate-800/40 border border-white/50 dark:border-white/10 flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-            <FaGraduationCap className="text-xl" />
+            <GraduationCap size="1em" className="text-xl"  aria-hidden="true"/>
           </div>
           <div>
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
@@ -188,7 +173,7 @@ function EmployeeTrainingHub({ attendances, formations }) {
 
         <div className="p-4 rounded-2xl bg-white/40 dark:bg-slate-800/40 border border-white/50 dark:border-white/10 flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <FaCheckCircle className="text-xl" />
+            <CheckCircle2 size="1em" className="text-xl"  aria-hidden="true"/>
           </div>
           <div>
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
@@ -202,7 +187,7 @@ function EmployeeTrainingHub({ attendances, formations }) {
 
         <div className="p-4 rounded-2xl bg-white/40 dark:bg-slate-800/40 border border-white/50 dark:border-white/10 flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <FaAward className="text-xl" />
+            <Award size="1em" className="text-xl"  aria-hidden="true"/>
           </div>
           <div>
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
@@ -219,7 +204,7 @@ function EmployeeTrainingHub({ attendances, formations }) {
       <div className="p-4 sm:p-5 rounded-2xl bg-white/50 dark:bg-slate-800/40 border border-white/60 dark:border-white/10 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-white/40 dark:border-white/10">
           <div className="flex items-center gap-2">
-            <FaCalendarAlt className="text-slate-500 dark:text-slate-400 text-sm" />
+            <Calendar size="1em" className="text-slate-500 dark:text-slate-400 text-sm"  aria-hidden="true"/>
             <h3 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 mb-0">
               {t('home.nextUpcomingSession', 'Próxima Sesión Convocada')}
             </h3>
@@ -246,7 +231,7 @@ function EmployeeTrainingHub({ attendances, formations }) {
               <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
                 {activeFormation.location && (
                   <span className="flex items-center gap-1">
-                    <FaMapMarkerAlt /> {activeFormation.location}
+                    <MapPin size="1em"  aria-hidden="true"/> {activeFormation.location}
                   </span>
                 )}
                 {activeFormation.trainer && (
@@ -283,7 +268,7 @@ function StaffSupervisionHub({ stats, username, isAdmin, t }) {
       <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pb-3 border-b border-white/40 dark:border-white/10">
         <div className="flex items-center gap-2.5">
           <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a]">
-            {isAdmin ? <FaShieldAlt className="text-xl" /> : <FaBriefcase className="text-xl" />}
+            {isAdmin ? <ShieldCheck size="1em" className="text-xl"  aria-hidden="true"/> : <Briefcase size="1em" className="text-xl"  aria-hidden="true"/>}
           </div>
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 mb-0">
@@ -312,7 +297,7 @@ function StaffSupervisionHub({ stats, username, isAdmin, t }) {
             </span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-            <FaGraduationCap className="text-xl" />
+            <GraduationCap size="1em" className="text-xl"  aria-hidden="true"/>
           </div>
         </div>
 
@@ -326,7 +311,7 @@ function StaffSupervisionHub({ stats, username, isAdmin, t }) {
             </span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-            <FaClock className="text-xl" />
+            <Clock size="1em" className="text-xl"  aria-hidden="true"/>
           </div>
         </div>
 
@@ -340,7 +325,7 @@ function StaffSupervisionHub({ stats, username, isAdmin, t }) {
             </span>
           </div>
           <div className="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-            <FaChartBar className="text-xl" />
+            <BarChart3 size="1em" className="text-xl"  aria-hidden="true"/>
           </div>
         </div>
       </div>
@@ -360,14 +345,14 @@ function StaffSupervisionHub({ stats, username, isAdmin, t }) {
             to="/qr-generator"
             className="da-btn-primary flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold no-underline w-full sm:w-auto text-slate-900 shadow-sm hover:scale-105 active:scale-95 transition-transform"
           >
-            <FaQrcode className="text-sm" />
+            <QrCode size="1em" className="text-sm"  aria-hidden="true"/>
             <span>{t('home.projectQRBtn', 'Proyectar QR →')}</span>
           </Link>
           <Link
             to="/users"
             className="da-btn-secondary flex items-center justify-center gap-2 py-2.5 px-3.5 rounded-xl text-xs sm:text-sm font-bold no-underline w-full sm:w-auto text-slate-700 dark:text-slate-200 shadow-sm"
           >
-            <FaUsers className="text-sm" />
+            <Users size="1em" className="text-sm"  aria-hidden="true"/>
             <span>{t('home.viewEmployeesBtn', 'Plantilla')}</span>
           </Link>
         </div>
@@ -393,7 +378,7 @@ function GuestLandingSection({ t }) {
           to="/login"
           className="da-btn-primary flex items-center justify-center gap-2 rounded-2xl w-full py-3 px-4 text-sm font-bold text-decoration-none shadow-md hover:scale-102 active:scale-98 transition-all"
         >
-          <FaSignInAlt />
+          <LogIn size="1em"  aria-hidden="true"/>
           <span>{t('nav.login', 'Iniciar Sesión')}</span>
         </Link>
 
@@ -401,7 +386,7 @@ function GuestLandingSection({ t }) {
           to="/register"
           className="da-btn-secondary flex items-center justify-center gap-2 rounded-2xl w-full py-3 px-4 text-sm font-bold text-decoration-none shadow-sm hover:scale-102 active:scale-98 transition-all"
         >
-          <FaUserPlus />
+          <UserPlus size="1em"  aria-hidden="true"/>
           <span>{t('nav.register', 'Solicitar Registro')}</span>
         </Link>
       </div>

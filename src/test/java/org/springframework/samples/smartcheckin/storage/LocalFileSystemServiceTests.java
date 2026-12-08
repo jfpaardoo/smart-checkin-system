@@ -11,7 +11,6 @@ import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SuppressWarnings("null")
 class LocalFileSystemServiceTests {
 
     private static final String TEST_CONTEXT = "testContext";
@@ -59,7 +58,7 @@ class LocalFileSystemServiceTests {
     @Test
     void testSaveSignatureInvalidMagicBytesPayload() {
         // Bytes que no corresponden ni a PNG ni a JPEG
-        byte[] fakeBytes = new byte[] { 0x00, 0x00, 0x00, 0x00 };
+        byte[] fakeBytes = { 0x00, 0x00, 0x00, 0x00 };
         String base64 = "data:image/png;base64," + Base64.getEncoder().encodeToString(fakeBytes);
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.saveSignature(base64, TEST_CONTEXT));
@@ -68,7 +67,7 @@ class LocalFileSystemServiceTests {
 
     @Test
     void testSaveSignatureInvalidPayloadSize() {
-        byte[] tinyBytes = new byte[] { 0x00, 0x01 };
+        byte[] tinyBytes = { 0x00, 0x01 };
         String base64 = Base64.getEncoder().encodeToString(tinyBytes);
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.saveSignature(base64, TEST_CONTEXT));
@@ -78,7 +77,7 @@ class LocalFileSystemServiceTests {
     @Test
     void testSaveSignatureValidPng() {
         // Cabecera válida PNG: 89 50 4E 47
-        byte[] pngBytes = new byte[] { (byte) 0x89, 0x50, 0x4E, 0x47, 0x00, 0x00 };
+        byte[] pngBytes = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x00, 0x00 };
         String base64 = "data:image/png;base64," + Base64.getEncoder().encodeToString(pngBytes);
 
         String fileName = service.saveSignature(base64, TEST_CONTEXT);
@@ -89,7 +88,7 @@ class LocalFileSystemServiceTests {
     @Test
     void testSaveSignatureValidJpeg() {
         // Cabecera válida JPEG: FF D8 FF
-        byte[] jpegBytes = new byte[] { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x00 };
+        byte[] jpegBytes = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x00 };
         String base64 = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(jpegBytes);
 
         String fileName = service.saveSignature(base64, TEST_CONTEXT);
@@ -99,7 +98,7 @@ class LocalFileSystemServiceTests {
 
     @Test
     void testLoadSignatureSuccessAndFailure() {
-        byte[] pngBytes = new byte[] { (byte) 0x89, 0x50, 0x4E, 0x47, 0x00 };
+        byte[] pngBytes = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x00 };
         String fileName = service.saveSignature(Base64.getEncoder().encodeToString(pngBytes), TEST_CONTEXT);
 
         byte[] loaded = service.loadSignature(fileName);
@@ -111,7 +110,7 @@ class LocalFileSystemServiceTests {
 
     @Test
     void testDeleteSignature() {
-        byte[] pngBytes = new byte[] { (byte) 0x89, 0x50, 0x4E, 0x47, 0x00 };
+        byte[] pngBytes = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x00 };
         String fileName = service.saveSignature(Base64.getEncoder().encodeToString(pngBytes), TEST_CONTEXT);
 
         assertTrue(service.deleteSignature(fileName));
@@ -128,7 +127,7 @@ class LocalFileSystemServiceTests {
     void testSaveSignatureWithoutCommaPrefix() {
         // Base64 puro sin cabecera "data:image/png;base64," para cubrir la rama donde
         // base64Data.contains(",") es falso
-        byte[] pngBytes = new byte[] { (byte) 0x89, 0x50, 0x4E, 0x47, 0x00, 0x00 };
+        byte[] pngBytes = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x00, 0x00 };
         String pureBase64 = Base64.getEncoder().encodeToString(pngBytes);
 
         String fileName = service.saveSignature(pureBase64, TEST_CONTEXT);

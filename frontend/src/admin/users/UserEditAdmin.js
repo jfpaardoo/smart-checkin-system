@@ -1,6 +1,6 @@
 import React, { useState } from "react";
+import { Save, UserPen, UserPlus } from 'lucide-react';
 import { Link } from "react-router-dom";
-import { FaUserEdit, FaUserPlus, FaSave } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import tokenService from "../../services/token.service";
 import GlassDropdown from "../../components/GlassDropdown";
@@ -66,7 +66,7 @@ export default function UserEditAdmin() {
     <div className="da-container justify-content-center">
       <div className="da-card da-card-form my-auto mx-auto" style={{ maxWidth: "820px" }}>
         <GlassFormHeader
-          icon={isEdit ? FaUserEdit : FaUserPlus}
+          icon={isEdit ? UserPen : UserPlus}
           title={isEdit ? t('users.editUser', 'Editar Usuario') : t('users.addNewUser', 'Nuevo Usuario')}
           subtitle={isEdit
             ? t('users.editSubtitle', 'Modifica la información, rol, localizador y centro de trabajo del usuario')
@@ -277,7 +277,7 @@ export default function UserEditAdmin() {
               variant="primary"
               loading={isSaving}
               loadingText={t('common.saving', 'Guardando...')}
-              icon={FaSave}
+              icon={Save}
               className="w-full sm:w-auto px-6 py-2.5 rounded-2xl shadow-md"
             >
               {submitText}

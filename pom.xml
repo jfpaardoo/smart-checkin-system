@@ -5,7 +5,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.springframework.samples</groupId>
 	<artifactId>smartcheckin</artifactId>
-	<version>1.6.0</version>
+	<version>1.7.0</version>
 
 	<parent>
 		<groupId>org.springframework.boot</groupId>
@@ -308,7 +308,7 @@
 			<plugin>
 				<groupId>io.qameta.allure</groupId>
 				<artifactId>allure-maven</artifactId>
-				<version>3.1.0</version>
+				<version>3.2.0</version>
 				<configuration>
 					<singleFile>true</singleFile>
 					<reportDirectory>${project.build.directory}/site/test-status</reportDirectory>

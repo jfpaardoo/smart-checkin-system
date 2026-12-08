@@ -1,5 +1,5 @@
 import React from "react";
-import { FaQrcode } from "react-icons/fa";
+import { QrCode } from 'lucide-react';
 import { Link } from "react-router-dom";
 
 function getAvatarInitial(user) {
@@ -56,7 +56,7 @@ export default function ProfileHeader({ userData, t }) {
             to="/checkin"
             className="da-btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm text-decoration-none shadow-md hover:scale-105 active:scale-95 transition-all"
           >
-            <FaQrcode />
+            <QrCode size="1em"  aria-hidden="true"/>
             <span>{t('profile.scanQR', 'Escanear QR')}</span>
           </Link>
         </div>

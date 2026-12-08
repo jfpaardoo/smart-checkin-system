@@ -23,7 +23,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequestMapping("/api/v1/companies")
 @Tag(name = "Companies", description = "Endpoints for managing companies")
 @SecurityRequirement(name = "bearerAuth")
-@SuppressWarnings({"null", "java:S4684"})
+@SuppressWarnings({"java:S4684"})
 public class CompanyRestController {
 
     private final CompanyService companyService;

@@ -1,7 +1,6 @@
 import React from 'react';
+import { FileCheck2, QrCode } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFileCircleCheck, faQrcode } from '@fortawesome/free-solid-svg-icons';
 import SecureCaptureShield from '../../../components/SecureCaptureShield';
 
 export default function QRDisplayArea({ isFormationClosed, selectedFormationId, fadeStyle, qrPayload, onDoubleClick, t }) {
@@ -9,7 +8,7 @@ export default function QRDisplayArea({ isFormationClosed, selectedFormationId, 
         return (
             <div className="w-[280px] h-[280px] rounded-3xl bg-slate-500/10 dark:bg-slate-500/5 border border-slate-400/30 flex flex-col items-center justify-center p-6 text-center backdrop-blur-sm shadow-md">
                 <div className="w-14 h-14 rounded-2xl bg-slate-500/15 text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto mb-3 shadow-[0_0_20px_rgba(100,116,139,0.15)]">
-                    <FontAwesomeIcon icon={faFileCircleCheck} className="text-2xl" />
+                    <FileCheck2 size="1em"  className="text-2xl"  aria-hidden="true"/>
                 </div>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-slate-500/20 text-slate-700 dark:text-slate-300 border border-slate-500/30 mb-1.5">
                     {t('qr.formationClosedBadge', 'Finalizada y Certificada')}
@@ -74,7 +73,7 @@ export default function QRDisplayArea({ isFormationClosed, selectedFormationId, 
     return (
         <div className="w-[280px] h-[280px] rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-600/70 flex flex-col items-center justify-center p-6 text-center bg-white/40 dark:bg-slate-800/30 backdrop-blur-sm mx-auto shadow-xs shrink-0">
             <div className="w-14 h-14 rounded-2xl bg-[#b3c34c]/20 border border-[#b3c34c]/40 flex items-center justify-center mx-auto mb-3 text-[#73841e] dark:text-[#d4e84a]">
-                <FontAwesomeIcon icon={faQrcode} className="text-2xl" />
+                <QrCode size="1em"  className="text-2xl"  aria-hidden="true"/>
             </div>
             <p className="mb-0 text-sm font-bold text-slate-700 dark:text-slate-200">{t('qr.selectFormationPrompt', 'Selecciona una formación')}</p>
             <p className="mb-0 text-xs mt-1.5 text-slate-500 dark:text-slate-400 max-w-[200px] leading-relaxed">{t('qr.selectFormationPrompt2', 'para generar el código QR dinámico')}</p>

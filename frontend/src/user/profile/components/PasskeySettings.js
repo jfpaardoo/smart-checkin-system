@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Fingerprint, KeyRound, Laptop, Plus, ShieldCheck, Smartphone, Trash2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { FaKey, FaFingerprint, FaTrash, FaPlus, FaLaptop, FaMobileAlt, FaShieldAlt } from 'react-icons/fa';
 import api from '../../../services/api';
 import tokenService from '../../../services/token.service';
 import { 
@@ -14,12 +14,12 @@ import dayjs from 'dayjs';
 
 function getDeviceIcon(deviceType = '') {
   if (deviceType.includes('Apple') || deviceType.includes('Android') || deviceType.includes('Mobile')) {
-    return <FaMobileAlt className="text-blue-500 text-lg flex-shrink-0" />;
+    return <Smartphone size="1em" className="text-blue-500 text-lg flex-shrink-0"  aria-hidden="true"/>;
   }
   if (deviceType.includes('Windows') || deviceType.includes('Mac') || deviceType.includes('Linux')) {
-    return <FaLaptop className="text-[#73841e] dark:text-[#d4e84a] text-lg flex-shrink-0" />;
+    return <Laptop size="1em" className="text-[#73841e] dark:text-[#d4e84a] text-lg flex-shrink-0"  aria-hidden="true"/>;
   }
-  return <FaKey className="text-amber-500 text-lg flex-shrink-0" />;
+  return <KeyRound size="1em" className="text-amber-500 text-lg flex-shrink-0"  aria-hidden="true"/>;
 }
 
 export default function PasskeySettings({ t, toast }) {
@@ -149,7 +149,7 @@ export default function PasskeySettings({ t, toast }) {
     if (passkeys.length === 0) {
       return (
         <div className="text-center py-6 px-4 bg-white/30 dark:bg-slate-800/30 rounded-2xl border border-white/40 dark:border-white/10">
-          <FaKey className="text-slate-300 dark:text-slate-600 text-3xl mx-auto mb-2" />
+          <KeyRound size="1em" className="text-slate-300 dark:text-slate-600 text-3xl mx-auto mb-2"  aria-hidden="true"/>
           <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 m-0">
             {t('passkeys.empty', 'No tienes ninguna llave de acceso vinculada a tu cuenta.')}
           </p>
@@ -188,7 +188,7 @@ export default function PasskeySettings({ t, toast }) {
               title={t('common.delete', 'Eliminar llave')}
               aria-label={t('common.delete', 'Eliminar llave')}
             >
-              <FaTrash size={13} />
+              <Trash2 size={13}  aria-hidden="true"/>
             </button>
           </div>
         ))}
@@ -202,7 +202,7 @@ export default function PasskeySettings({ t, toast }) {
         {/* Cabecera de la tarjeta */}
         <div className="flex items-center gap-3 mb-3 border-b border-white/40 dark:border-white/10 pb-3">
           <div className="w-10 h-10 rounded-2xl bg-[#b3c34c]/20 border border-[#b3c34c]/40 flex items-center justify-center flex-shrink-0 shadow-2xs">
-            <FaFingerprint size={20} className="text-[#73841e] dark:text-[#d4e84a]" />
+            <Fingerprint size={20} className="text-[#73841e] dark:text-[#d4e84a]"  aria-hidden="true"/>
           </div>
           <div>
             <h3 className="font-extrabold text-slate-800 dark:text-slate-100 text-base sm:text-lg m-0 leading-tight">
@@ -216,7 +216,7 @@ export default function PasskeySettings({ t, toast }) {
 
         {!isSupported ? (
           <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 text-xs my-3 flex items-center gap-2">
-            <FaShieldAlt className="text-amber-600 dark:text-amber-400 text-base flex-shrink-0" />
+            <ShieldCheck size="1em" className="text-amber-600 dark:text-amber-400 text-base flex-shrink-0"  aria-hidden="true"/>
             <span>{t('passkeys.unsupported', 'Tu navegador o dispositivo actual no admite el estándar FIDO2 / WebAuthn.')}</span>
           </div>
         ) : (
@@ -235,7 +235,7 @@ export default function PasskeySettings({ t, toast }) {
             disabled={registering}
             className="da-btn-primary w-full py-3 px-4 rounded-2xl font-bold text-xs sm:text-sm text-slate-950 flex items-center justify-center gap-2 shadow-md hover:scale-102 active:scale-98 transition-all cursor-pointer border-0"
           >
-            <FaPlus size={12} className="flex-shrink-0" />
+            <Plus size={12} className="flex-shrink-0"  aria-hidden="true"/>
             <span className="leading-tight">{t('passkeys.addBtn', 'Vincular este dispositivo (Passkey)')}</span>
           </button>
         </div>
@@ -247,7 +247,7 @@ export default function PasskeySettings({ t, toast }) {
           <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-3xl p-6 max-w-md w-full border border-white/80 dark:border-white/10 shadow-2xl animate-fade-in">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-2xl bg-[#b3c34c]/20 border border-[#b3c34c]/40 flex items-center justify-center flex-shrink-0">
-                <FaFingerprint size={20} className="text-[#73841e] dark:text-[#d4e84a]" />
+                <Fingerprint size={20} className="text-[#73841e] dark:text-[#d4e84a]"  aria-hidden="true"/>
               </div>
               <div>
                 <h4 className="font-bold text-slate-800 dark:text-slate-100 text-base m-0">
@@ -295,7 +295,7 @@ export default function PasskeySettings({ t, toast }) {
                   disabled={registering || !nickname.trim()}
                   className="px-5 py-2 rounded-full font-bold text-xs text-slate-950 bg-[#b3c34c] hover:bg-[#a1b140] transition-colors duration-200 shadow-xs flex items-center gap-2 cursor-pointer border-0"
                 >
-                  <FaKey size={11} />
+                  <KeyRound size={11}  aria-hidden="true"/>
                   <span>{registering ? t('passkeys.registering', 'Verificando...') : t('common.continue', 'Continuar')}</span>
                 </button>
               </div>
@@ -311,7 +311,7 @@ export default function PasskeySettings({ t, toast }) {
           <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl rounded-3xl p-6 max-w-md w-full border border-white/80 dark:border-white/10 shadow-2xl animate-fade-in">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center flex-shrink-0">
-                <FaFingerprint size={20} className="text-rose-500" />
+                <Fingerprint size={20} className="text-rose-500"  aria-hidden="true"/>
               </div>
               <div>
                 <h4 className="font-bold text-slate-800 dark:text-slate-100 text-base m-0">
@@ -329,7 +329,7 @@ export default function PasskeySettings({ t, toast }) {
 
             {deleteError && (
               <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2 mb-4 animate-shake">
-                <FaShieldAlt className="flex-shrink-0 text-sm" />
+                <ShieldCheck size="1em" className="flex-shrink-0 text-sm"  aria-hidden="true"/>
                 <span className="font-semibold">{deleteError}</span>
               </div>
             )}
@@ -349,7 +349,7 @@ export default function PasskeySettings({ t, toast }) {
                     disabled={deleting}
                     className="da-btn-primary w-full py-3 px-4 rounded-2xl font-bold text-xs sm:text-sm text-slate-950 flex items-center justify-center gap-2 shadow-md hover:scale-102 active:scale-98 transition-all cursor-pointer border-0"
                   >
-                    <FaFingerprint size={16} />
+                    <Fingerprint size={16}  aria-hidden="true"/>
                     <span>{deleting ? t('common.verifying', 'Verificando Passkey...') : t('passkeys.verifyPasskeyBtn', 'Validar Passkey y Eliminar')}</span>
                   </button>
 
@@ -415,7 +415,7 @@ export default function PasskeySettings({ t, toast }) {
                       disabled={deleting || !confirmPassword}
                       className="px-5 py-2 rounded-full font-bold text-xs text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-xs flex items-center gap-2 cursor-pointer border-0"
                     >
-                      <FaTrash size={11} />
+                      <Trash2 size={11}  aria-hidden="true"/>
                       <span>{deleting ? t('common.deleting', 'Eliminando...') : t('passkeys.confirmDeleteBtn', 'Confirmar y Eliminar')}</span>
                     </button>
                   </div>

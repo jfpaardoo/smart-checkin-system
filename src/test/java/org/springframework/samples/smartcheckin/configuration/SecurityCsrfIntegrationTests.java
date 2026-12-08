@@ -90,4 +90,22 @@ class SecurityCsrfIntegrationTests {
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    @WithMockUser(username = "emp1", authorities = { "EMPLOYEE" })
+    void adminManualCheckinAndCheckoutForbiddenForEmployee() throws Exception {
+        Cookie xsrfCookie = fetchXsrfCookie();
+
+        mockMvc.perform(post("/api/v1/formations/1/attendances/5/checkin")
+                        .cookie(xsrfCookie)
+                        .header("X-XSRF-TOKEN", xsrfCookie.getValue())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/formations/1/attendances/5/checkout")
+                        .cookie(xsrfCookie)
+                        .header("X-XSRF-TOKEN", xsrfCookie.getValue())
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isForbidden());
+    }
 }

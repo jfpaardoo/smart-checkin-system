@@ -4,6 +4,43 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto sigue [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [1.7.0](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v1.7.0) - 2026-12-08
+
+### Nuevas Funcionalidades (Check-in / Check-out Manual estilo Eventbrite)
+- **Listado completo interactivo de asistencia para administradores y RRHH (`FormationAttendeesTable.js`, `FormationDetailsAdmin.js`, `useFormationDetails.js`, `FormationAttendeesTable.test.js`)**:
+  - Remodelada la gestión manual de asistentes estilo Eventbrite mostrando la lista unificada de usuarios elegibles y asistentes registrados, con ordenación automática por estado (*En curso* → *Pendiente* → *Sin registrar* → *Completados*).
+  - Añadidos contadores en tiempo real y barra de progreso (`con entrada` / `completados`), buscador instantáneo, píldoras de filtro rápido con contador (*Todos*, *Sin entrar*, *En curso*, *Completados*) y selector de horario laboral (*Dentro horario* / *Fuera horario*).
+  - Botones de acción directa en 1 clic por fila y tarjeta móvil (**Check-in** directo, **Check-out** directo, **Salida con firma** opcional, **Preasignar** en borradores, **Detalles** y **Diploma PDF**) con estado de carga individual por usuario y feedback háptico, sincronizando las nuevas claves en los 8 idiomas oficiales (`es`, `en`, `fr`, `de`, `pt`, `pl`, `ro`, `bg`).
+- **Endpoint de Check-in manual administrativo (`FormationRestController.java`, `FormationCheckinFacade.java`, `FormationService.java`, `AdminCheckinRequest.java`, tests backend)**:
+  - Nuevo endpoint `POST /api/v1/formations/{formationId}/attendances/{userId}/checkin` protegido con `@PreAuthorize("hasAnyAuthority('ADMIN', 'HR_MANAGER')")` y auditoría `ADMIN_CHECKIN_FORMATION` que registra `checkInDate`, `withinWorkingHours`, actualiza el estado `isWorking` del empleado y devuelve la formación actualizada.
+
+### Seguridad & Remediación de Alertas (Dependabot & Trivy)
+- **Eliminación integral de paquetes vulnerables y dependencias legadas (`frontend/package.json`, `frontend/package-lock.json`, `WebSocketProvider.js`, `public/swagger/index.js`, `pom.xml`)**:
+  - Eliminado `sockjs-client` pasando a WebSocket nativo (`ws://`/`wss://`) directo sobre `/ws` con `@stomp/stompjs`, suprimiendo el warning de política `unload` en Chrome y las alertas de `websocket-driver` (Dependabot #163–#164 / Trivy #150–#151, #154–#156).
+  - Eliminado `swagger-ui-react` (~1,5 MB + `dompurify`) delegando `/docs` al Swagger UI nativo del backend en un contenedor seguro sandboxed (`1,54 kB`).
+  - Sustituido `source-map-explorer` por `rollup-plugin-visualizer` (`npm run analyze`), eliminando las alertas dev restantes de `glob`/`rimraf` y alcanzando **0 vulnerabilidades totales** en `npm audit` (dev + prod).
+  - Actualizados `vitest` y `@vitest/coverage-v8` (`^4.1.12`) resolviendo las alertas críticas y moderadas de `tinypool`, `vitest` y `@vitest/mocker` (Dependabot #155–#159), más override de `cross-spawn` (`^7.1.2`, Dependabot #162).
+  - Actualizado el plugin Maven `io.qameta.allure:allure-maven` de `3.1.0` a `3.2.0`.
+- **Triaje Trivy sobre Spring Framework 6.2.19 (`.trivyignore`, `SECURITY.md`)**:
+  - Documentado `CVE-2026-59281` (`EscapedErrors` XSS, Trivy #152) en `.trivyignore` y `SECURITY.md` como no alcanzable al tratarse de una SPA React con API REST JSON que solo utiliza Thymeleaf para plantillas de correo saliente.
+
+### Modernización de Librerías, Reducción de Bundle y Optimización Backend
+- **Unificación de iconos y migración de cámara QR / firma digital (`lucide-react`, `@yudiel/react-qr-scanner`, `signature_pad`, `DynamicIcon.js`, `QrScannerView.js`, `SignaturePadCanvas.js`)**:
+  - Unificados 77 archivos de `@fortawesome/*` y `react-icons` hacia `lucide-react` con tree-shaking real (reduciendo `vendor-icons` de `129,5 kB` a `32,9 kB`, ~75 % menos) y eliminado `prop-types`.
+  - Sustituido `html5-qrcode` (`345,7 kB`, sin mantenimiento) por `@yudiel/react-qr-scanner` (`QrScannerView.js`, `157,3 kB`, -54 % y soporte `BarcodeDetector` nativo).
+  - Sustituido `react-signature-canvas` (alpha) por `signature_pad` (`SignaturePadCanvas.js`) con recorte bounding box de alta densidad.
+  - Envoltorio `LazyMotion features={domAnimation} strict` con `m.*` en rutas (`App.js`, `AnalyticsDashboard.js`, `AnalyticsOverviewTab.js`, `ScannerCheckin.js`, `BottomTabBar.js`), logrando una reducción del bundle inicial `index.js` de `410,2 kB` a `311,2 kB` y de 753 a 528 paquetes npm.
+- **Carga diferida LAZY y paginación estable Spring Data (`Formation.java`, `FormationService.java`, `ExportRestController.java`, `DatabaseBackupService.java`, `SmartcheckinApplication.java`, `CheckinsTab.js`)**:
+  - Cambiadas las colecciones `documentUrls` y `attendances` de `Formation` a `FetchType.LAZY` con `@BatchSize(size = 25)` e inicialización controlada (`Hibernate.initialize`) en `FormationService`, más `@Transactional(readOnly = true)` en exportaciones y respaldos para evitar JOINs cartesianos `EAGER`.
+  - Activado `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` en `SmartcheckinApplication` y lectura compatible `res.data.page?.totalElements ?? res.data.totalElements` en `CheckinsTab.js`.
+
+### Correcciones de Bugs y Optimización
+- **Control de errores de autorización Spring Security (`ExceptionHandlerController.java`, `ExceptionHandlerControllerTests.java`)**:
+  - Añadido `@ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)` para devolver `403 Forbidden` en rechazos `@PreAuthorize` (incluyendo `AuthorizationDeniedException` en Spring Security 6.5) en lugar de ser interceptados por el manejador global como `500 Internal Server Error`.
+- **Sincronización de estado al eliminar asistentes y recarga SPA (`FormationService.java`, `FormationDetailsAdmin.js`)**:
+  - `FormationService.removeAttendee` restablece `user.setIsWorking(false)` si el asistente eliminado tenía un check-in abierto y publica `FormationAttendanceEvent`.
+  - Sustituido `window.location.reload()` tras publicar una formación desde `FormationDetailsAdmin.js` por `reloadFormation()` para una actualización fluida sin recargar la página.
+
 ## [1.6.0](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v1.6.0) - 2026-12-02
 
 ### Nuevas Funcionalidades (Check-out Manual y Descarga/Compartición Directa)

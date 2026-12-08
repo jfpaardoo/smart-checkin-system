@@ -1,13 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { BookOpen, Building2, Calendar, Clock, Download, Filter, GraduationCap, Loader2, MapPin, PieChart, RotateCcw, UserCheck, UserCog, X } from 'lucide-react';
+import DynamicIcon from '../../../components/DynamicIcon';
 import { useTranslation } from 'react-i18next';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faDownload, faSpinner, faFilter,
-  faGraduationCap, faClock,
-  faTimes, faRotateLeft, faBuilding,
-  faMapMarkerAlt, faUserTag, faChartPie,
-  faCalendarAlt, faUserCheck, faBookOpen
-} from '@fortawesome/free-solid-svg-icons';
 import { useToast } from '../../../components/ToastProvider';
 import downloadExportFile from '../../../util/downloadExportFile';
 import GlassDropdown from '../../../components/GlassDropdown';
@@ -159,7 +153,7 @@ export default function AdvancedExportModal({
   const modalTitle = (
     <div className="flex items-center gap-3">
       <div className="p-2.5 rounded-2xl bg-[#b3c34c]/25 text-[#73841e] text-lg flex items-center justify-center shadow-xs">
-        <FontAwesomeIcon icon={faDownload} />
+        <Download size="1em"   aria-hidden="true"/>
       </div>
       <div>
         <h5 className="font-bold text-slate-800 dark:text-slate-100 m-0 text-base sm:text-lg">
@@ -192,7 +186,7 @@ export default function AdvancedExportModal({
               onClick={toggle}
               className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl text-slate-700 dark:text-slate-200 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
             >
-              <FontAwesomeIcon icon={faTimes} className="text-slate-500 dark:text-slate-400" />
+              <X size="1em"  className="text-slate-500 dark:text-slate-400"  aria-hidden="true"/>
               <span>{t('common.cancel', 'Cancelar')}</span>
             </button>
 
@@ -202,7 +196,7 @@ export default function AdvancedExportModal({
               onClick={handleGenerateExport}
               className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl text-white bg-[#7a8a18] hover:bg-[#687614] border-0 shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
-              <FontAwesomeIcon icon={isExporting ? faSpinner : faDownload} spin={isExporting} />
+              <DynamicIcon icon={isExporting ? Loader2 : Download} spin={isExporting} />
               <span>
                 {isExporting ? t('common.generating', 'Generando...') : t('analytics.downloadReport', 'Generar y Descargar')}
               </span>
@@ -231,7 +225,7 @@ export default function AdvancedExportModal({
                     }`}
                 >
                   <div className={`p-2 rounded-xl text-base flex-shrink-0 ${isSelected ? 'bg-[#8a9b1c] text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}>
-                    <FontAwesomeIcon icon={item.icon} />
+                    <DynamicIcon icon={item.icon} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
@@ -272,7 +266,7 @@ export default function AdvancedExportModal({
                     : 'border-slate-200/80 dark:border-slate-700/80 bg-white/70 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'
                     }`}
                 >
-                  <FontAwesomeIcon icon={fmt.icon} className={`text-lg ${fmt.iconColor}`} />
+                  <DynamicIcon icon={fmt.icon} className={`text-lg ${fmt.iconColor}`} />
                   <span className="font-bold text-xs">{fmt.label}</span>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 leading-none">{fmt.sublabel}</span>
                 </button>
@@ -285,7 +279,7 @@ export default function AdvancedExportModal({
         <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
-              <FontAwesomeIcon icon={faFilter} className="text-[#8a9b1c]" />
+              <Filter size="1em"  className="text-[#8a9b1c]"  aria-hidden="true"/>
               <span>3. {t('analytics.customizeFilters', 'Filtros Dinámicos')}</span>
               {activeFiltersCount > 0 && (
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#8a9b1c] text-white">
@@ -299,7 +293,7 @@ export default function AdvancedExportModal({
                 onClick={handleResetFilters}
                 className="text-[11px] font-bold text-[#73841e] dark:text-[#a1b03e] hover:underline flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
               >
-                <FontAwesomeIcon icon={faRotateLeft} />
+                <RotateCcw size="1em"   aria-hidden="true"/>
                 {t('common.reset', 'Restablecer')}
               </button>
             )}
@@ -310,7 +304,7 @@ export default function AdvancedExportModal({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               <div>
                 <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <FontAwesomeIcon icon={faUserCheck} className="text-[#8a9b1c] text-[10px]" />
+                  <UserCheck size="1em"  className="text-[#8a9b1c] text-[10px]"  aria-hidden="true"/>
                   {t('analytics.filterUserSelect', 'Empleado / Usuario (con búsqueda)')}
                 </label>
                 <GlassDropdown
@@ -325,7 +319,7 @@ export default function AdvancedExportModal({
 
               <div>
                 <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <FontAwesomeIcon icon={faBookOpen} className="text-[#8a9b1c] text-[10px]" />
+                  <BookOpen size="1em"  className="text-[#8a9b1c] text-[10px]"  aria-hidden="true"/>
                   {t('analytics.filterFormationSelect', 'Formación / Convocatoria (con búsqueda)')}
                 </label>
                 <GlassDropdown
@@ -343,7 +337,7 @@ export default function AdvancedExportModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
               <div>
                 <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <FontAwesomeIcon icon={faBuilding} className="text-[#8a9b1c] text-[9px]" />
+                  <Building2 size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
                   <span className="truncate">{t('analytics.company', 'Empresa')}</span>
                 </label>
                 <GlassDropdown
@@ -359,7 +353,7 @@ export default function AdvancedExportModal({
 
               <div>
                 <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <FontAwesomeIcon icon={faMapMarkerAlt} className="text-[#8a9b1c] text-[9px]" />
+                  <MapPin size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
                   <span className="truncate">{t('analytics.locator', 'Sede')}</span>
                 </label>
                 <GlassDropdown
@@ -376,7 +370,7 @@ export default function AdvancedExportModal({
 
               <div>
                 <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <FontAwesomeIcon icon={faUserTag} className="text-[#8a9b1c] text-[9px]" />
+                  <UserCog size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
                   <span className="truncate">{t('analytics.role', 'Rol')}</span>
                 </label>
                 <GlassDropdown
@@ -394,7 +388,7 @@ export default function AdvancedExportModal({
 
               <div>
                 <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <FontAwesomeIcon icon={faChartPie} className="text-[#8a9b1c] text-[9px]" />
+                  <PieChart size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
                   <span className="truncate">{t('analytics.perfRate', 'Tasa')}</span>
                 </label>
                 <GlassDropdown
@@ -412,7 +406,7 @@ export default function AdvancedExportModal({
 
               <div>
                 <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <FontAwesomeIcon icon={faGraduationCap} className="text-[#8a9b1c] text-[9px]" />
+                  <GraduationCap size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
                   <span className="truncate">{t('analytics.attendanceStatus', 'Asistencia')}</span>
                 </label>
                 <GlassDropdown
@@ -430,7 +424,7 @@ export default function AdvancedExportModal({
 
               <div>
                 <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <FontAwesomeIcon icon={faClock} className="text-[#8a9b1c] text-[9px]" />
+                  <Clock size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
                   <span className="truncate">{t('analytics.workStatus', 'Estado')}</span>
                 </label>
                 <GlassDropdown
@@ -449,7 +443,7 @@ export default function AdvancedExportModal({
             {/* Fila 3: Rango de Fechas */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
               <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1 m-0 whitespace-nowrap">
-                <FontAwesomeIcon icon={faCalendarAlt} className="text-[#8a9b1c] text-[10px]" />
+                <Calendar size="1em"  className="text-[#8a9b1c] text-[10px]"  aria-hidden="true"/>
                 {t('analytics.dateRange', 'Rango de fechas:')}
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full flex-1 max-w-full">

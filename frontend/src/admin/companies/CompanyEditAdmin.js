@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { Building2, Info, Map, Save } from 'lucide-react';
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { FaBuilding, FaSave, FaMapMarkedAlt, FaInfoCircle } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import { useToast } from "../../components/ToastProvider";
 import { CardGhostLoader } from "../../components/GhostLoader";
@@ -102,7 +102,7 @@ export default function CompanyEditAdmin() {
     <div className="da-container">
       <div className="da-card" style={{ maxWidth: "760px", margin: "2rem auto", padding: "40px" }}>
         <GlassFormHeader
-          icon={FaBuilding}
+          icon={Building2}
           title={isNew ? t("companies.newTitle", "Nueva Empresa") : t("companies.editTitle", "Editar Empresa")}
           subtitle={isNew
             ? t("companies.newSubtitle", "Registra una nueva empresa o centro de trabajo en la plataforma")
@@ -149,7 +149,7 @@ export default function CompanyEditAdmin() {
             <div className="flex items-center justify-between border-b border-slate-200/50 dark:border-slate-700/50 pb-3">
               <div>
                 <h5 className="text-sm font-bold text-slate-800 dark:text-slate-100 m-0 flex items-center gap-2">
-                  <FaMapMarkedAlt className="text-blue-500 text-base" /> {t("companies.geofenceTitle", "Control de Ubicación y Geofencing")}
+                  <Map size="1em" className="text-blue-500 text-base"  aria-hidden="true"/> {t("companies.geofenceTitle", "Control de Ubicación y Geofencing")}
                 </h5>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0 mt-0.5">
                   {t("companies.geofenceSubtitle", "Busca la sede, haz clic en el mapa o usa GPS para fijar el perímetro de fichaje.")}
@@ -226,7 +226,7 @@ export default function CompanyEditAdmin() {
             </div>
 
             <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0 flex items-center gap-1.5">
-              <FaInfoCircle className="text-blue-500 flex-shrink-0" />
+              <Info size="1em" className="text-blue-500 flex-shrink-0"  aria-hidden="true"/>
               <span>{t("companies.geofenceHelp", "Si se configuran las coordenadas GPS, los empleados asignados a esta sede solo podrán fichar dentro del radio establecido.")}</span>
             </p>
           </div>
@@ -244,7 +244,7 @@ export default function CompanyEditAdmin() {
               variant="primary"
               loading={saving}
               loadingText={t("common.saving", "Guardando...")}
-              icon={FaSave}
+              icon={Save}
               className="px-6 py-2.5 text-sm font-semibold rounded-2xl shadow-md w-full sm:w-auto"
             >
               {isNew ? t("companies.createBtn", "Crear Empresa") : t("companies.saveBtn", "Guardar Cambios")}

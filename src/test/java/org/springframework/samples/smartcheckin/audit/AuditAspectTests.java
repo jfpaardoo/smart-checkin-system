@@ -17,7 +17,6 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.lang.annotation.Annotation;
 
-@SuppressWarnings("null")
 class AuditAspectTests {
 
     private AuditLogRepository auditLogRepository;

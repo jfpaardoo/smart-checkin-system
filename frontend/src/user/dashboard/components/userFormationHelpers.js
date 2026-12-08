@@ -1,11 +1,7 @@
 import dayjs from 'dayjs';
+import { Award, Calendar, GraduationCap } from 'lucide-react';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/es';
-import {
-  faAward,
-  faCalendarAlt,
-  faGraduationCap
-} from '@fortawesome/free-solid-svg-icons';
 
 dayjs.extend(relativeTime);
 
@@ -16,9 +12,9 @@ export function getThemeClasses(isInProgress, isCompleted) {
 }
 
 export function getFormationIcon(isCompleted, isScheduled) {
-  if (isCompleted) return faAward;
-  if (isScheduled) return faCalendarAlt;
-  return faGraduationCap;
+  if (isCompleted) return Award;
+  if (isScheduled) return Calendar;
+  return GraduationCap;
 }
 
 export function combineFormations(attendances, allPublishedFormations) {

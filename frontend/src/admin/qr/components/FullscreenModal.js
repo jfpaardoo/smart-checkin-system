@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { Check, Copy, Lightbulb, Moon, Sun, X } from 'lucide-react';
+import DynamicIcon from '../../../components/DynamicIcon';
 import { QRCodeCanvas } from 'qrcode.react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faMoon, faSun, faTimes, faCopy, faCheck, faLightbulb } from '@fortawesome/free-solid-svg-icons';
 import SecureCaptureShield from '../../../components/SecureCaptureShield';
 import soundAndHaptics from '../../../util/soundAndHaptics';
 import { useToast } from '../../../components/ToastProvider';
@@ -44,7 +44,7 @@ const FullscreenHeader = ({ formationTitle, isFlashlightMode, onToggleMode, onCl
                 }`}
                 title={isFlashlightMode ? t('qr.switchDark', 'Modo Oscuro') : t('qr.switchFlashlight', 'Modo Linterna / Blanco Total')}
             >
-                <FontAwesomeIcon icon={isFlashlightMode ? faMoon : faSun} className={isFlashlightMode ? "text-amber-300" : "text-amber-400"} />
+                <DynamicIcon icon={isFlashlightMode ? Moon : Sun} className={isFlashlightMode ? "text-amber-300" : "text-amber-400"} />
                 <span className="text-[11px] font-semibold">{isFlashlightMode ? t('qr.cinemaMode', 'Cine') : t('qr.lightMode', 'Luz Máx')}</span>
             </button>
 
@@ -58,7 +58,7 @@ const FullscreenHeader = ({ formationTitle, isFlashlightMode, onToggleMode, onCl
                 }`}
                 title={t('qr.closeFullscreen', 'Cerrar pantalla completa (Tecla Esc o F)')}
             >
-                <FontAwesomeIcon icon={faTimes} className="text-base" />
+                <X size="1em"  className="text-base"  aria-hidden="true"/>
             </button>
         </div>
     </div>
@@ -162,7 +162,7 @@ const FullscreenPinFooter = ({ isFlashlightMode, totpToken, progress, isEnding, 
                             title={copied ? t('qr.pinCopiedTooltip', '¡PIN copiado al portapapeles!') : t('qr.copyPinTooltip', 'Copiar PIN de 6 dígitos')}
                             aria-label={t('qr.copyPin', 'Copiar PIN')}
                         >
-                            <FontAwesomeIcon icon={copied ? faCheck : faCopy} className="text-xs" />
+                            <DynamicIcon icon={copied ? Check : Copy} className="text-xs" />
                         </button>
                     );
                 })()}
@@ -192,7 +192,7 @@ const FullscreenPinFooter = ({ isFlashlightMode, totpToken, progress, isEnding, 
                     ? 'bg-slate-100 border-slate-200 text-slate-600' 
                     : 'bg-slate-800/80 border-slate-700/60 text-slate-300'
             }`}>
-                <FontAwesomeIcon icon={faLightbulb} className="text-amber-400 text-xs shrink-0" />
+                <Lightbulb size="1em"  className="text-amber-400 text-xs shrink-0"  aria-hidden="true"/>
                 <span>{t('qr.pressKey', 'Presiona')} <kbd className={`font-mono font-bold px-1 rounded border text-[9px] sm:text-[10px] ${
                     isFlashlightMode ? 'bg-white text-slate-700 border-slate-300' : 'bg-slate-700 text-slate-200 border-slate-600'
                 }`}>F</kbd> {t('qr.or', 'o')} <kbd className={`font-mono font-bold px-1 rounded border text-[9px] sm:text-[10px] ${

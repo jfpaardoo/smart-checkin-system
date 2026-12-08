@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FaEye, FaEyeSlash, FaUserPlus } from 'react-icons/fa';
+import { Eye, EyeOff, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import GlassDropdown from '../../../components/GlassDropdown';
 
@@ -18,7 +18,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
           className="inline-flex items-center justify-center p-4 rounded-full mb-3 shadow-sm" 
           style={{ background: 'rgba(179, 195, 76, 0.2)', color: '#8fa228' }}
         >
-          <FaUserPlus className="text-2xl" />
+          <UserPlus size="1em" className="text-2xl"  aria-hidden="true"/>
         </div>
         <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 mb-1">
           {t('register.title', 'Solicitud de Registro')}
@@ -191,7 +191,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
               tabIndex="-1"
               aria-label={showPassword ? t('register.hidePasswordVisibility', 'Ocultar contraseña') : t('register.showPasswordVisibility', 'Mostrar contraseña')}
             >
-              {showPassword ? <FaEyeSlash /> : <FaEye />}
+              {showPassword ? <EyeOff size="1em"  aria-hidden="true"/> : <Eye size="1em"  aria-hidden="true"/>}
             </button>
           </div>
         </div>
@@ -221,7 +221,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
               tabIndex="-1"
               aria-label={showConfirmPassword ? t('register.hidePasswordVisibility', 'Ocultar contraseña') : t('register.showPasswordVisibility', 'Mostrar contraseña')}
             >
-              {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
+              {showConfirmPassword ? <EyeOff size="1em"  aria-hidden="true"/> : <Eye size="1em"  aria-hidden="true"/>}
             </button>
           </div>
         </div>
@@ -268,7 +268,7 @@ export default function RegisterForm({ form, companies = [], handleChange, handl
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
               </svg>
-            ) : <FaUserPlus />}
+            ) : <UserPlus size="1em"  aria-hidden="true"/>}
             <span>{loading ? t('register.sending', 'Enviando...') : t('register.submit', 'Solicitar Registro')}</span>
           </button>
         </div>

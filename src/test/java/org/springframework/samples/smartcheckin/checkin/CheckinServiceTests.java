@@ -24,7 +24,6 @@ import org.springframework.samples.smartcheckin.storage.SignatureStorageService;
 import org.springframework.samples.smartcheckin.user.User;
 import org.springframework.samples.smartcheckin.user.UserRepository;
 
-@SuppressWarnings("null")
 @ExtendWith(MockitoExtension.class)
 class CheckinServiceTests {
 

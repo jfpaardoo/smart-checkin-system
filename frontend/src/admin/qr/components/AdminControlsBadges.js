@@ -1,6 +1,5 @@
 import React from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSun, faExpand } from '@fortawesome/free-solid-svg-icons';
+import { Maximize2, Sun } from 'lucide-react';
 
 export default function AdminControlsBadges({
     adminCoords,
@@ -30,9 +29,9 @@ export default function AdminControlsBadges({
                     className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold text-slate-800 bg-[#b3c34c] hover:bg-[#c4d650] active:scale-95 transition-all shadow-md mt-1 cursor-pointer border border-white/60"
                     title={t('qr.fullscreenHint', 'Alternar pantalla completa (Atajo: F)')}
                 >
-                    <FontAwesomeIcon icon={faSun} className="text-amber-700" />
+                    <Sun size="1em"  className="text-amber-700"  aria-hidden="true"/>
                     <span>{t('qr.maxBrightnessBtn', 'Modo Brillo Máximo')}</span>
-                    <FontAwesomeIcon icon={faExpand} className="text-xs opacity-75" />
+                    <Maximize2 size="1em"  className="text-xs opacity-75"  aria-hidden="true"/>
                 </button>
             )}
         </div>

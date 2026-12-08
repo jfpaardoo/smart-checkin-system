@@ -1,12 +1,14 @@
 import React from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { FaArrowLeft } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 
 function renderHeaderIcon(Icon) {
   if (!Icon) return null;
   if (React.isValidElement(Icon)) return Icon;
-  if (typeof Icon === 'function') return <Icon size={26} />;
+  if (typeof Icon === 'function' || (typeof Icon === 'object' && Icon?.$$typeof)) {
+    return <Icon size={26} aria-hidden="true" />;
+  }
   return Icon;
 }
 
@@ -38,7 +40,7 @@ export default function GlassFormHeader({
     if (backUrl) {
       return (
         <Link to={backUrl} className={buttonClasses} title={t('common.back', 'Volver')}>
-          <FaArrowLeft size={16} />
+          <ArrowLeft size={16}  aria-hidden="true"/>
         </Link>
       );
     }
@@ -51,7 +53,7 @@ export default function GlassFormHeader({
           className={buttonClasses}
           title={t('common.back', 'Volver')}
         >
-          <FaArrowLeft size={16} />
+          <ArrowLeft size={16}  aria-hidden="true"/>
         </button>
       );
     }

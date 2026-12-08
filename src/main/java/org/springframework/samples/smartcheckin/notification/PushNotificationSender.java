@@ -11,7 +11,6 @@ import org.springframework.samples.smartcheckin.user.User;
 import org.springframework.samples.smartcheckin.user.UserRepository;
 import org.springframework.stereotype.Component;
 
-@SuppressWarnings("null")
 @Component
 public class PushNotificationSender implements NotificationSender {
 

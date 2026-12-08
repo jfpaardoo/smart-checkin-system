@@ -1,6 +1,5 @@
 import React from "react";
-import PropTypes from "prop-types";
-import { FaFingerprint, FaKey, FaArrowLeft, FaShieldAlt } from "react-icons/fa";
+import { ArrowLeft, Fingerprint, KeyRound, ShieldCheck } from 'lucide-react';
 
 export default function PasskeyVerifyLoginForm({
   username,
@@ -16,7 +15,7 @@ export default function PasskeyVerifyLoginForm({
     <div className="flex flex-col gap-5 text-center">
       <div>
         <div className="w-16 h-16 rounded-3xl bg-[#b3c34c]/20 border border-[#b3c34c]/40 flex items-center justify-center mx-auto mb-3 text-[#73841e] dark:text-[#d4e84a] text-3xl shadow-inner">
-          <FaFingerprint />
+          <Fingerprint size="1em"  aria-hidden="true"/>
         </div>
         <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 mb-1">
           {t('login.passkeyRequiredHeader', 'Verificación de Llave de Acceso')}
@@ -38,7 +37,7 @@ export default function PasskeyVerifyLoginForm({
         disabled={loading}
         className={`${glassButtonClass} disabled:opacity-50`}
       >
-        <FaKey className="text-sm" />
+        <KeyRound size="1em" className="text-sm"  aria-hidden="true"/>
         <span>{loading ? t('passkeys.registering', 'Verificando...') : t('login.verifyPasskeyBtn', 'Verificar con Llave de Acceso')}</span>
       </button>
 
@@ -50,7 +49,7 @@ export default function PasskeyVerifyLoginForm({
             disabled={loading}
             className="text-xs text-[#73841e] dark:text-[#d4e84a] hover:underline font-semibold flex items-center justify-center gap-1.5 border-0 bg-transparent cursor-pointer"
           >
-            <FaShieldAlt className="text-[11px]" />
+            <ShieldCheck size="1em" className="text-[11px]"  aria-hidden="true"/>
             <span>{t('login.use2FAInstead', '¿No tienes tu llave? Usar código de verificación 2FA')}</span>
           </button>
         )}
@@ -61,21 +60,10 @@ export default function PasskeyVerifyLoginForm({
           disabled={loading}
           className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors flex items-center justify-center gap-1.5 border-0 bg-transparent cursor-pointer pt-1"
         >
-          <FaArrowLeft className="text-[10px]" />
+          <ArrowLeft size="1em" className="text-[10px]"  aria-hidden="true"/>
           <span>{t('login.backToLogin', 'Volver al inicio de sesión')}</span>
         </button>
       </div>
     </div>
   );
 }
-
-PasskeyVerifyLoginForm.propTypes = {
-  username: PropTypes.string.isRequired,
-  loading: PropTypes.bool,
-  onVerify: PropTypes.func.isRequired,
-  canFallbackTo2FA: PropTypes.bool,
-  onFallbackTo2FA: PropTypes.func,
-  onCancel: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired,
-  glassButtonClass: PropTypes.string
-};

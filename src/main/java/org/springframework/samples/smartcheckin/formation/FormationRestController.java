@@ -229,6 +229,21 @@ public class FormationRestController {
         }
     }
 
+    @PostMapping("/{formationId}/attendances/{userId}/checkin")
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'HR_MANAGER')")
+    public ResponseEntity<Object> adminCheckinAttendee(
+            @PathVariable Integer formationId,
+            @PathVariable Integer userId,
+            @RequestBody(required = false) AdminCheckinRequest request) {
+        try {
+            Boolean withinWorkingHours = request == null || !Boolean.FALSE.equals(request.getWithinWorkingHours());
+            Formation formation = facade.adminCheckinAttendee(formationId, userId, withinWorkingHours);
+            return ResponseEntity.ok(formation);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of(MESSAGE_KEY, e.getMessage()));
+        }
+    }
+
     @PostMapping("/{formationId}/attendances/{userId}/checkout")
     @PreAuthorize("hasAnyAuthority('ADMIN', 'HR_MANAGER')")
     public ResponseEntity<Object> adminCheckoutAttendee(

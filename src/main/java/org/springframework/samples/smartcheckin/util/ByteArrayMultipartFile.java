@@ -11,7 +11,6 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-@SuppressWarnings("null")
 public class ByteArrayMultipartFile implements MultipartFile {
 
     private final String name;

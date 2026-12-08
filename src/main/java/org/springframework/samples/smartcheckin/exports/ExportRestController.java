@@ -11,6 +11,7 @@ import org.springframework.samples.smartcheckin.formation.FormationAttendance;
 import org.springframework.samples.smartcheckin.formation.FormationAttendanceRepository;
 import org.springframework.samples.smartcheckin.formation.FormationRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -50,7 +51,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @RestController
-@SuppressWarnings("null")
 @RequestMapping("/api/v1/exports")
 public class ExportRestController {
 
@@ -92,6 +92,7 @@ public class ExportRestController {
 
     @GetMapping("/formations/{id}/official-sheet")
     @PreAuthorize("hasAnyAuthority('ADMIN', 'HR_MANAGER')")
+    @Transactional(readOnly = true)
     public ResponseEntity<byte[]> exportOfficialFormationSheet(
             @PathVariable Integer id,
             @RequestParam(required = false) String formationWord,
@@ -273,6 +274,7 @@ public class ExportRestController {
 
     @GetMapping("/formations/{format}")
     @PreAuthorize("hasAnyAuthority('ADMIN', 'HR_MANAGER')")
+    @Transactional(readOnly = true)
     public ResponseEntity<byte[]> exportFormations(
             @PathVariable String format,
             @RequestParam(required = false) String search,

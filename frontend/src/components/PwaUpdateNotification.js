@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
+import { RefreshCw, Rocket, X } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, LazyMotion, domAnimation, m } from "framer-motion";
-import { FaSyncAlt, FaTimes, FaRocket } from "react-icons/fa";
 
 export default function PwaUpdateNotification() {
   const { t } = useTranslation();
@@ -155,7 +155,7 @@ export default function PwaUpdateNotification() {
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#8a9e29] to-[#b3c34c] text-slate-950 flex items-center justify-center text-lg shrink-0 shadow-md">
-                  <FaRocket className="animate-pulse" />
+                  <Rocket size="1em" className="animate-pulse"  aria-hidden="true"/>
                 </div>
                 <div className="flex flex-col min-w-0">
                   <p className="text-sm font-bold text-slate-900 dark:text-white mb-0 truncate">
@@ -174,7 +174,7 @@ export default function PwaUpdateNotification() {
                   disabled={isUpdating}
                   className="px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md hover:scale-105 active:scale-95 transition-transform flex items-center gap-1.5 cursor-pointer disabled:opacity-50 border-0 bg-gradient-to-r from-[#b3c34c] to-[#9eb038] hover:from-[#a2b144] hover:to-[#8d9e2e] text-slate-950"
                 >
-                  <FaSyncAlt className={isUpdating ? "animate-spin text-xs" : "text-xs"} />
+                  <RefreshCw size="1em" className={isUpdating ? "animate-spin text-xs" : "text-xs"}  aria-hidden="true"/>
                   <span>{isUpdating ? t('pwa.updating', 'Actualizando...') : t('pwa.updateBtn', 'Actualizar')}</span>
                 </button>
 
@@ -184,7 +184,7 @@ export default function PwaUpdateNotification() {
                   className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors border-0 bg-transparent cursor-pointer p-0"
                   title={t('common.close', 'Cerrar')}
                 >
-                  <FaTimes className="text-xs" />
+                  <X size="1em" className="text-xs"  aria-hidden="true"/>
                 </button>
               </div>
             </div>

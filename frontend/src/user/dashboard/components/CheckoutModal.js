@@ -1,9 +1,10 @@
 import React, { useState, useRef } from 'react';
+import { Camera, Keyboard, QrCode, RefreshCw } from 'lucide-react';
+import DynamicIcon from '../../../components/DynamicIcon';
 import GlassModal from '../../../components/GlassModal';
 import { useTranslation } from 'react-i18next';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCamera, faCameraRotate, faKeyboard, faQrcode } from '@fortawesome/free-solid-svg-icons';
 import { useQrScanner } from '../../../hooks/useQrScanner';
+import QrScannerView from '../../../components/QrScannerView';
 import GlassDropdown from '../../../components/GlassDropdown';
 import ManualCheckinForm from '../../checkin/components/ManualCheckinForm';
 import SignatureStep from '../../checkin/components/SignatureStep';
@@ -30,6 +31,8 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
     toggleCamera,
     facingMode,
     isScannerReady,
+    scannerKey,
+    handleDecodedScan,
     resumeScanning,
     resetScannerState,
     stopScannerSafely
@@ -53,11 +56,11 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
   const handleClose = () => {
     const el = document.getElementById('checkout-qr-reader');
     if (el) el.innerHTML = '';
-    void stopScannerSafely();
+    stopScannerSafely();
     setStep(initialStep);
     setIsManualCheckout(false);
     validatedTokenRef.current = '';
-    void resetScannerState();
+    resetScannerState();
     onClose();
   };
 
@@ -75,7 +78,7 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
               : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
           }`}
         >
-          <FontAwesomeIcon icon={faQrcode} className={!isManualCheckout ? 'text-[#73841e] dark:text-[#d4e84a]' : ''} />
+          <QrCode size="1em"  className={!isManualCheckout ? 'text-[#73841e] dark:text-[#d4e84a]' : ''}  aria-hidden="true"/>
           <span>{t('dashboard.scanQrTab', 'Escanear QR')}</span>
         </button>
         <button
@@ -87,7 +90,7 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
               : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
           }`}
         >
-          <FontAwesomeIcon icon={faKeyboard} className={isManualCheckout ? 'text-[#73841e] dark:text-[#d4e84a]' : ''} />
+          <Keyboard size="1em"  className={isManualCheckout ? 'text-[#73841e] dark:text-[#d4e84a]' : ''}  aria-hidden="true"/>
           <span>{t('dashboard.manualCodeTab', 'Código Manual')}</span>
         </button>
       </div>
@@ -113,7 +116,7 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
                 ? t('checkin.useFrontCamera', 'Cambiar a cámara frontal')
                 : t('checkin.useBackCamera', 'Cambiar a cámara trasera')}
             >
-              <FontAwesomeIcon icon={faCameraRotate} />
+              <RefreshCw size="1em"   aria-hidden="true"/>
               <span className="text-[11px]">
                 {facingMode === 'environment'
                   ? t('dashboard.frontCameraShort', 'Frontal')
@@ -127,11 +130,19 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
           >
             {!isScannerReady && (
               <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-slate-900 text-slate-200 p-3">
-                <FontAwesomeIcon icon={faCamera} className="fa-spin text-2xl text-emerald-400" />
+                <DynamicIcon icon={Camera} className="fa-spin text-2xl text-emerald-400" />
                 <p className="text-xs font-semibold text-slate-300 mb-0">{t('checkin.startingCamera', 'Iniciando cámara...')}</p>
               </div>
             )}
-            <div id="checkout-qr-reader" className="w-full h-full" />
+            <div id="checkout-qr-reader" className="w-full h-full">
+              <QrScannerView
+                enabled={isOpen && step === 'scan' && !isManualCheckout}
+                selectedCameraId={selectedCameraId}
+                facingMode={facingMode}
+                scanKey={scannerKey}
+                onScan={handleDecodedScan}
+              />
+            </div>
           </div>
 
           <div className="text-center mt-2">

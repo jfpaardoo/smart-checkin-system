@@ -14,7 +14,6 @@ import java.util.Base64;
 import org.springframework.scheduling.annotation.Scheduled;
 
 @Service
-@SuppressWarnings("null")
 public class PasswordResetService {
 
     private static final int EXPIRATION_MINUTES = 15;

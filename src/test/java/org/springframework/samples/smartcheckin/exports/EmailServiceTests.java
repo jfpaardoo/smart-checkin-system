@@ -13,7 +13,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mail.javamail.JavaMailSender;
 
-@SuppressWarnings("null")
 @ExtendWith(MockitoExtension.class)
 class EmailServiceTests {
 
@@ -36,7 +35,7 @@ class EmailServiceTests {
         MimeMessage mimeMessage = mock(MimeMessage.class);
         when(javaMailSender.createMimeMessage()).thenReturn(mimeMessage);
 
-        byte[] attachmentBytes = new byte[]{1, 2, 3};
+        byte[] attachmentBytes = {1, 2, 3};
         emailService.sendEmailWithAttachment(TEST_EMAIL, SUBJECT, "Body", attachmentBytes, "test.pdf");
 
         verify(javaMailSender, times(1)).send(mimeMessage);
@@ -57,7 +56,7 @@ class EmailServiceTests {
         MimeMessage mimeMessage = mock(MimeMessage.class);
         when(javaMailSender.createMimeMessage()).thenReturn(mimeMessage);
 
-        byte[] attachmentBytes = new byte[]{1, 2, 3};
+        byte[] attachmentBytes = {1, 2, 3};
         emailService.sendEmailWithAttachment(TEST_EMAIL, SUBJECT, "Body", attachmentBytes, null);
 
         verify(javaMailSender, times(1)).send(mimeMessage);

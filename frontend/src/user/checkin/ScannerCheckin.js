@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Briefcase, CalendarCheck, Camera, CheckCircle2, Keyboard, Loader2, MapPin, Moon, QrCode, RefreshCw, Smartphone } from 'lucide-react';
+import DynamicIcon from '../../components/DynamicIcon';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faQrcode, faKeyboard, faCalendarCheck, faSpinner, faLocationDot, faCheckCircle, faCameraRotate, faCamera, faBriefcase, faMoon } from '@fortawesome/free-solid-svg-icons';
+import { m } from 'framer-motion';
 import { useToast } from '../../components/ToastProvider';
 import api from '../../services/api';
 import ManualCheckinForm from './components/ManualCheckinForm';
@@ -11,11 +11,11 @@ import SignatureStep from './components/SignatureStep';
 import GlassDropdown from '../../components/GlassDropdown';
 import GlassModal from '../../components/GlassModal';
 import { useQrScanner } from '../../hooks/useQrScanner';
+import QrScannerView from '../../components/QrScannerView';
 import { formatDate } from '../../util/dateUtils';
 import { saveOfflineCheckin, initOfflineSync } from '../../util/offlineQueue';
 import soundAndHaptics from '../../util/soundAndHaptics';
 import { isAppStandalone, executeOrOpenInstall } from '../../util/pwaHelper';
-import { FaMobileAlt } from 'react-icons/fa';
 
 const parseRawInput = (rawInput) => {
   try {
@@ -116,6 +116,8 @@ export default function ScannerCheckin() {
     toggleCamera, 
     facingMode,
     isScannerReady,
+    scannerKey,
+    handleDecodedScan,
     resumeScanning
   } = useQrScanner(
     "qr-reader",
@@ -221,7 +223,7 @@ export default function ScannerCheckin() {
       {loading && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm">
           <div className="bg-white/95 dark:bg-slate-800/95 backdrop-blur-xl rounded-[28px] p-8 border border-white/40 dark:border-white/10 shadow-2xl text-center flex flex-col items-center gap-4 max-w-[320px] w-full mx-4 animate-in fade-in zoom-in-95 duration-200">
-            <FontAwesomeIcon icon={faSpinner} className="fa-spin text-4xl text-[#b3c34c]" />
+            <DynamicIcon icon={Loader2} className="fa-spin text-4xl text-[#b3c34c]" />
             <p className="text-slate-800 dark:text-slate-100 font-bold mb-0 text-base">
               {t('checkin.processing', 'Procesando registro...')}
             </p>
@@ -246,7 +248,7 @@ export default function ScannerCheckin() {
                   : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
               }`}
             >
-              <FontAwesomeIcon icon={faBriefcase} className={withinWorkingHours ? 'text-[#73841e] dark:text-[#d4e84a]' : ''} />
+              <Briefcase size="1em"  className={withinWorkingHours ? 'text-[#73841e] dark:text-[#d4e84a]' : ''}  aria-hidden="true"/>
               <span>{t('checkin.insideWorkingHours', 'Dentro de horario')}</span>
             </button>
 
@@ -259,7 +261,7 @@ export default function ScannerCheckin() {
                   : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
               }`}
             >
-              <FontAwesomeIcon icon={faMoon} className={!withinWorkingHours ? 'text-amber-500' : ''} />
+              <Moon size="1em"  className={!withinWorkingHours ? 'text-amber-500' : ''}  aria-hidden="true"/>
               <span>{t('checkin.outsideWorkingHours', 'Fuera de horario')}</span>
             </button>
           </div>
@@ -267,7 +269,7 @@ export default function ScannerCheckin() {
 
         <div className={isScanningEnabled ? 'block' : 'hidden'}>
           <div className="text-center mb-6">
-            <FontAwesomeIcon icon={faQrcode} size="3x" className="mb-4 text-[#b3c34c]" />
+            <QrCode  size={40} className="mb-4 text-[#b3c34c]"  aria-hidden="true"/>
             <h2 className="text-slate-800 dark:text-slate-100 font-bold text-2xl sm:text-3xl mb-2">
               {t('checkin.scanQr', 'Escanear el QR')}
             </h2>
@@ -278,7 +280,7 @@ export default function ScannerCheckin() {
             <div className="flex items-center justify-center gap-2 mb-3 mx-auto max-w-[380px]">
               {gpsStatus === 'granted' ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
-                  <FontAwesomeIcon icon={faCheckCircle} className="text-emerald-500" />
+                  <CheckCircle2 size="1em"  className="text-emerald-500"  aria-hidden="true"/>
                   {t('checkin.gpsActive', 'Ubicación GPS verificada')}
                 </span>
               ) : (
@@ -288,7 +290,7 @@ export default function ScannerCheckin() {
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition shadow-2xs cursor-pointer"
                   title={t('checkin.enableGpsTooltip', 'Pulsa para conceder permiso de ubicación')}
                 >
-                  <FontAwesomeIcon icon={faLocationDot} className="text-amber-600" />
+                  <MapPin size="1em"  className="text-amber-600"  aria-hidden="true"/>
                   {t('checkin.enableGps', 'Permitir acceso a ubicación GPS')}
                 </button>
               )}
@@ -316,7 +318,7 @@ export default function ScannerCheckin() {
                   ? t('checkin.useFrontCamera', 'Cambiar a cámara frontal') 
                   : t('checkin.useBackCamera', 'Cambiar a cámara trasera')}
               >
-                <FontAwesomeIcon icon={faCameraRotate} />
+                <RefreshCw size="1em"   aria-hidden="true"/>
                 <span className="hidden sm:inline">
                   {facingMode === 'environment' 
                     ? t('checkin.useFrontCamera', 'Frontal') 
@@ -328,13 +330,21 @@ export default function ScannerCheckin() {
             <div className="w-full max-w-[360px] aspect-square bg-black rounded-2xl overflow-hidden shadow-md relative flex items-center justify-center border border-white/20">
               {!isScannerReady && (
                 <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-slate-900 text-slate-200 p-4">
-                  <FontAwesomeIcon icon={faCamera} className="fa-spin text-3xl text-emerald-400" />
+                  <DynamicIcon icon={Camera} className="fa-spin text-3xl text-emerald-400" />
                   <p className="text-xs font-semibold text-slate-300 mb-0">
                     {t('checkin.startingCamera', 'Iniciando cámara...')}
                   </p>
                 </div>
               )}
-              <div id="qr-reader" className="w-full h-full" />
+              <div id="qr-reader" className="w-full h-full">
+                <QrScannerView
+                  enabled={isScanningEnabled}
+                  selectedCameraId={selectedCameraId}
+                  facingMode={facingMode}
+                  scanKey={scannerKey}
+                  onScan={handleDecodedScan}
+                />
+              </div>
             </div>
 
             <div className="mt-6 pt-2 flex flex-col items-center gap-3 w-full">
@@ -343,7 +353,7 @@ export default function ScannerCheckin() {
                 className="da-btn da-btn-secondary py-3 px-4 w-full max-w-[360px] text-xs sm:text-sm" 
                 onClick={() => setIsManualInput(true)}
               >
-                <FontAwesomeIcon icon={faKeyboard} className="mr-2" />
+                <Keyboard size="1em"  className="mr-2"  aria-hidden="true"/>
                 {t('checkin.cantScan', '¿No puedes escanear? Ingresar código manualmente')}
               </button>
 
@@ -353,7 +363,7 @@ export default function ScannerCheckin() {
                   onClick={executeOrOpenInstall}
                   className="py-2.5 px-4 w-full max-w-[360px] rounded-2xl bg-white/60 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
                 >
-                  <FaMobileAlt className="text-[#7a8a18] dark:text-[#d4e157]" size={14} />
+                  <Smartphone className="text-[#7a8a18] dark:text-[#d4e157]" size={14}  aria-hidden="true"/>
                   <span>{t('pwa.scannerPrompt', 'Instalar App en el móvil para fichar más rápido')}</span>
                 </button>
               )}
@@ -364,7 +374,7 @@ export default function ScannerCheckin() {
         {isManualInput && (
           <div>
             <div className="text-center mb-6">
-              <FontAwesomeIcon icon={faKeyboard} size="3x" className="mb-4 text-[#b3c34c]" />
+              <Keyboard  size={40} className="mb-4 text-[#b3c34c]"  aria-hidden="true"/>
               <h2 className="text-slate-800 dark:text-slate-100 font-bold text-3xl mb-2">
                 {t('checkin.manualCheckinOrOut', 'Registro Manual (Entrada / Salida)')}
               </h2>
@@ -411,21 +421,21 @@ export default function ScannerCheckin() {
         <div className="text-center py-4">
           <div className="mb-4 flex justify-center">
             {/* Framer Motion Check Success Animation */}
-            <motion.div
+            <m.div
               initial={{ scale: 0, rotate: -45 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', damping: 15, stiffness: 300, delay: 0.1 }}
               className="inline-flex items-center justify-center rounded-full shadow-lg p-4 bg-[#b3c34c]/20 border-2 border-[#b3c34c]"
             >
               <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--da-primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <motion.path
+                <m.path
                   d="M20 6L9 17l-5-5"
                   initial={{ pathLength: 0 }}
                   animate={{ pathLength: 1 }}
                   transition={{ duration: 0.45, ease: 'easeOut', delay: 0.25 }}
                 />
               </svg>
-            </motion.div>
+            </m.div>
           </div>
           <h4 className="font-bold text-slate-800 dark:text-slate-100 mb-2 text-xl">
             {formationDetails?.description}
@@ -436,7 +446,7 @@ export default function ScannerCheckin() {
           {formationDetails?.formationDate && (
             <div className="p-3 mx-auto bg-white/50 dark:bg-white/5 rounded-2xl border border-white/70 dark:border-white/10 inline-block shadow-2xs backdrop-blur-md">
               <p className="mb-0 font-medium text-slate-700 dark:text-slate-200 text-sm">
-                <FontAwesomeIcon icon={faCalendarCheck} className="mr-2 text-[#b3c34c]" />
+                <CalendarCheck size="1em"  className="mr-2 text-[#b3c34c]"  aria-hidden="true"/>
                 {t('checkin.dateLabel', 'Fecha')}: {formatDate(formationDetails.formationDate)}
               </p>
             </div>

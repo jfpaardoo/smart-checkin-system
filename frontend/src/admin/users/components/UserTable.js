@@ -1,6 +1,6 @@
 import React, { memo } from "react";
+import { Check, SquarePen, Trash2, User } from 'lucide-react';
 import { Link } from "react-router-dom";
-import { FaEdit, FaTrash, FaCheck, FaUser } from 'react-icons/fa';
 import { useTranslation } from "react-i18next";
 import { TableGhostLoader } from "../../../components/GhostLoader";
 import SortableHeader from "../../../components/SortableHeader";
@@ -76,7 +76,7 @@ function UserTable({
                 <td colSpan={5} className="py-12 px-5 text-center">
                   <div className="flex flex-col items-center justify-center gap-2 py-4">
                     <div className="p-3.5 rounded-2xl bg-[#b3c34c]/10 dark:bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a]">
-                      <FaUser size={22} />
+                      <User size={22}  aria-hidden="true"/>
                     </div>
                     <p className="font-bold text-slate-700 dark:text-slate-200 text-sm m-0">
                       {t('users.noUsers', 'No se encontraron empleados')}
@@ -103,7 +103,7 @@ function UserTable({
                   <td className="py-4 px-5">
                     <div className="flex items-center gap-3">
                       <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">
-                        <FaUser size={15} />
+                        <User size={15}  aria-hidden="true"/>
                       </div>
                       <div className="min-w-0">
                         <div className="font-bold text-slate-800 dark:text-slate-100 tracking-tight leading-tight">
@@ -144,7 +144,7 @@ function UserTable({
                           title={t('common.edit', 'Editar')}
                           aria-label={t('common.edit', 'Editar')}
                         >
-                          <FaEdit size={14} />
+                          <SquarePen size={14}  aria-hidden="true"/>
                         </Link>
                         <button
                           type="button"
@@ -153,7 +153,7 @@ function UserTable({
                           title={t('common.delete', 'Eliminar')}
                           aria-label={t('common.delete', 'Eliminar')}
                         >
-                          <FaTrash size={14} />
+                          <Trash2 size={14}  aria-hidden="true"/>
                         </button>
                       </div>
                     ) : (
@@ -165,7 +165,7 @@ function UserTable({
                           title={t('users.approve', 'Aprobar')}
                           aria-label={t('users.approve', 'Aprobar')}
                         >
-                          <FaCheck size={14} />
+                          <Check size={14}  aria-hidden="true"/>
                         </button>
                         <button
                           type="button"
@@ -174,7 +174,7 @@ function UserTable({
                           title={t('users.reject', 'Rechazar')}
                           aria-label={t('users.reject', 'Rechazar')}
                         >
-                          <FaTrash size={14} />
+                          <Trash2 size={14}  aria-hidden="true"/>
                         </button>
                       </div>
                     )}
@@ -198,7 +198,7 @@ function UserTable({
         {users.length === 0 ? (
           <div className="p-8 text-center bg-white/70 dark:bg-slate-800/70 backdrop-blur-md rounded-2xl border border-white/40 dark:border-white/10 flex flex-col items-center justify-center gap-2">
             <div className="p-3.5 rounded-2xl bg-[#b3c34c]/10 dark:bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a]">
-              <FaUser size={20} />
+              <User size={20}  aria-hidden="true"/>
             </div>
             <p className="font-bold text-slate-700 dark:text-slate-200 text-sm m-0">
               {t('users.noUsers', 'No se encontraron empleados')}
@@ -213,7 +213,7 @@ function UserTable({
             <div className="flex justify-between items-start gap-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="p-2.5 rounded-2xl bg-[#b3c34c]/20 text-[#73841e] dark:text-[#d4e84a] shadow-xs flex-shrink-0">
-                  <FaUser size={15} />
+                  <User size={15}  aria-hidden="true"/>
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 mb-0.5">
@@ -249,7 +249,7 @@ function UserTable({
                     to={"/users/" + user.id}
                     title={t('common.edit', 'Editar')}
                   >
-                    <FaEdit size={14} />
+                    <SquarePen size={14}  aria-hidden="true"/>
                   </Link>
                   <button
                     type="button"
@@ -257,7 +257,7 @@ function UserTable({
                     onClick={() => handleDeleteAction?.(user)}
                     title={t('common.delete', 'Eliminar')}
                   >
-                    <FaTrash size={14} />
+                    <Trash2 size={14}  aria-hidden="true"/>
                   </button>
                 </>
               ) : (
@@ -268,7 +268,7 @@ function UserTable({
                     onClick={() => onApprove(user.id)}
                     title={t('users.approve', 'Aprobar')}
                   >
-                    <FaCheck size={14} />
+                    <Check size={14}  aria-hidden="true"/>
                   </button>
                   <button
                     type="button"
@@ -276,7 +276,7 @@ function UserTable({
                     onClick={() => onDelete(user.id)}
                     title={t('users.reject', 'Rechazar')}
                   >
-                    <FaTrash size={14} />
+                    <Trash2 size={14}  aria-hidden="true"/>
                   </button>
                 </>
               )}

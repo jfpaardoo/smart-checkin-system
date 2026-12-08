@@ -1,12 +1,4 @@
-import {
-  faFilePdf,
-  faFileLines,
-  faFileImage,
-  faFile,
-  faFileExcel,
-  faFileWord,
-  faFilePowerpoint
-} from "@fortawesome/free-solid-svg-icons";
+import { File, FileImage, FileSpreadsheet, FileText, Presentation } from 'lucide-react';
 
 /**
  * Returns the appropriate icon and color based on the file extension.
@@ -14,23 +6,23 @@ import {
  * @returns { icon, color, type }
  */
 export const getFileIconAndType = (fileName) => {
-  if (!fileName) return { icon: faFile, color: '#95a5a6', type: 'other' };
+  if (!fileName) return { icon: File, color: '#95a5a6', type: 'other' };
   
   const lowerName = fileName.toLowerCase();
   if (lowerName.endsWith('.pdf')) {
-    return { icon: faFilePdf, color: '#e74c3c', type: 'pdf' };
+    return { icon: FileText, color: '#e74c3c', type: 'pdf' };
   } else if (['.xlsx', '.xls', '.csv'].some(ext => lowerName.endsWith(ext))) {
-    return { icon: faFileExcel, color: '#27ae60', type: 'excel' };
+    return { icon: FileSpreadsheet, color: '#27ae60', type: 'excel' };
   } else if (['.docx', '.doc'].some(ext => lowerName.endsWith(ext))) {
-    return { icon: faFileWord, color: '#2980b9', type: 'word' };
+    return { icon: FileText, color: '#2980b9', type: 'word' };
   } else if (['.pptx', '.ppt'].some(ext => lowerName.endsWith(ext))) {
-    return { icon: faFilePowerpoint, color: '#d35400', type: 'powerpoint' };
+    return { icon: Presentation, color: '#d35400', type: 'powerpoint' };
   } else if (['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'].some(ext => lowerName.endsWith(ext))) {
-    return { icon: faFileImage, color: '#2ecc71', type: 'image' };
+    return { icon: FileImage, color: '#2ecc71', type: 'image' };
   } else if (['.txt', '.odt', '.log', '.rtf'].some(ext => lowerName.endsWith(ext))) {
-    return { icon: faFileLines, color: '#3498db', type: 'document' };
+    return { icon: FileText, color: '#3498db', type: 'document' };
   }
-  return { icon: faFile, color: '#95a5a6', type: 'other' };
+  return { icon: File, color: '#95a5a6', type: 'other' };
 };
 
 /**
@@ -100,7 +92,7 @@ export const getEmbedUrl = (url) => {
  */
 export const getCleanFileInfo = (item) => {
   if (!item) {
-    return { name: "Documento Adjunto", url: "", icon: faFile, color: '#95a5a6', type: 'other' };
+    return { name: "Documento Adjunto", url: "", icon: File, color: '#95a5a6', type: 'other' };
   }
 
   try {
@@ -131,6 +123,6 @@ export const getCleanFileInfo = (item) => {
 
     return { name: originalName, url, itemId, icon, color, type };
   } catch {
-    return { name: "Documento Adjunto", url: item, itemId: null, icon: faFile, color: '#95a5a6', type: 'other' };
+    return { name: "Documento Adjunto", url: item, itemId: null, icon: File, color: '#95a5a6', type: 'other' };
   }
 };

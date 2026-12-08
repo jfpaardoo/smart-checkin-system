@@ -1,13 +1,5 @@
-import {
-  faFileExcel,
-  faFilePdf,
-  faFileCsv,
-  faGraduationCap,
-  faUsers,
-  faClock,
-  faCalendarAlt
-} from '@fortawesome/free-solid-svg-icons';
 import dayjs from 'dayjs';
+import { Calendar, Clock, FileSpreadsheet, FileText, GraduationCap, Users } from 'lucide-react';
 
 export const PREDEFINED_LOCATORS = [
   "AV", "MG", "VF", "LE", "VN", "SI", "JE", "SO", "PV", "BU", "OR", "MX"
@@ -16,7 +8,7 @@ export const PREDEFINED_LOCATORS = [
 export const REPORT_TYPE_CONFIG = [
   {
     type: 'USER_FORMATIONS',
-    icon: faGraduationCap,
+    icon: GraduationCap,
     titleKey: 'analytics.reportTypeUserFormations',
     defaultTitle: 'Asistencia a Formaciones por Usuario',
     descKey: 'analytics.reportTypeUserFormationsDesc',
@@ -26,7 +18,7 @@ export const REPORT_TYPE_CONFIG = [
   },
   {
     type: 'USERS',
-    icon: faUsers,
+    icon: Users,
     titleKey: 'analytics.reportTypeEmployees',
     defaultTitle: 'Control y Analítica de Empleados',
     descKey: 'analytics.reportTypeEmployeesDesc',
@@ -34,7 +26,7 @@ export const REPORT_TYPE_CONFIG = [
   },
   {
     type: 'FORMATIONS',
-    icon: faCalendarAlt,
+    icon: Calendar,
     titleKey: 'analytics.reportTypeFormations',
     defaultTitle: 'Resumen de Formaciones y Sesiones',
     descKey: 'analytics.reportTypeFormationsDesc',
@@ -42,7 +34,7 @@ export const REPORT_TYPE_CONFIG = [
   },
   {
     type: 'CHECKINS',
-    icon: faClock,
+    icon: Clock,
     titleKey: 'analytics.reportTypeCheckins',
     defaultTitle: 'Registro General de Fichajes',
     descKey: 'analytics.reportTypeCheckinsDesc',
@@ -53,7 +45,7 @@ export const REPORT_TYPE_CONFIG = [
 export const FORMAT_CONFIG = [
   {
     id: 'excel',
-    icon: faFileExcel,
+    icon: FileSpreadsheet,
     label: 'Excel (.xlsx)',
     sublabel: 'Estilos y fórmulas',
     activeClass: 'border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-400/40 shadow-xs dark:bg-emerald-950/50 dark:text-emerald-200',
@@ -61,7 +53,7 @@ export const FORMAT_CONFIG = [
   },
   {
     id: 'pdf',
-    icon: faFilePdf,
+    icon: FileText,
     label: 'PDF Ejecutivo',
     sublabel: 'KPIs y sellos',
     activeClass: 'border-rose-500 bg-rose-50 text-rose-900 ring-2 ring-rose-400/40 shadow-xs dark:bg-rose-950/50 dark:text-rose-200',
@@ -69,7 +61,7 @@ export const FORMAT_CONFIG = [
   },
   {
     id: 'csv',
-    icon: faFileCsv,
+    icon: FileSpreadsheet,
     label: 'CSV (.csv)',
     sublabel: 'UTF-8 BOM',
     activeClass: 'border-[#8a9b1c] bg-[#b3c34c]/15 text-[#3b4707] ring-2 ring-[#b3c34c]/40 shadow-xs dark:text-[#d2db85]',
