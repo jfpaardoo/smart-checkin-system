@@ -156,7 +156,7 @@ export default function GlassPagination({
                 key={pageNum}
                 type="button"
                 onClick={() => onPageChange(pageNum)}
-                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full text-xs font-bold transition-all shadow-2xs inline-flex items-center justify-center shrink-0 cursor-pointer ${
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full text-xs font-bold transition shadow-2xs inline-flex items-center justify-center shrink-0 cursor-pointer ${
                   isActive
                     ? 'bg-[#b3c34c] text-slate-950 border border-[#b3c34c] shadow-[0_2px_10px_rgba(179,195,76,0.5)] font-extrabold scale-105'
                     : 'bg-white/50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border border-white/60 dark:border-white/10 hover:bg-white dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'

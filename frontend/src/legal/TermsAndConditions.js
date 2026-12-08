@@ -20,7 +20,7 @@ export default function TermsAndConditions() {
           <button 
             type="button"
             onClick={() => navigate(-1)} 
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-white/70 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/80 text-xs sm:text-sm font-semibold transition-all duration-200 shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/50 dark:bg-slate-800/50 border border-white/70 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/80 text-xs sm:text-sm font-semibold transition duration-200 shadow-xs cursor-pointer"
           >
             <ArrowLeft size="1em"  aria-hidden="true"/>
             <span>{t('common.back', 'Volver')}</span>

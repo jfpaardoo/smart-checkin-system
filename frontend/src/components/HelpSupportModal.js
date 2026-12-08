@@ -96,7 +96,7 @@ export default function HelpSupportModal({ isOpen, onClose }) {
             <a
               href={MAILTO_LINK}
               onClick={() => soundAndHaptics.playClick()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold text-xs shadow-sm hover:opacity-90 transition-all no-underline"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold text-xs shadow-sm hover:opacity-90 transition no-underline"
             >
               <Send size="1em" className="text-xs"  aria-hidden="true"/>
               <span>{t('support.sendEmailNow', 'Enviar correo ahora')}</span>
@@ -105,7 +105,7 @@ export default function HelpSupportModal({ isOpen, onClose }) {
             <button
               type="button"
               onClick={handleCopyEmail}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-200/80 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white font-semibold text-xs transition-all border-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-200/80 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white font-semibold text-xs transition border-0 cursor-pointer"
             >
               {copied ? (
                 <>
@@ -144,7 +144,7 @@ export default function HelpSupportModal({ isOpen, onClose }) {
             {faqs.map((faq) => (
               <div 
                 key={faq.id}
-                className="rounded-xl border border-slate-200/80 dark:border-white/10 overflow-hidden bg-white/40 dark:bg-white/5 transition-all"
+                className="rounded-xl border border-slate-200/80 dark:border-white/10 overflow-hidden bg-white/40 dark:bg-white/5 transition"
               >
                 <button
                   type="button"
@@ -181,7 +181,7 @@ export default function HelpSupportModal({ isOpen, onClose }) {
               soundAndHaptics.playClick();
               onClose();
             }}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-slate-900/10 hover:bg-slate-900/20 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white font-bold text-xs transition-all border border-slate-300/60 dark:border-white/15 cursor-pointer shadow-sm"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-full bg-slate-900/10 hover:bg-slate-900/20 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white font-bold text-xs transition border border-slate-300/60 dark:border-white/15 cursor-pointer shadow-sm"
           >
             {t('common.close', 'Cerrar ventana')}
           </button>

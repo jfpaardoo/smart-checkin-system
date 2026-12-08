@@ -4,6 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto sigue [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [1.7.1](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v1.7.1) - 2026-12-08
+
+### Correcciones y Estabilidad (React Doctor & Calidad)
+- **Eliminación integral de errores y advertencias de React Doctor (`100 / 100`, `0 issues` en 192 archivos, desde 149 iniciales)**:
+  - Añadida limpieza explícita de listeners, timers y eventos Leaflet en [LocationMapPicker.js](frontend/src/components/LocationMapPicker.js), [PwaUpdateNotification.js](frontend/src/components/PwaUpdateNotification.js) y [SecureCaptureShield.js](frontend/src/components/SecureCaptureShield.js), además de protección IME (`!e.nativeEvent.isComposing`) en la búsqueda de direcciones.
+  - Sustituido `transition-all` por transiciones acotadas (`transition`, `transition-[width]`, `transition-[max-height,opacity]`) en 67 elementos de la interfaz para evitar animaciones innecesarias de layout.
+  - Eliminados estados derivados redundantes, valores por defecto inline (`[]`/`{}`) en props memoizadas, inicializaciones costosas de `useRef` en render (`Date.now()` / `getDeferredPrompt()`), búsquedas `O(n)` en bucles (migradas a `Set`) y flags de carga fuera de `finally` (`FormationModals.js`, `PublishFormationModal.js`, `AdvancedExportModal.js`, `AnalyticsExportMenu.js`, `GlassDropdown.js`, `QRGeneratorAdmin.js`, `PwaInstallPrompt.js`, `ToastProvider.js`, `privateRoute/index.js`).
+  - Corregida la accesibilidad de etiquetas, controles de archivos, guardas de reentrada en borrado de Passkeys (`PasskeySettings.js`), claves estables en listas (`FormationEditAdmin.js`, `PersonalDataTab.js`) y referencias de estado en `Login` (`auth/login/index.js`).
+- **Calidad SonarQube en Backend**:
+  - Sustituidos literales numéricos de mes por `java.time.Month.AUGUST` en `DatabaseBackupServiceTests.java` (`java:S8694`).
+
 ## [1.7.0](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v1.7.0) - 2026-12-08
 
 ### Nuevas Funcionalidades (Check-in / Check-out Manual estilo Eventbrite)

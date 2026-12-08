@@ -72,7 +72,7 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
         <button
           type="button"
           onClick={() => setIsManualCheckout(false)}
-          className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all duration-200 inline-flex items-center justify-center gap-1.5 border-0 cursor-pointer ${
+          className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition duration-200 inline-flex items-center justify-center gap-1.5 border-0 cursor-pointer ${
             !isManualCheckout
               ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-xs'
               : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
@@ -84,7 +84,7 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
         <button
           type="button"
           onClick={() => setIsManualCheckout(true)}
-          className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition-all duration-200 inline-flex items-center justify-center gap-1.5 border-0 cursor-pointer ${
+          className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition duration-200 inline-flex items-center justify-center gap-1.5 border-0 cursor-pointer ${
             isManualCheckout
               ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-xs'
               : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'

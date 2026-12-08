@@ -53,7 +53,7 @@ export default function NotificationBell({ isMobile = false, isOpen = false, onT
 
       {!isMobile && (
         <div 
-          className={`da-nav-dropdown-container top-full mt-2 right-0 w-[300px] sm:w-[320px] transition-all duration-300 origin-top-right z-50 ${isOpen ? 'opacity-100 scale-100 translate-y-0 visible' : 'opacity-0 scale-95 -translate-y-4 invisible pointer-events-none'}`}
+          className={`da-nav-dropdown-container top-full mt-2 right-0 w-[300px] sm:w-[320px] transition duration-300 origin-top-right z-50 ${isOpen ? 'opacity-100 scale-100 translate-y-0 visible' : 'opacity-0 scale-95 -translate-y-4 invisible pointer-events-none'}`}
         >
           <div className="py-1" role="menu">
             <div className="flex justify-between items-center px-4 py-2 border-b border-slate-300/40 dark:border-white/10 mb-2">
@@ -103,7 +103,7 @@ export default function NotificationBell({ isMobile = false, isOpen = false, onT
                 notifications.map(n => (
                   <div 
                     key={n.id} 
-                    className={`block px-3.5 py-2.5 rounded-[18px] transition-all ${!n.read ? 'bg-white/70 dark:bg-white/15 text-slate-900 dark:text-white shadow-sm' : 'hover:bg-white/40 dark:hover:bg-white/10 text-slate-700 dark:text-white/80'}`}
+                    className={`block px-3.5 py-2.5 rounded-[18px] transition ${!n.read ? 'bg-white/70 dark:bg-white/15 text-slate-900 dark:text-white shadow-sm' : 'hover:bg-white/40 dark:hover:bg-white/10 text-slate-700 dark:text-white/80'}`}
                   >
                     <div className={`text-xs mb-1 leading-snug break-words ${!n.read ? 'font-bold text-slate-900 dark:text-white' : 'font-medium text-slate-700 dark:text-white/70'}`}>
                       {n.text}

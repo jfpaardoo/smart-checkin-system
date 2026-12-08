@@ -3,6 +3,53 @@ import { Award, Calendar, Clock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import GlassDropdown from '../../../components/GlassDropdown';
 
+const TAB_CONFIG = [
+  {
+    key: 'UPCOMING',
+    icon: Calendar,
+    countKey: 'upcoming',
+    labelKey: 'dashboard.tabUpcoming',
+    defaultLabel: 'Próximas Programadas',
+    activeBtn: 'bg-sky-500 text-white shadow-xs',
+    activeText: 'text-white',
+    activeBadge: 'bg-white/30 text-white',
+    inactiveBadge: 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300',
+  },
+  {
+    key: 'IN_PROGRESS',
+    icon: Clock,
+    countKey: 'inProgress',
+    labelKey: 'dashboard.tabInProgress',
+    defaultLabel: 'En Curso',
+    activeBtn: 'bg-amber-500 text-slate-950 shadow-xs',
+    activeText: 'text-slate-950 font-extrabold',
+    activeBadge: 'bg-slate-950/20 text-slate-950',
+    inactiveBadge: 'bg-amber-500/20 text-amber-700 dark:text-amber-300',
+  },
+  {
+    key: 'COMPLETED',
+    icon: Award,
+    countKey: 'completed',
+    labelKey: 'dashboard.tabCompleted',
+    defaultLabel: 'Completadas & Diplomas',
+    activeBtn: 'bg-emerald-600 text-white shadow-xs',
+    activeText: 'text-white',
+    activeBadge: 'bg-white/30 text-white',
+    inactiveBadge: 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300',
+  },
+  {
+    key: 'ALL',
+    icon: null,
+    countKey: 'total',
+    labelKey: 'dashboard.tabAll',
+    defaultLabel: 'Todas',
+    activeBtn: 'bg-[#73841e] dark:bg-[#d4e84a] text-white dark:text-slate-950 shadow-xs',
+    activeText: 'text-white dark:text-slate-950',
+    activeBadge: 'bg-black/20 dark:bg-black/20 text-white dark:text-slate-950',
+    inactiveBadge: 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300',
+  },
+];
+
 export default function UserFormationCategoryTabs({ activeTab, onSelectTab, counts }) {
   const { t } = useTranslation();
 
@@ -15,7 +62,6 @@ export default function UserFormationCategoryTabs({ activeTab, onSelectTab, coun
 
   return (
     <div className="w-full">
-      {/* 1. Selector GlassDropdown en Móvil (desplaza contenido naturalmente en acordeón) */}
       <div className="sm:hidden w-full">
         <GlassDropdown
           options={categoryOptions}
@@ -25,70 +71,27 @@ export default function UserFormationCategoryTabs({ activeTab, onSelectTab, coun
         />
       </div>
 
-      {/* 2. Pestañas en Escritorio (sm y superior) */}
       <div className="hidden sm:flex items-center gap-1.5 p-1.5 rounded-2xl bg-white/40 dark:bg-slate-800/40 border border-white/60 dark:border-white/10 backdrop-blur-md">
-        <button
-          type="button"
-          onClick={() => onSelectTab('UPCOMING')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'UPCOMING'
-              ? 'bg-sky-500 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60'
-          }`}
-        >
-          <Calendar size="1em"  className={activeTab === 'UPCOMING' ? 'text-white' : ''}  aria-hidden="true"/>
-          <span className={activeTab === 'UPCOMING' ? 'text-white' : ''}>{t('dashboard.tabUpcoming', 'Próximas Programadas')}</span>
-          <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-extrabold ${activeTab === 'UPCOMING' ? 'bg-white/30 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>
-            {counts.upcoming}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSelectTab('IN_PROGRESS')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'IN_PROGRESS'
-              ? 'bg-amber-500 text-slate-950 shadow-xs'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60'
-          }`}
-        >
-          <Clock size="1em"  className={activeTab === 'IN_PROGRESS' ? 'text-slate-950' : ''}  aria-hidden="true"/>
-          <span className={activeTab === 'IN_PROGRESS' ? 'text-slate-950 font-extrabold' : ''}>{t('dashboard.tabInProgress', 'En Curso')}</span>
-          <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-extrabold ${activeTab === 'IN_PROGRESS' ? 'bg-slate-950/20 text-slate-950' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'}`}>
-            {counts.inProgress}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSelectTab('COMPLETED')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'COMPLETED'
-              ? 'bg-emerald-600 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60'
-          }`}
-        >
-          <Award size="1em"  className={activeTab === 'COMPLETED' ? 'text-white' : ''}  aria-hidden="true"/>
-          <span className={activeTab === 'COMPLETED' ? 'text-white' : ''}>{t('dashboard.tabCompleted', 'Completadas & Diplomas')}</span>
-          <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-extrabold ${activeTab === 'COMPLETED' ? 'bg-white/30 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>
-            {counts.completed}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSelectTab('ALL')}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === 'ALL'
-              ? 'bg-[#73841e] dark:bg-[#d4e84a] text-white dark:text-slate-950 shadow-xs'
-              : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60'
-          }`}
-        >
-          <span className={activeTab === 'ALL' ? 'text-white dark:text-slate-950' : ''}>{t('dashboard.tabAll', 'Todas')}</span>
-          <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-extrabold ${activeTab === 'ALL' ? 'bg-black/20 dark:bg-black/20 text-white dark:text-slate-950' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>
-            {counts.total}
-          </span>
-        </button>
+        {TAB_CONFIG.map((tab) => {
+          const isActive = activeTab === tab.key;
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => onSelectTab(tab.key)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                isActive ? tab.activeBtn : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60'
+              }`}
+            >
+              {Icon && <Icon size="1em" className={isActive ? tab.activeText : ''} aria-hidden="true" />}
+              <span className={isActive ? tab.activeText : ''}>{t(tab.labelKey, tab.defaultLabel)}</span>
+              <span className={`px-1.5 py-0.2 text-[10px] rounded-full font-extrabold ${isActive ? tab.activeBadge : tab.inactiveBadge}`}>
+                {counts[tab.countKey]}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

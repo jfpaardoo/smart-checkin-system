@@ -43,9 +43,9 @@ export default function MobileSortBar({
           <ArrowDownWideNarrow size={13}  aria-hidden="true"/>
         </div>
         <div className="min-w-0 flex-1">
-          <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-0.5">
+          <span className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-0.5">
             {t('common.sortBy', 'Ordenar por')}
-          </label>
+          </span>
           <GlassDropdown
             options={dropdownOptions}
             value={currentSort?.key || ''}
@@ -68,11 +68,11 @@ export default function MobileSortBar({
       >
         <span className="text-[#73841e] dark:text-[#d4e84a]">
           {isAsc ? (
-            <svg className="w-3 h-3" viewBox="0 0 10 10" fill="currentColor">
+            <svg className="w-3 h-3" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
               <polygon points="5,1 9,8 1,8" />
             </svg>
           ) : (
-            <svg className="w-3 h-3" viewBox="0 0 10 10" fill="currentColor">
+            <svg className="w-3 h-3" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
               <polygon points="1,2 9,2 5,9" />
             </svg>
           )}

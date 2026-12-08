@@ -33,6 +33,7 @@ export default function ManualCheckinForm({ onSubmit, onCancel }) {
             inputMode="numeric"
             maxLength={6}
             placeholder="000000"
+            aria-label={t('checkin.enterCodeManually', 'Ingresar Código Manualmente')}
             value={manualCode}
             onChange={(e) => {
               const val = e.target.value.replace(/\D/g, '');
@@ -44,7 +45,6 @@ export default function ManualCheckinForm({ onSubmit, onCancel }) {
               }
             }}
             className="da-input mx-auto w-full max-w-[260px] py-3 px-2 box-border text-center font-mono font-bold text-[clamp(1.5rem,6vw,2.3rem)] tracking-[clamp(4px,1.8vw,10px)]"
-            autoFocus
           />
         </div>
         

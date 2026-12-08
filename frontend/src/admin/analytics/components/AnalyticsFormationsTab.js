@@ -67,7 +67,7 @@ const FormationTableRow = ({ formation, t }) => {
         <div className="flex items-center gap-3">
           <div className="w-full bg-slate-200/60 dark:bg-slate-700/60 rounded-full h-2.5 backdrop-blur-sm overflow-hidden">
             <div
-              className={`h-2.5 rounded-full ${progressColor} transition-all duration-500 ease-in-out`}
+              className={`h-2.5 rounded-full ${progressColor} transition-[width] duration-500 ease-in-out`}
               style={{ width: `${Math.min(100, Math.max(0, attendancePercentage))}%` }}
             ></div>
           </div>
@@ -314,7 +314,7 @@ export default function AnalyticsFormationsTab({ formations = DEFAULT_ARRAY }) {
                       <span className="font-bold text-slate-800 dark:text-slate-100">{attendancePercentage}%</span>
                     </div>
                     <div className="w-full bg-slate-200/60 dark:bg-slate-700/60 rounded-full h-2.5 backdrop-blur-sm overflow-hidden">
-                      <div className={`h-2.5 rounded-full ${progressColor} transition-all duration-500 ease-in-out`} style={{ width: `${attendancePercentage}%` }}></div>
+                      <div className={`h-2.5 rounded-full ${progressColor} transition-[width] duration-500 ease-in-out`} style={{ width: `${attendancePercentage}%` }}></div>
                     </div>
                   </div>
                 </div>

@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 const ActionButton = ({ variant, isLoading, icon: Icon, children, ...props }) => (
   <button
     type="button"
-    className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition-all shadow-xs hover:scale-102 active:scale-98 cursor-pointer disabled:opacity-50 ${
+    className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition shadow-xs hover:scale-102 active:scale-98 cursor-pointer disabled:opacity-50 ${
       variant === 'danger' ? 'da-btn-danger text-white' : 'da-btn-primary text-slate-950'
     }`}
     {...props}
@@ -97,14 +97,14 @@ export default function PrivacyDataTab({
         <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
           <Link
             to="/terms"
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition-all border border-white/80 dark:border-white/10 text-slate-700 dark:text-slate-200 bg-white/60 dark:bg-slate-700/60 hover:bg-white dark:hover:bg-slate-600 shadow-xs whitespace-nowrap w-full sm:w-auto text-decoration-none"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition border border-white/80 dark:border-white/10 text-slate-700 dark:text-slate-200 bg-white/60 dark:bg-slate-700/60 hover:bg-white dark:hover:bg-slate-600 shadow-xs whitespace-nowrap w-full sm:w-auto text-decoration-none"
           >
             <FileText size="1em" className="text-[#82a328] dark:text-[#d4e84a]"  aria-hidden="true"/>
             <span>{t("profile.readTerms", "Términos de Uso")}</span>
           </Link>
           <Link
             to="/privacy-policy"
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition-all border border-white/80 dark:border-white/10 text-slate-700 dark:text-slate-200 bg-white/60 dark:bg-slate-700/60 hover:bg-white dark:hover:bg-slate-600 shadow-xs whitespace-nowrap w-full sm:w-auto text-decoration-none"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs sm:text-sm transition border border-white/80 dark:border-white/10 text-slate-700 dark:text-slate-200 bg-white/60 dark:bg-slate-700/60 hover:bg-white dark:hover:bg-slate-600 shadow-xs whitespace-nowrap w-full sm:w-auto text-decoration-none"
           >
             <ShieldCheck size="1em" className="text-[#82a328] dark:text-[#d4e84a]"  aria-hidden="true"/>
             <span>{t("profile.readPrivacyPolicy", "Leer Política de Privacidad")}</span>

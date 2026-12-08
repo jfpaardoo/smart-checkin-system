@@ -107,7 +107,7 @@ function FormationDocumentList({ formationId, documentUrls, isClosedWithoutCheck
           return (
             <div
               key={item}
-              className="group relative flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700/70 hover:border-[#b3c34c]/60 dark:hover:border-[#b3c34c]/60 shadow-xs hover:shadow-md transition-all duration-200"
+              className="group relative flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-700/70 hover:border-[#b3c34c]/60 dark:hover:border-[#b3c34c]/60 shadow-xs hover:shadow-md transition duration-200"
             >
               <button
                 type="button"

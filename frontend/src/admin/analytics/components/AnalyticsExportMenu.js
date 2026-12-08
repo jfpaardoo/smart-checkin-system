@@ -8,9 +8,12 @@ import { useToast } from '../../../components/ToastProvider';
 import api from '../../../services/api';
 import { saveBlobFile } from '../../../util/downloadExportFile';
 
+const EMPTY_ARRAY = [];
+const EMPTY_OBJECT = {};
+
 export default function AnalyticsExportMenu({ 
-  companies = [], 
-  activeFilters = {},
+  companies = EMPTY_ARRAY, 
+  activeFilters = EMPTY_OBJECT,
   onFilterChange 
 }) {
   const { t } = useTranslation();
@@ -72,7 +75,7 @@ export default function AnalyticsExportMenu({
           type="button"
           disabled={isExporting}
           onClick={toggle}
-          className={`w-full sm:w-auto h-[44px] min-h-[44px] px-5 py-2 rounded-2xl flex items-center justify-between sm:justify-center gap-2.5 font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 transition-all duration-200 border border-white/80 dark:border-white/10 bg-white/75 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-md shadow-xs active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer box-border ${
+          className={`w-full sm:w-auto h-[44px] min-h-[44px] px-5 py-2 rounded-2xl flex items-center justify-between sm:justify-center gap-2.5 font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 transition duration-200 border border-white/80 dark:border-white/10 bg-white/75 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-md shadow-xs active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer box-border ${
             isOpen ? 'ring-2 ring-[#b3c34c]/50 border-[#b3c34c]/60 shadow-md bg-white dark:bg-slate-800' : ''
           } ${selectedCompanyId ? 'border-[#8a9b1c] bg-[#b3c34c]/10' : ''}`}
         >
@@ -93,7 +96,7 @@ export default function AnalyticsExportMenu({
 
         {/* Floating Dropdown Menu */}
         <div 
-          className={`transition-all duration-300 ease-in-out sm:duration-200 origin-top-right sm:absolute sm:right-0 sm:top-full sm:w-80 sm:z-[9999] ${
+          className={`transition duration-300 ease-in-out sm:duration-200 origin-top-right sm:absolute sm:right-0 sm:top-full sm:w-80 sm:z-[9999] ${
             isOpen 
               ? 'grid grid-rows-[1fr] opacity-100 mt-2 sm:mt-2 pointer-events-auto sm:scale-100 sm:translate-y-0' 
               : 'grid grid-rows-[0fr] opacity-0 mt-0 pointer-events-none sm:scale-95 sm:-translate-y-2 sm:hidden'
@@ -109,7 +112,7 @@ export default function AnalyticsExportMenu({
                   setIsOpen(false);
                   setIsAdvancedModalOpen(true);
                 }}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#3b4707] dark:text-[#e2f185] bg-[#b3c34c]/20 hover:bg-[#b3c34c]/30 dark:bg-[#b3c34c]/15 dark:hover:bg-[#b3c34c]/25 border border-[#b3c34c]/50 transition-all mb-2.5 shadow-xs cursor-pointer text-left"
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#3b4707] dark:text-[#e2f185] bg-[#b3c34c]/20 hover:bg-[#b3c34c]/30 dark:bg-[#b3c34c]/15 dark:hover:bg-[#b3c34c]/25 border border-[#b3c34c]/50 transition mb-2.5 shadow-xs cursor-pointer text-left"
               >
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal size="1em"  className="text-[#73841e] dark:text-[#d4e84a]"  aria-hidden="true"/>

@@ -14,7 +14,7 @@ function StrategyOptionButton({ strat, isRecommended, isLoading, onSync }) {
       type="button"
       onClick={() => onSync(strat.id)}
       disabled={isLoading}
-      className="w-full text-left p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/70 hover:bg-[#b3c34c]/15 dark:hover:bg-slate-700/90 border border-slate-200/80 dark:border-white/10 transition-all flex items-center justify-between gap-3 cursor-pointer group shadow-xs hover:shadow-md hover:scale-[1.01] active:scale-[0.99]"
+      className="w-full text-left p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/70 hover:bg-[#b3c34c]/15 dark:hover:bg-slate-700/90 border border-slate-200/80 dark:border-white/10 transition flex items-center justify-between gap-3 cursor-pointer group shadow-xs hover:shadow-md hover:scale-[1.01] active:scale-[0.99]"
     >
       <div className="flex items-center gap-3.5 min-w-0">
         <div className="p-3 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 group-hover:bg-blue-600 group-hover:text-white transition-colors flex-shrink-0">

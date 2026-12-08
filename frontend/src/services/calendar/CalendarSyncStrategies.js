@@ -153,6 +153,30 @@ export class IcsCalendarStrategy extends CalendarStrategy {
   }
 }
 
+function openOrDownloadIcsBlob(blob, formationName) {
+  const downloadUrl = window.URL.createObjectURL(blob);
+  const isIOS = typeof navigator !== "undefined" && (
+    /iPad|iPhone|iPod/.test(navigator.userAgent || "") ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+
+  if (isIOS) {
+    window.location.href = downloadUrl;
+  } else {
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    const sanitizedTitle = (formationName || "convocatoria").replace(/[^a-zA-Z0-9_-]/g, "_");
+    link.setAttribute("download", `convocatoria_${sanitizedTitle}.ics`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  setTimeout(() => {
+    window.URL.revokeObjectURL(downloadUrl);
+  }, isIOS ? 10000 : 1500);
+}
+
 /**
  * Download / Open .ics helper function with native iOS/mobile support
  */
@@ -163,29 +187,7 @@ async function downloadIcsFile(formation) {
       responseType: "blob",
     });
     const blob = new Blob([response.data], { type: "text/calendar;charset=utf-8" });
-    const url = window.URL.createObjectURL(blob);
-
-    const isIOS = typeof navigator !== "undefined" && (
-      /iPad|iPhone|iPod/.test(navigator.userAgent || "") || 
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-    );
-
-    if (isIOS) {
-      // En iOS Safari, navegar a la URL text/calendar abre directamente el prompt nativo
-      // de la aplicación Calendario de Apple ("Añadir a Calendario").
-      window.location.href = url;
-      setTimeout(() => window.URL.revokeObjectURL(url), 10000);
-      return;
-    }
-
-    const link = document.createElement("a");
-    link.href = url;
-    const sanitizedTitle = (formation.name || "convocatoria").replace(/[^a-zA-Z0-9_-]/g, "_");
-    link.setAttribute("download", `convocatoria_${sanitizedTitle}.ics`);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => window.URL.revokeObjectURL(url), 1500);
+    openOrDownloadIcsBlob(blob, formation.name);
   } catch (err) {
     console.error("Error al descargar archivo de calendario .ics:", err);
     throw err;

@@ -89,7 +89,7 @@ export default function UserProfile() {
           <nav className="flex flex-col sm:flex-row justify-center gap-3 w-full" aria-label="Profile tabs">
             <button 
               type="button"
-              className={`px-4 py-3 flex flex-row sm:flex-col items-center justify-center gap-2 text-center w-full sm:min-w-[180px] rounded-2xl transition-all duration-200 cursor-pointer ${activeTab === "1" ? "bg-white dark:bg-slate-800 text-[#73841e] dark:text-[#d4e84a] shadow-md ring-2 ring-[#b3c34c]/60 font-bold" : "bg-white/40 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800/60 border border-white/50 dark:border-white/10 font-semibold"}`} 
+              className={`px-4 py-3 flex flex-row sm:flex-col items-center justify-center gap-2 text-center w-full sm:min-w-[180px] rounded-2xl transition duration-200 cursor-pointer ${activeTab === "1" ? "bg-white dark:bg-slate-800 text-[#73841e] dark:text-[#d4e84a] shadow-md ring-2 ring-[#b3c34c]/60 font-bold" : "bg-white/40 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800/60 border border-white/50 dark:border-white/10 font-semibold"}`} 
               onClick={() => toggleTab("1")} 
             >
               <User size={18} className={activeTab === "1" ? "text-[#73841e] dark:text-[#d4e84a]" : "text-slate-400"}  aria-hidden="true"/>
@@ -97,7 +97,7 @@ export default function UserProfile() {
             </button>
             <button 
               type="button"
-              className={`px-4 py-3 flex flex-row sm:flex-col items-center justify-center gap-2 text-center w-full sm:min-w-[180px] rounded-2xl transition-all duration-200 cursor-pointer ${activeTab === "2" ? "bg-white dark:bg-slate-800 text-[#73841e] dark:text-[#d4e84a] shadow-md ring-2 ring-[#b3c34c]/60 font-bold" : "bg-white/40 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800/60 border border-white/50 dark:border-white/10 font-semibold"}`} 
+              className={`px-4 py-3 flex flex-row sm:flex-col items-center justify-center gap-2 text-center w-full sm:min-w-[180px] rounded-2xl transition duration-200 cursor-pointer ${activeTab === "2" ? "bg-white dark:bg-slate-800 text-[#73841e] dark:text-[#d4e84a] shadow-md ring-2 ring-[#b3c34c]/60 font-bold" : "bg-white/40 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800/60 border border-white/50 dark:border-white/10 font-semibold"}`} 
               onClick={() => toggleTab("2")} 
             >
               <GraduationCap size={18} className={activeTab === "2" ? "text-[#73841e] dark:text-[#d4e84a]" : "text-slate-400"}  aria-hidden="true"/>
@@ -105,7 +105,7 @@ export default function UserProfile() {
             </button>
             <button 
               type="button"
-              className={`px-4 py-3 flex flex-row sm:flex-col items-center justify-center gap-2 text-center w-full sm:min-w-[180px] rounded-2xl transition-all duration-200 cursor-pointer ${activeTab === "3" ? "bg-white dark:bg-slate-800 text-[#73841e] dark:text-[#d4e84a] shadow-md ring-2 ring-[#b3c34c]/60 font-bold" : "bg-white/40 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800/60 border border-white/50 dark:border-white/10 font-semibold"}`} 
+              className={`px-4 py-3 flex flex-row sm:flex-col items-center justify-center gap-2 text-center w-full sm:min-w-[180px] rounded-2xl transition duration-200 cursor-pointer ${activeTab === "3" ? "bg-white dark:bg-slate-800 text-[#73841e] dark:text-[#d4e84a] shadow-md ring-2 ring-[#b3c34c]/60 font-bold" : "bg-white/40 dark:bg-slate-900/40 text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800/60 border border-white/50 dark:border-white/10 font-semibold"}`} 
               onClick={() => toggleTab("3")} 
             >
               <ShieldCheck size={18} className={activeTab === "3" ? "text-[#73841e] dark:text-[#d4e84a]" : "text-slate-400"}  aria-hidden="true"/>

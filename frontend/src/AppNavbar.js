@@ -57,7 +57,7 @@ function ThemeToggleButton() {
             onClick={handleToggle}
             aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
             title={isDark ? 'Modo claro' : 'Modo oscuro'}
-            className="relative p-2 rounded-[20px] text-slate-700 dark:text-white hover:bg-white/50 dark:hover:bg-white/15 focus:outline-none transition-all duration-300 group"
+            className="relative p-2 rounded-[20px] text-slate-700 dark:text-white hover:bg-white/50 dark:hover:bg-white/15 focus:outline-none transition duration-300 group"
         >
             <span
                 className={`inset-0 flex items-center justify-center transition-[transform,opacity] duration-500 ${
@@ -96,7 +96,7 @@ function AdminDropdownMenu({ isOpen, toggleMenu, closeAll, t, roles = [] }) {
                 {isAdmin ? t('nav.administration', 'Administración') : t('nav.management', 'Gestión RRHH')}
                 <svg aria-hidden="true" className={`w-4 h-4 ml-1 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
-            <div className={`da-nav-dropdown-container left-0 w-[240px] transition-all duration-300 origin-top-left ${isOpen ? 'opacity-100 scale-100 translate-y-0 visible' : 'opacity-0 scale-95 -translate-y-4 invisible pointer-events-none'}`}>
+            <div className={`da-nav-dropdown-container left-0 w-[240px] transition duration-300 origin-top-left ${isOpen ? 'opacity-100 scale-100 translate-y-0 visible' : 'opacity-0 scale-95 -translate-y-4 invisible pointer-events-none'}`}>
                 <div className="py-1" role="menu">
                     <Link to="/users" className="da-nav-dropdown-item" onMouseEnter={() => prefetchRouteData('/users')} onClick={closeAll}><Users size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.manageUsers', 'Usuarios')}</Link>
                     {isAdmin && (
@@ -129,7 +129,7 @@ function UserDropdownMenu({ isOpen, toggleMenu, closeAll, username, t, onOpenSup
                 {username}
                 <svg aria-hidden="true" className={`w-4 h-4 ml-1 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
             </button>
-            <div className={`da-nav-dropdown-container right-0 w-[230px] transition-all duration-300 origin-top-right ${isOpen ? 'opacity-100 scale-100 translate-y-0 visible' : 'opacity-0 scale-95 -translate-y-4 invisible pointer-events-none'}`}>
+            <div className={`da-nav-dropdown-container right-0 w-[230px] transition duration-300 origin-top-right ${isOpen ? 'opacity-100 scale-100 translate-y-0 visible' : 'opacity-0 scale-95 -translate-y-4 invisible pointer-events-none'}`}>
                 <div className="py-1" role="menu">
                     <Link to="/profile" className="da-nav-dropdown-item" onClick={closeAll}><IdCard size="1em" className="text-slate-500 dark:text-white/60"  aria-hidden="true"/> {t('nav.profile', 'Mi Perfil')}</Link>
                     <button
@@ -193,7 +193,7 @@ function PublicNavLinks({ t, onOpenSupport }) {
 
 function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggleMobileLang, currentLangCode, closeAll, t, i18n, onOpenSupport }) {
     return (
-        <div className={`lg:hidden transition-all duration-500 ease-in-out w-full rounded-b-[40px] ${!isOpen ? 'max-h-0 opacity-0 overflow-hidden' : 'max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] opacity-100 bg-white/45 dark:bg-slate-900/65 backdrop-blur-3xl border-t border-white/60 dark:border-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.18)] overflow-y-auto'}`}>
+        <div className={`lg:hidden transition-[max-height,opacity] duration-500 ease-in-out w-full rounded-b-[40px] ${!isOpen ? 'max-h-0 opacity-0 overflow-hidden' : 'max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] opacity-100 bg-white/45 dark:bg-slate-900/65 backdrop-blur-3xl border-t border-white/60 dark:border-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.18)] overflow-y-auto'}`}>
             <div className="px-6 pt-4 pb-12 space-y-2">
                 {(roles.includes("ADMIN") || roles.includes("HR_MANAGER")) && (
                     <div className="py-2 border-b border-slate-300/40 dark:border-white/10 mb-3">
@@ -297,7 +297,7 @@ function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggl
                             />
                             <ThemeToggleButton />
                         </div>
-                        <div className={`w-full transition-all duration-300 overflow-hidden ${mobileLangOpen ? 'max-h-60 mt-3 opacity-100' : 'max-h-0 opacity-0'}`}>
+                        <div className={`w-full transition-[max-height,opacity] duration-300 overflow-hidden ${mobileLangOpen ? 'max-h-60 mt-3 opacity-100' : 'max-h-0 opacity-0'}`}>
                             <div className="bg-white/30 dark:bg-white/5 backdrop-blur-md rounded-2xl p-2 space-y-1 border border-slate-300/50 dark:border-white/10 max-h-48 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                                 {LANGUAGES.map(({ code, label }) => {
                                     const isSelected = currentLangCode === code;
@@ -309,7 +309,7 @@ function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggl
                                                 i18n.changeLanguage(code);
                                                 closeAll();
                                             }}
-                                            className={`flex items-center gap-3 px-[18px] py-[10px] my-1 text-[0.95rem] font-medium text-slate-800 dark:text-white rounded-[20px] hover:bg-white/50 dark:hover:bg-white/15 transition-all duration-300 w-full text-left cursor-pointer border-0 ${isSelected ? 'bg-white/60 dark:bg-white/20 font-bold shadow-xs' : 'bg-transparent'}`}
+                                            className={`flex items-center gap-3 px-[18px] py-[10px] my-1 text-[0.95rem] font-medium text-slate-800 dark:text-white rounded-[20px] hover:bg-white/50 dark:hover:bg-white/15 transition duration-300 w-full text-left cursor-pointer border-0 ${isSelected ? 'bg-white/60 dark:bg-white/20 font-bold shadow-xs' : 'bg-transparent'}`}
                                         >
                                             <span>{label}</span>
                                             {isSelected && <Check size="1em" className="text-[#73841e] dark:text-[#b3c34c] text-xs ml-auto"  aria-hidden="true"/>}
@@ -328,7 +328,7 @@ function MobileMenuDrawer({ isOpen, roles, user, username, mobileLangOpen, toggl
 function MobileNotificationDrawer({ isOpen, t }) {
     const { notifications, clearAll } = useNotifications();
     return (
-        <div className={`lg:hidden transition-all duration-500 ease-in-out w-full rounded-b-[40px] ${!isOpen ? 'max-h-0 opacity-0 overflow-hidden' : 'max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] opacity-100 bg-white/45 dark:bg-slate-900/65 backdrop-blur-3xl border-t border-white/60 dark:border-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.18)] overflow-y-auto shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]'}`}>
+        <div className={`lg:hidden transition-[max-height,opacity] duration-500 ease-in-out w-full rounded-b-[40px] ${!isOpen ? 'max-h-0 opacity-0 overflow-hidden' : 'max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] opacity-100 bg-white/45 dark:bg-slate-900/65 backdrop-blur-3xl border-t border-white/60 dark:border-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.18)] overflow-y-auto shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]'}`}>
             <div className="px-6 pt-3 pb-6">
                 <div className="flex justify-between items-center pb-2 border-b border-slate-300/40 dark:border-white/10 mb-3">
                     <span className="text-[11px] font-extrabold text-slate-800 dark:text-white uppercase tracking-widest flex items-center gap-1.5">
@@ -440,7 +440,7 @@ export default function AppNavbar() {
         <>
             <nav
                 ref={navRef}
-                className={`sticky ${isMobileDrawerOpen ? 'z-50' : 'z-40'} mx-auto w-[calc(100%-24px)] lg:w-[calc(100%-48px)] max-w-[1440px] mb-6 sm:mb-8 rounded-[40px] bg-white/45 dark:bg-slate-900/50 backdrop-blur-3xl border border-white/65 dark:border-white/10 border-t-white/85 dark:border-t-white/20 shadow-[0_12px_40px_rgba(15,23,42,0.08),inset_0_1px_1.5px_rgba(255,255,255,0.85)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.1)] transition-all duration-300 da-navbar-sticky ${isMobileDrawerOpen ? 'overflow-hidden lg:overflow-visible' : 'lg:overflow-visible'}`}
+                className={`sticky ${isMobileDrawerOpen ? 'z-50' : 'z-40'} mx-auto w-[calc(100%-24px)] lg:w-[calc(100%-48px)] max-w-[1440px] mb-6 sm:mb-8 rounded-[40px] bg-white/45 dark:bg-slate-900/50 backdrop-blur-3xl border border-white/65 dark:border-white/10 border-t-white/85 dark:border-t-white/20 shadow-[0_12px_40px_rgba(15,23,42,0.08),inset_0_1px_1.5px_rgba(255,255,255,0.85)] dark:shadow-[0_16px_40px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.1)] transition duration-300 da-navbar-sticky ${isMobileDrawerOpen ? 'overflow-hidden lg:overflow-visible' : 'lg:overflow-visible'}`}
             >
                 <div className="w-full px-3.5 sm:px-6 lg:px-8">
                     <div className="flex justify-between items-center h-[58px] sm:h-[64px]">

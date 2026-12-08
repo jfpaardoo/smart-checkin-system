@@ -7,6 +7,105 @@ import { useToast } from '../../../components/ToastProvider';
 import api from '../../../services/api';
 import { formatDate } from '../../../util/dateUtils';
 
+function PublishEmployeePicker({
+  loadingUsers,
+  filteredUsers,
+  selectedUserIds,
+  searchTerm,
+  setSearchTerm,
+  onSelectAll,
+  onDeselectAll,
+  onToggleUser,
+  t
+}) {
+  const selectedUserIdSet = new Set(selectedUserIds);
+
+  return (
+    <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/70 border border-white/80 dark:border-white/10 flex flex-col gap-3 da-fade-in">
+      <div className="flex items-center justify-between gap-2">
+        <div className="relative flex-1">
+          <Search size="1em" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs" aria-hidden="true" />
+          <input
+            type="text"
+            placeholder={t('common.search', 'Buscar por nombre, usuario o código...')}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="da-input pl-8 py-1.5 text-xs w-full rounded-xl"
+          />
+        </div>
+        <div className="flex gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onSelectAll}
+            className="px-2.5 py-1 text-[11px] font-semibold text-primary hover:underline bg-primary/10 rounded-lg cursor-pointer"
+          >
+            {t('common.selectAll', 'Todos')}
+          </button>
+          <button
+            type="button"
+            onClick={onDeselectAll}
+            className="px-2.5 py-1 text-[11px] font-semibold text-rose-500 hover:underline bg-rose-500/10 rounded-lg cursor-pointer"
+          >
+            {t('common.deselectAll', 'Ninguno')}
+          </button>
+        </div>
+      </div>
+
+      {loadingUsers && (
+        <div className="flex items-center justify-center py-6 text-slate-400 text-xs gap-2">
+          <Loader2 size="1em" className="animate-spin" aria-hidden="true" />
+          <span>{t('common.loading', 'Cargando empleados...')}</span>
+        </div>
+      )}
+
+      {!loadingUsers && filteredUsers.length === 0 && (
+        <p className="text-center text-xs text-slate-400 py-4 m-0">
+          {t('users.noUsersFound', 'No se encontraron empleados coincidentes.')}
+        </p>
+      )}
+
+      {!loadingUsers && filteredUsers.length > 0 && (
+        <div className="max-h-48 overflow-y-auto flex flex-col gap-1.5 pr-1">
+          {filteredUsers.map((u) => {
+            const isSelected = selectedUserIdSet.has(u.id);
+            return (
+              <label
+                key={u.id}
+                className={`flex items-center justify-between p-2 rounded-xl border transition-colors cursor-pointer select-none ${
+                  isSelected
+                    ? 'bg-primary/10 border-primary/40 text-slate-900 dark:text-slate-100'
+                    : 'bg-white/40 dark:bg-slate-900/40 border-white/60 dark:border-white/5 text-slate-600 dark:text-slate-300 hover:bg-white/60'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div className="w-7 h-7 rounded-lg bg-primary/20 text-primary font-bold text-xs flex items-center justify-center shrink-0">
+                    {u.firstName?.charAt(0) || u.username?.charAt(0) || 'U'}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold m-0 truncate">
+                      {u.firstName} {u.lastName}
+                    </p>
+                    <p className="text-[10px] text-slate-400 m-0 truncate">
+                      @{u.username} • Cód: {u.personalCode}
+                    </p>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isSelected}
+                  aria-label={`Seleccionar a ${u.firstName || ''} ${u.lastName || ''} (@${u.username})`}
+                  onChange={() => onToggleUser(u.id)}
+                  className="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary cursor-pointer ms-2"
+                />
+              </label>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PublishFormationModal({ isOpen, onClose, formation, onPublishSuccess }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -95,64 +194,6 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
     }
   };
 
-  const renderEmployeeList = () => {
-    if (loadingUsers) {
-      return (
-        <div className="flex items-center justify-center py-6 text-slate-400 text-xs gap-2">
-          <Loader2 size="1em"  className="animate-spin"  aria-hidden="true"/>
-          <span>{t('common.loading', 'Cargando empleados...')}</span>
-        </div>
-      );
-    }
-
-    if (filteredUsers.length === 0) {
-      return (
-        <p className="text-center text-xs text-slate-400 py-4 m-0">
-          {t('users.noUsersFound', 'No se encontraron empleados coincidentes.')}
-        </p>
-      );
-    }
-
-    return (
-      <div className="max-h-48 overflow-y-auto flex flex-col gap-1.5 pr-1">
-        {filteredUsers.map((u) => {
-          const isSelected = selectedUserIds.includes(u.id);
-          return (
-            <label
-              key={u.id}
-              className={`flex items-center justify-between p-2 rounded-xl border transition-colors cursor-pointer select-none ${
-                isSelected
-                  ? 'bg-primary/10 border-primary/40 text-slate-900 dark:text-slate-100'
-                  : 'bg-white/40 dark:bg-slate-900/40 border-white/60 dark:border-white/5 text-slate-600 dark:text-slate-300 hover:bg-white/60'
-              }`}
-            >
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <div className="w-7 h-7 rounded-lg bg-primary/20 text-primary font-bold text-xs flex items-center justify-center shrink-0">
-                  {u.firstName?.charAt(0) || u.username?.charAt(0) || 'U'}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold m-0 truncate">
-                    {u.firstName} {u.lastName}
-                  </p>
-                  <p className="text-[10px] text-slate-400 m-0 truncate">
-                    @{u.username} • Cód: {u.personalCode}
-                  </p>
-                </div>
-              </div>
-              <input
-                type="checkbox"
-                checked={isSelected}
-                aria-label={`Seleccionar a ${u.firstName || ''} ${u.lastName || ''} (@${u.username})`}
-                onChange={() => handleToggleUser(u.id)}
-                className="w-4 h-4 text-primary rounded border-slate-300 focus:ring-primary cursor-pointer ms-2"
-              />
-            </label>
-          );
-        })}
-      </div>
-    );
-  };
-
   if (!formation) return null;
 
   return (
@@ -209,15 +250,15 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
 
         {/* Selector de Modo de Destinatarios */}
         <div className="flex flex-col gap-2">
-          <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
             {t('formation.targetAudience', 'Destinatarios de la Convocatoria')}
-          </label>
+          </span>
 
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setNotifyAll(true)}
-              className={`p-3 rounded-2xl border transition-all flex flex-col items-center gap-1.5 cursor-pointer text-center ${
+              className={`p-3 rounded-2xl border transition flex flex-col items-center gap-1.5 cursor-pointer text-center ${
                 notifyAll
                   ? 'bg-primary/15 dark:bg-primary/25 border-primary text-slate-900 dark:text-white font-bold ring-2 ring-primary/40 shadow-xs'
                   : 'bg-white/50 dark:bg-slate-800/50 border-white/80 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:bg-white/80'
@@ -231,7 +272,7 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
             <button
               type="button"
               onClick={() => setNotifyAll(false)}
-              className={`p-3 rounded-2xl border transition-all flex flex-col items-center gap-1.5 cursor-pointer text-center ${
+              className={`p-3 rounded-2xl border transition flex flex-col items-center gap-1.5 cursor-pointer text-center ${
                 !notifyAll
                   ? 'bg-primary/15 dark:bg-primary/25 border-primary text-slate-900 dark:text-white font-bold ring-2 ring-primary/40 shadow-xs'
                   : 'bg-white/50 dark:bg-slate-800/50 border-white/80 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:bg-white/80'
@@ -246,38 +287,17 @@ export default function PublishFormationModal({ isOpen, onClose, formation, onPu
 
         {/* Panel de selección individual de empleados */}
         {!notifyAll && (
-          <div className="p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/70 border border-white/80 dark:border-white/10 flex flex-col gap-3 da-fade-in">
-            <div className="flex items-center justify-between gap-2">
-              <div className="relative flex-1">
-                <Search size="1em"  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"  aria-hidden="true"/>
-                <input
-                  type="text"
-                  placeholder={t('common.search', 'Buscar por nombre, usuario o código...')}
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="da-input pl-8 py-1.5 text-xs w-full rounded-xl"
-                />
-              </div>
-              <div className="flex gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleSelectAll}
-                  className="px-2.5 py-1 text-[11px] font-semibold text-primary hover:underline bg-primary/10 rounded-lg cursor-pointer"
-                >
-                  {t('common.selectAll', 'Todos')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDeselectAll}
-                  className="px-2.5 py-1 text-[11px] font-semibold text-rose-500 hover:underline bg-rose-500/10 rounded-lg cursor-pointer"
-                >
-                  {t('common.deselectAll', 'Ninguno')}
-                </button>
-              </div>
-            </div>
-
-            {renderEmployeeList()}
-          </div>
+          <PublishEmployeePicker
+            loadingUsers={loadingUsers}
+            filteredUsers={filteredUsers}
+            selectedUserIds={selectedUserIds}
+            searchTerm={searchTerm}
+            setSearchTerm={setSearchTerm}
+            onSelectAll={handleSelectAll}
+            onDeselectAll={handleDeselectAll}
+            onToggleUser={handleToggleUser}
+            t={t}
+          />
         )}
 
         {/* Botones de acción */}

@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { BookOpen, Building2, Calendar, Clock, Download, Filter, GraduationCap, Loader2, MapPin, PieChart, RotateCcw, UserCheck, UserCog, X } from 'lucide-react';
+import { Download, Loader2, X } from 'lucide-react';
 import DynamicIcon from '../../../components/DynamicIcon';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '../../../components/ToastProvider';
 import downloadExportFile from '../../../util/downloadExportFile';
-import GlassDropdown from '../../../components/GlassDropdown';
 import GlassModal from '../../../components/GlassModal';
+import ExportFilterPanel from './ExportFilterPanel';
 import api from '../../../services/api';
 import {
-  PREDEFINED_LOCATORS,
   REPORT_TYPE_CONFIG,
   FORMAT_CONFIG,
   buildQueryParams,
@@ -19,13 +18,16 @@ import {
   countActiveFilters
 } from './exportModalConfig';
 
+const EMPTY_LIST = [];
+const EMPTY_FILTERS = {};
+
 export default function AdvancedExportModal({
   isOpen,
   toggle,
-  companies = [],
-  users = [],
-  formations = [],
-  initialFilters = {}
+  companies = EMPTY_LIST,
+  users = EMPTY_LIST,
+  formations = EMPTY_LIST,
+  initialFilters = EMPTY_FILTERS
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -34,9 +36,11 @@ export default function AdvancedExportModal({
   const [exportFormat, setExportFormat] = useState('excel');
   const [isExporting, setIsExporting] = useState(false);
 
-  // Lists for searchable dropdowns
-  const [availableUsers, setAvailableUsers] = useState(users);
-  const [availableFormations, setAvailableFormations] = useState(formations);
+  // Lists for searchable dropdowns (only fetched when not passed via props)
+  const [fetchedUsers, setFetchedUsers] = useState(EMPTY_LIST);
+  const [fetchedFormations, setFetchedFormations] = useState(EMPTY_LIST);
+  const availableUsers = users && users.length > 0 ? users : fetchedUsers;
+  const availableFormations = formations && formations.length > 0 ? formations : fetchedFormations;
 
   // Dynamic Filters State
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -57,21 +61,17 @@ export default function AdvancedExportModal({
     if (!users || users.length === 0) {
       api.get('/analytics/users')
         .then(res => {
-          if (Array.isArray(res.data)) setAvailableUsers(res.data);
+          if (Array.isArray(res.data)) setFetchedUsers(res.data);
         })
         .catch(() => { });
-    } else {
-      setAvailableUsers(users);
     }
 
     if (!formations || formations.length === 0) {
       api.get('/formations')
         .then(res => {
-          if (Array.isArray(res.data)) setAvailableFormations(res.data);
+          if (Array.isArray(res.data)) setFetchedFormations(res.data);
         })
         .catch(() => { });
-    } else {
-      setAvailableFormations(formations);
     }
   }, [isOpen, users, formations]);
 
@@ -184,7 +184,7 @@ export default function AdvancedExportModal({
               type="button"
               disabled={isExporting}
               onClick={toggle}
-              className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl text-slate-700 dark:text-slate-200 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+              className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl text-slate-700 dark:text-slate-200 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-600 active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
             >
               <X size="1em"  className="text-slate-500 dark:text-slate-400"  aria-hidden="true"/>
               <span>{t('common.cancel', 'Cancelar')}</span>
@@ -194,7 +194,7 @@ export default function AdvancedExportModal({
               type="button"
               disabled={isExporting}
               onClick={handleGenerateExport}
-              className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl text-white bg-[#7a8a18] hover:bg-[#687614] border-0 shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-xl text-white bg-[#7a8a18] hover:bg-[#687614] border-0 shadow-md active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <DynamicIcon icon={isExporting ? Loader2 : Download} spin={isExporting} />
               <span>
@@ -208,9 +208,9 @@ export default function AdvancedExportModal({
       <div className="flex flex-col gap-4">
         {/* 1. SELECCIÓN DEL TIPO DE REPORTE */}
         <div>
-          <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+          <span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
             1. {t('analytics.selectReportType', 'Selecciona el Tipo de Informe')}
-          </label>
+          </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             {REPORT_TYPE_CONFIG.map(item => {
               const isSelected = reportType === item.type;
@@ -219,7 +219,7 @@ export default function AdvancedExportModal({
                   key={item.type}
                   type="button"
                   onClick={() => setReportType(item.type)}
-                  className={`p-3 rounded-2xl border cursor-pointer transition-all duration-200 flex items-start gap-2.5 text-left w-full ${isSelected
+                  className={`p-3 rounded-2xl border cursor-pointer transition duration-200 flex items-start gap-2.5 text-left w-full ${isSelected
                     ? 'border-[#8a9b1c] bg-[#b3c34c]/15 ring-2 ring-[#b3c34c]/40 shadow-xs dark:bg-[#b3c34c]/25'
                     : 'border-slate-200/80 dark:border-slate-700/80 bg-white/70 dark:bg-slate-800/70 hover:bg-slate-50 dark:hover:bg-slate-700/50'
                     }`}
@@ -250,9 +250,9 @@ export default function AdvancedExportModal({
 
         {/* 2. SELECCIÓN DEL FORMATO */}
         <div>
-          <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
+          <span className="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
             2. {t('analytics.selectFormat', 'Formato de Exportación')}
-          </label>
+          </span>
           <div className="grid grid-cols-3 gap-2.5">
             {FORMAT_CONFIG.map(fmt => {
               const isSelected = exportFormat === fmt.id;
@@ -261,7 +261,7 @@ export default function AdvancedExportModal({
                   key={fmt.id}
                   type="button"
                   onClick={() => setExportFormat(fmt.id)}
-                  className={`p-2.5 rounded-2xl border text-center transition-all duration-200 flex flex-col items-center justify-center gap-1 cursor-pointer ${isSelected
+                  className={`p-2.5 rounded-2xl border text-center transition duration-200 flex flex-col items-center justify-center gap-1 cursor-pointer ${isSelected
                     ? fmt.activeClass
                     : 'border-slate-200/80 dark:border-slate-700/80 bg-white/70 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/50'
                     }`}
@@ -275,202 +275,34 @@ export default function AdvancedExportModal({
           </div>
         </div>
 
-        {/* 3. FILTROS DINÁMICOS */}
-        <div className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
-              <Filter size="1em"  className="text-[#8a9b1c]"  aria-hidden="true"/>
-              <span>3. {t('analytics.customizeFilters', 'Filtros Dinámicos')}</span>
-              {activeFiltersCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#8a9b1c] text-white">
-                  {activeFiltersCount} {t('analytics.active', 'activos')}
-                </span>
-              )}
-            </div>
-            {activeFiltersCount > 0 && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="text-[11px] font-bold text-[#73841e] dark:text-[#a1b03e] hover:underline flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0"
-              >
-                <RotateCcw size="1em"   aria-hidden="true"/>
-                {t('common.reset', 'Restablecer')}
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-col gap-3">
-            {/* Fila 1: Selectores Principales con Búsqueda */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-              <div>
-                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <UserCheck size="1em"  className="text-[#8a9b1c] text-[10px]"  aria-hidden="true"/>
-                  {t('analytics.filterUserSelect', 'Empleado / Usuario (con búsqueda)')}
-                </label>
-                <GlassDropdown
-                  options={userDropdownOptions}
-                  value={selectedUserId}
-                  onChange={(val) => setSelectedUserId(String(val))}
-                  placeholder={t('analytics.allUsersOption', 'Todos los empleados / usuarios')}
-                  searchable={true}
-                  compact={true}
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <BookOpen size="1em"  className="text-[#8a9b1c] text-[10px]"  aria-hidden="true"/>
-                  {t('analytics.filterFormationSelect', 'Formación / Convocatoria (con búsqueda)')}
-                </label>
-                <GlassDropdown
-                  options={formationDropdownOptions}
-                  value={selectedFormationId}
-                  onChange={(val) => setSelectedFormationId(String(val))}
-                  placeholder={t('analytics.allFormationsOption', 'Todas las formaciones')}
-                  searchable={true}
-                  compact={true}
-                />
-              </div>
-            </div>
-
-            {/* Fila 2: Filtros de Criterios */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
-              <div>
-                <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <Building2 size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
-                  <span className="truncate">{t('analytics.company', 'Empresa')}</span>
-                </label>
-                <GlassDropdown
-                  options={[
-                    { value: '', label: t('analytics.allCompanies', 'Todas las empresas') },
-                    ...companies.map(c => ({ value: String(c.id), label: c.name }))
-                  ]}
-                  value={companyId}
-                  onChange={setCompanyId}
-                  compact={true}
-                />
-              </div>
-
-              <div>
-                <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <MapPin size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
-                  <span className="truncate">{t('analytics.locator', 'Sede')}</span>
-                </label>
-                <GlassDropdown
-                  options={[
-                    { value: '', label: t('analytics.allLocators', 'Todas las sedes') },
-                    { value: 'NONE', label: t('analytics.noLocatorFilter', 'Sin sede') },
-                    ...PREDEFINED_LOCATORS.map(l => ({ value: l, label: `Sede ${l}` }))
-                  ]}
-                  value={locator}
-                  onChange={setLocator}
-                  compact={true}
-                />
-              </div>
-
-              <div>
-                <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <UserCog size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
-                  <span className="truncate">{t('analytics.role', 'Rol')}</span>
-                </label>
-                <GlassDropdown
-                  options={[
-                    { value: 'ALL', label: t('analytics.allRoles', 'Todos los roles') },
-                    { value: 'ADMIN', label: 'ADMIN' },
-                    { value: 'EMPLOYEE', label: 'EMPLOYEE' },
-                    { value: 'USER', label: 'USER' }
-                  ]}
-                  value={role}
-                  onChange={setRole}
-                  compact={true}
-                />
-              </div>
-
-              <div>
-                <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <PieChart size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
-                  <span className="truncate">{t('analytics.perfRate', 'Tasa')}</span>
-                </label>
-                <GlassDropdown
-                  options={[
-                    { value: 'ALL', label: t('analytics.allPerf', 'Todas las tasas') },
-                    { value: 'HIGH', label: t('analytics.highPerf', 'Alta (≥ 75%)') },
-                    { value: 'MEDIUM', label: t('analytics.medPerf', 'Media (50% - 74%)') },
-                    { value: 'LOW', label: t('analytics.lowPerf', 'Baja (< 50%)') }
-                  ]}
-                  value={performance}
-                  onChange={setPerformance}
-                  compact={true}
-                />
-              </div>
-
-              <div>
-                <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <GraduationCap size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
-                  <span className="truncate">{t('analytics.attendanceStatus', 'Asistencia')}</span>
-                </label>
-                <GlassDropdown
-                  options={[
-                    { value: 'ALL', label: t('analytics.allStatuses', 'Todos') },
-                    { value: 'ATTENDED', label: t('analytics.attended', 'Asistió') },
-                    { value: 'IN_PROGRESS', label: t('analytics.inProgress', 'En curso') },
-                    { value: 'MISSED', label: t('analytics.missed', 'No asistió') }
-                  ]}
-                  value={attendanceStatus}
-                  onChange={setAttendanceStatus}
-                  compact={true}
-                />
-              </div>
-
-              <div>
-                <label className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1 flex items-center gap-1">
-                  <Clock size="1em"  className="text-[#8a9b1c] text-[9px]"  aria-hidden="true"/>
-                  <span className="truncate">{t('analytics.workStatus', 'Estado')}</span>
-                </label>
-                <GlassDropdown
-                  options={[
-                    { value: 'ALL', label: t('analytics.allWorkStatus', 'Todos') },
-                    { value: 'WORKING', label: t('users.statusWorking', 'Trabajando') },
-                    { value: 'RESTING', label: t('users.statusResting', 'Descansando') }
-                  ]}
-                  value={isWorking}
-                  onChange={setIsWorking}
-                  compact={true}
-                />
-              </div>
-            </div>
-
-            {/* Fila 3: Rango de Fechas */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-              <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1 m-0 whitespace-nowrap">
-                <Calendar size="1em"  className="text-[#8a9b1c] text-[10px]"  aria-hidden="true"/>
-                {t('analytics.dateRange', 'Rango de fechas:')}
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full flex-1 max-w-full">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-1">
-                  <span className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">{t('analytics.startDate', 'Desde')}:</span>
-                  <input
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full min-w-0 px-2.5 py-1 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#b3c34c]/50"
-                    aria-label={t('analytics.startDate', 'Fecha Inicio')}
-                  />
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-1">
-                  <span className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">{t('analytics.endDate', 'Hasta')}:</span>
-                  <input
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    className="w-full min-w-0 px-2.5 py-1 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#b3c34c]/50"
-                    aria-label={t('analytics.endDate', 'Fecha Fin')}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ExportFilterPanel
+          activeFiltersCount={activeFiltersCount}
+          onResetFilters={handleResetFilters}
+          userDropdownOptions={userDropdownOptions}
+          selectedUserId={selectedUserId}
+          onSelectUserId={setSelectedUserId}
+          formationDropdownOptions={formationDropdownOptions}
+          selectedFormationId={selectedFormationId}
+          onSelectFormationId={setSelectedFormationId}
+          companies={companies}
+          companyId={companyId}
+          setCompanyId={setCompanyId}
+          locator={locator}
+          setLocator={setLocator}
+          role={role}
+          setRole={setRole}
+          performance={performance}
+          setPerformance={setPerformance}
+          attendanceStatus={attendanceStatus}
+          setAttendanceStatus={setAttendanceStatus}
+          isWorking={isWorking}
+          setIsWorking={setIsWorking}
+          startDate={startDate}
+          setStartDate={setStartDate}
+          endDate={endDate}
+          setEndDate={setEndDate}
+          t={t}
+        />
       </div>
     </GlassModal>
   );

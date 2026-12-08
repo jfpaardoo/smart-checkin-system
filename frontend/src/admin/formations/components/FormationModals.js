@@ -420,15 +420,18 @@ export function CloseFormationModal({ isOpen, toggle, formation, onCloseFormatio
     }
 
     setIsSubmitting(true);
-    const success = await onCloseFormation({
-      signature: signatureBase64,
-      observations: observations.trim(),
-      trainerName: trainerName.trim() || 'VICTOR PARDO',
-      location: formation?.location || 'BA VILLAFRANCA'
-    });
-    setIsSubmitting(false);
-    if (success) {
-      toggle();
+    try {
+      const success = await onCloseFormation({
+        signature: signatureBase64,
+        observations: observations.trim(),
+        trainerName: trainerName.trim() || 'VICTOR PARDO',
+        location: formation?.location || 'BA VILLAFRANCA'
+      });
+      if (success) {
+        toggle();
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -455,10 +458,11 @@ export function CloseFormationModal({ isOpen, toggle, formation, onCloseFormatio
         </div>
 
         <div>
-          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
+          <label htmlFor="close-trainer-name" className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
             {t('formationDetails.trainerNameLabel', 'Nombre del Formador')}
           </label>
           <input
+            id="close-trainer-name"
             type="text"
             className="w-full px-3.5 py-2.5 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
             value={trainerName}
@@ -468,10 +472,11 @@ export function CloseFormationModal({ isOpen, toggle, formation, onCloseFormatio
         </div>
 
         <div>
-          <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
+          <label htmlFor="close-observations" className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
             {t('formationDetails.observationsLabel', 'Observaciones / Registro de Incidencias (Opcional)')}
           </label>
           <textarea
+            id="close-observations"
             rows="3"
             className="w-full px-3.5 py-2.5 rounded-xl bg-white/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
             placeholder={t('formationDetails.observationsPlaceholder', 'Indique si hubo alguna incidencia, incidencias técnicas o puntualizaciones durante la sesión...')}
@@ -482,9 +487,9 @@ export function CloseFormationModal({ isOpen, toggle, formation, onCloseFormatio
 
         <div>
           <div className="flex justify-between items-center mb-1">
-            <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
               {t('formationDetails.trainerSignatureLabel', 'Firma del Formador')} <span className="text-red-500">*</span>
-            </label>
+            </span>
             <button
               type="button"
               className="text-[11px] font-bold text-slate-500 hover:text-red-500 bg-transparent border-0 cursor-pointer"
@@ -520,7 +525,7 @@ export function CloseFormationModal({ isOpen, toggle, formation, onCloseFormatio
           </button>
           <button
             type="submit"
-            className="da-btn-success px-5 py-2 rounded-full font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white border-0 transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
+            className="da-btn-success px-5 py-2 rounded-full font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white border-0 transition hover:scale-105 active:scale-95 disabled:opacity-50"
             disabled={isSubmitting}
           >
             {isSubmitting ? t('common.saving', 'Finalizando...') : t('formationDetails.confirmClose', 'Finalizar Formación')}

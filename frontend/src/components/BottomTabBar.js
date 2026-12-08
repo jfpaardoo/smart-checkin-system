@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { GraduationCap, Home, QrCode, TrendingUp, User } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LazyMotion, domAnimation, m } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import tokenService from '../services/token.service';
+import { useAuthUser } from '../hooks/useAuthUser';
 import soundAndHaptics from '../util/soundAndHaptics';
 
 const DRAG_THRESHOLD_PX = 6;
@@ -135,7 +135,7 @@ export default function BottomTabBar() {
     const { t } = useTranslation();
     const location = useLocation();
     const navigate = useNavigate();
-    const [user, setUser] = useState(() => tokenService.getUser());
+    const user = useAuthUser();
 
     const trackRef = useRef(null);
     const dragStateRef = useRef({
@@ -152,18 +152,6 @@ export default function BottomTabBar() {
     const [isScrubbing, setIsScrubbing] = useState(false);
     const [dragX, setDragX] = useState(null);
     const [hoverIndex, setHoverIndex] = useState(null);
-
-    useEffect(() => {
-        const handleAuthChange = () => {
-            setUser(tokenService.getUser());
-        };
-        window.addEventListener('storage', handleAuthChange);
-        window.addEventListener('auth-change', handleAuthChange);
-        return () => {
-            window.removeEventListener('storage', handleAuthChange);
-            window.removeEventListener('auth-change', handleAuthChange);
-        };
-    }, []);
 
     const roles = extractUserRoles(user);
     const navItems = getNavigationItems(roles, t);
@@ -357,7 +345,7 @@ export default function BottomTabBar() {
                                 to={item.to}
                                 onClick={handleTabClick}
                                 draggable={false}
-                                className={`relative z-10 flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-full no-underline select-none transition-all duration-200 ${
+                                className={`relative z-10 flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-full no-underline select-none transition duration-200 ${
                                     isHighlighted
                                         ? 'text-[#73841e] dark:text-[#d4e84a] da-tab-active-glow font-bold'
                                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'

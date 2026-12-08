@@ -1,7 +1,7 @@
 import React from 'react';
 import { Eye, FileText, LogOut, MapPin, Presentation } from 'lucide-react';
 import DynamicIcon from '../../../components/DynamicIcon';
-import StatusBadge from '../../../components/StatusBadge';
+import FormationAttendanceStatusBadge, { getAttendanceFlags } from './FormationAttendanceStatusBadge';
 import GlassButton from '../../../components/GlassButton';
 import CalendarSyncDropdown from '../../../components/CalendarSyncDropdown';
 import { formatDate } from '../../../util/dateUtils';
@@ -20,11 +20,7 @@ export default function DesktopUserFormationRow({
   downloadingCertId
 }) {
   const f = att.formation;
-  const isClosed = Boolean(f.isClosed || f.status === 'CLOSED');
-  const isCompleted = !!att.checkOutDate;
-  const isInProgress = !!att.checkInDate && !att.checkOutDate;
-  const isClosedNonAttended = !att.checkInDate && !att.checkOutDate && isClosed;
-  const isScheduled = !att.checkInDate && !att.checkOutDate && !isClosed;
+  const { isCompleted, isInProgress, isClosedNonAttended, isScheduled } = getAttendanceFlags(att, f);
   const themeClasses = getThemeClasses(isInProgress, isCompleted || isClosedNonAttended);
   const icon = getFormationIcon(isCompleted || isClosedNonAttended, isScheduled);
   const relativeBadge = isScheduled ? calculateRelativeTimeBadge(f.formationDate, t) : null;
@@ -73,26 +69,7 @@ export default function DesktopUserFormationRow({
       </td>
 
       <td className="py-4 px-5 text-center">
-        {isCompleted && (
-          <StatusBadge variant="success">
-            {t('dashboard.statusCompleted', 'Completada')}
-          </StatusBadge>
-        )}
-        {isInProgress && (
-          <StatusBadge variant="warning" pulse>
-            {t('dashboard.statusInProgress', 'En curso')}
-          </StatusBadge>
-        )}
-        {isScheduled && (
-          <StatusBadge variant="info">
-            {t('dashboard.statusScheduled', 'Programada')}
-          </StatusBadge>
-        )}
-        {isClosedNonAttended && (
-          <StatusBadge variant="neutral">
-            {t('dashboard.statusClosedNonAttended', 'Finalizada')}
-          </StatusBadge>
-        )}
+        <FormationAttendanceStatusBadge att={att} formation={f} t={t} />
       </td>
 
       <td className="py-4 px-5 text-right">

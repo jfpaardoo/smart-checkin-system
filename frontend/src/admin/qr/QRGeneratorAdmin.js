@@ -88,7 +88,7 @@ export default function QRGeneratorAdmin() {
         void fetchCurrentToken();
     }, [fetchCurrentToken, wsTick]);
 
-    const lastBucketRef = useRef(Math.floor(Date.now() / 20000));
+    const lastBucketRef = useRef(null);
 
     useEffect(() => {
         if (isFormationClosed) return;
@@ -99,7 +99,9 @@ export default function QRGeneratorAdmin() {
             const remainingMs = 20000 - (now % 20000);
             setProgress((remainingMs / 20000) * 100);
 
-            if (currentBucket !== lastBucketRef.current) {
+            if (lastBucketRef.current === null) {
+                lastBucketRef.current = currentBucket;
+            } else if (currentBucket !== lastBucketRef.current) {
                 lastBucketRef.current = currentBucket;
                 void fetchCurrentToken();
             }

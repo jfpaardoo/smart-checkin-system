@@ -24,6 +24,229 @@ function getLocatorDropdownValue(locator, isCustomLocator) {
   return "OTHER";
 }
 
+function UserLocatorSelector({ user, dropdownValue, showCustomInput, setIsCustomLocator, handleChange, t }) {
+  return (
+    <div>
+      <label htmlFor="locator" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+        {t('users.locator', 'Localizador / Sede')}
+      </label>
+      <div className="flex flex-col gap-2">
+        <GlassDropdown
+          options={[
+            { value: '', label: t('users.noLocator', '-- Sin Localizador --') },
+            ...PREDEFINED_LOCATORS.map((loc) => ({ value: loc, label: `Sede ${loc}` })),
+            { value: 'OTHER', label: t('users.otherLocator', 'Otro localizador...') }
+          ]}
+          value={dropdownValue}
+          onChange={(val) => {
+            if (val === 'OTHER') {
+              setIsCustomLocator(true);
+            } else {
+              setIsCustomLocator(false);
+              handleChange({ target: { name: 'locator', value: val } });
+            }
+          }}
+          placeholder={t('users.selectLocator', '-- Seleccionar Localizador --')}
+          searchable={true}
+          className="w-full"
+        />
+
+        {showCustomInput && (
+          <input
+            type="text"
+            name="locator"
+            id="customLocator"
+            maxLength="10"
+            placeholder={t('users.locatorPlaceholder', 'Escribe el localizador (Ej: MAD, BCN, PT...)')}
+            value={user.locator || ""}
+            onChange={handleChange}
+            className="da-input uppercase mt-1 w-full"
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function UserCredentialsFields({ isEdit, user, handleChange, t }) {
+  if (!isEdit) {
+    return (
+      <div>
+        <label htmlFor="password" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+          {t('users.password')}
+        </label>
+        <input
+          type="password"
+          required
+          name="password"
+          id="password"
+          autoComplete="current-password"
+          value={user.password || ""}
+          onChange={handleChange}
+          className="da-input w-full"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <label htmlFor="personalCode" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+        {t('users.personalCode4digits')}
+      </label>
+      <input
+        type="text"
+        inputMode="numeric"
+        required
+        maxLength="4"
+        name="personalCode"
+        id="personalCode"
+        value={user.personalCode || ""}
+        onChange={handleChange}
+        className="da-input w-full"
+      />
+    </div>
+  );
+}
+
+function UserFormFields({
+  isEdit,
+  user,
+  roleOptions,
+  companies,
+  dropdownValue,
+  showCustomInput,
+  setIsCustomLocator,
+  handleChange,
+  t
+}) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label htmlFor="username" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+          {t('users.username')}
+        </label>
+        <input
+          type="text"
+          required
+          name="username"
+          id="username"
+          autoComplete="username"
+          value={user.username || ""}
+          onChange={handleChange}
+          className="da-input w-full"
+        />
+      </div>
+
+      <UserCredentialsFields isEdit={isEdit} user={user} handleChange={handleChange} t={t} />
+
+      <div>
+        <label htmlFor="firstName" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+          {t('users.firstName')}
+        </label>
+        <input
+          type="text"
+          required
+          name="firstName"
+          id="firstName"
+          value={user.firstName || ""}
+          onChange={handleChange}
+          className="da-input w-full"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="lastName" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+          {t('users.lastName')}
+        </label>
+        <input
+          type="text"
+          required
+          name="lastName"
+          id="lastName"
+          value={user.lastName || ""}
+          onChange={handleChange}
+          className="da-input w-full"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="email" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+          {t('users.email')}
+        </label>
+        <input
+          type="email"
+          required
+          name="email"
+          id="email"
+          autoComplete="email"
+          value={user.email || ""}
+          onChange={handleChange}
+          className="da-input w-full"
+        />
+      </div>
+
+      {!isEdit && (
+        <div>
+          <label htmlFor="personalCode" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+            {t('users.personalCode4digits')}
+          </label>
+          <input
+            type="text"
+            inputMode="numeric"
+            required
+            maxLength="4"
+            name="personalCode"
+            id="personalCode"
+            value={user.personalCode || ""}
+            onChange={handleChange}
+            className="da-input w-full"
+          />
+        </div>
+      )}
+
+      <div>
+        <label htmlFor="authority" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+          {t('users.role')}
+        </label>
+        <GlassDropdown
+          options={roleOptions}
+          value={user.authority?.id || ''}
+          onChange={(val) => handleChange({ target: { name: 'authority', value: val } })}
+          placeholder={t('users.selectRole', '-- Seleccionar Rol --')}
+          className="w-full"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="company" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+          {t('users.company', 'Empresa / Centro')}
+        </label>
+        <GlassDropdown
+          options={[
+            { value: '', label: t('users.noCompany', '-- Sin Empresa Asignada --') },
+            ...companies.map((comp) => ({ value: comp.id, label: comp.name }))
+          ]}
+          value={user.company?.id || ''}
+          onChange={(val) => handleChange({ target: { name: 'company', value: val } })}
+          placeholder={t('users.noCompany', '-- Sin Empresa Asignada --')}
+          searchable={companies.length > 4}
+          className="w-full"
+        />
+      </div>
+
+      <UserLocatorSelector
+        user={user}
+        dropdownValue={dropdownValue}
+        showCustomInput={showCustomInput}
+        setIsCustomLocator={setIsCustomLocator}
+        handleChange={handleChange}
+        t={t}
+      />
+    </div>
+  );
+}
+
 export default function UserEditAdmin() {
   const { t } = useTranslation();
   const jwt = tokenService.getUser();
@@ -75,198 +298,17 @@ export default function UserEditAdmin() {
         />
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="username" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
-                {t('users.username')}
-              </label>
-              <input
-                type="text"
-                required
-                name="username"
-                id="username"
-                autoComplete="username"
-                value={user.username || ""}
-                onChange={handleChange}
-                className="da-input w-full"
-              />
-            </div>
-
-            {!isEdit ? (
-              <div>
-                <label htmlFor="password" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
-                  {t('users.password')}
-                </label>
-                <input
-                  type="password"
-                  required
-                  name="password"
-                  id="password"
-                  autoComplete="current-password"
-                  value={user.password || ""}
-                  onChange={handleChange}
-                  className="da-input w-full"
-                />
-              </div>
-            ) : (
-              <div>
-                <label htmlFor="personalCode" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
-                  {t('users.personalCode4digits')}
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  maxLength="4"
-                  name="personalCode"
-                  id="personalCode"
-                  value={user.personalCode || ""}
-                  onChange={handleChange}
-                  className="da-input w-full"
-                />
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="firstName" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
-                {t('users.firstName')}
-              </label>
-              <input
-                type="text"
-                required
-                name="firstName"
-                id="firstName"
-                value={user.firstName || ""}
-                onChange={handleChange}
-                className="da-input w-full"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="lastName" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
-                {t('users.lastName')}
-              </label>
-              <input
-                type="text"
-                required
-                name="lastName"
-                id="lastName"
-                value={user.lastName || ""}
-                onChange={handleChange}
-                className="da-input w-full"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="email" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
-                {t('users.email')}
-              </label>
-              <input
-                type="email"
-                required
-                name="email"
-                id="email"
-                autoComplete="email"
-                value={user.email || ""}
-                onChange={handleChange}
-                className="da-input w-full"
-              />
-            </div>
-
-            {!isEdit && (
-              <div>
-                <label htmlFor="personalCode" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
-                  {t('users.personalCode4digits')}
-                </label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  maxLength="4"
-                  name="personalCode"
-                  id="personalCode"
-                  value={user.personalCode || ""}
-                  onChange={handleChange}
-                  className="da-input w-full"
-                />
-              </div>
-            )}
-            
-            <div>
-              <label htmlFor="authority" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
-                {t('users.role')}
-              </label>
-              <GlassDropdown
-                options={roleOptions}
-                value={user.authority?.id || ''}
-                onChange={(val) => handleChange({ target: { name: 'authority', value: val } })}
-                placeholder={t('users.selectRole', '-- Seleccionar Rol --')}
-                className="w-full"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="company" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
-                {t('users.company', 'Empresa / Centro')}
-              </label>
-              <GlassDropdown
-                options={[
-                  { value: '', label: t('users.noCompany', '-- Sin Empresa Asignada --') },
-                  ...companies.map((comp) => ({
-                    value: comp.id,
-                    label: comp.name
-                  }))
-                ]}
-                value={user.company?.id || ''}
-                onChange={(val) => handleChange({ target: { name: 'company', value: val } })}
-                placeholder={t('users.noCompany', '-- Sin Empresa Asignada --')}
-                searchable={companies.length > 4}
-                className="w-full"
-              />
-            </div>
-
-            {/* Localizador como Desplegable Liquid Glass */}
-            <div>
-              <label htmlFor="locator" className="block text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
-                {t('users.locator', 'Localizador / Sede')}
-              </label>
-              <div className="flex flex-col gap-2">
-                <GlassDropdown
-                  options={[
-                    { value: '', label: t('users.noLocator', '-- Sin Localizador --') },
-                    ...PREDEFINED_LOCATORS.map((loc) => ({ value: loc, label: `Sede ${loc}` })),
-                    { value: 'OTHER', label: t('users.otherLocator', 'Otro localizador...') }
-                  ]}
-                  value={dropdownValue}
-                  onChange={(val) => {
-                    if (val === 'OTHER') {
-                      setIsCustomLocator(true);
-                    } else {
-                      setIsCustomLocator(false);
-                      handleChange({ target: { name: 'locator', value: val } });
-                    }
-                  }}
-                  placeholder={t('users.selectLocator', '-- Seleccionar Localizador --')}
-                  searchable={true}
-                  className="w-full"
-                />
-
-                {showCustomInput && (
-                  <input
-                    type="text"
-                    name="locator"
-                    id="customLocator"
-                    maxLength="10"
-                    placeholder={t('users.locatorPlaceholder', 'Escribe el localizador (Ej: MAD, BCN, PT...)')}
-                    value={user.locator || ""}
-                    onChange={handleChange}
-                    className="da-input uppercase mt-1 w-full"
-                    autoFocus
-                  />
-                )}
-              </div>
-            </div>
-          </div>
+          <UserFormFields
+            isEdit={isEdit}
+            user={user}
+            roleOptions={roleOptions}
+            companies={companies}
+            dropdownValue={dropdownValue}
+            showCustomInput={showCustomInput}
+            setIsCustomLocator={setIsCustomLocator}
+            handleChange={handleChange}
+            t={t}
+          />
 
           <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-white/30 dark:border-white/10 w-full">
             <Link to="/users" className="da-btn-secondary w-full sm:w-auto text-center text-decoration-none">

@@ -206,13 +206,12 @@ export async function syncOfflineCheckins(api, toast, t) {
       return;
     }
 
-    // Fallback: sequential sync for remaining/individual items
+    // Fallback: parallel sync for remaining/individual items
     const remainingPending = await getPendingCheckins();
-    const syncedCount = await remainingPending.reduce(async (prevPromise, item) => {
-      const count = await prevPromise;
-      const isSuccess = await syncSingleCheckin(api, item, toast, t);
-      return isSuccess ? count + 1 : count;
-    }, Promise.resolve(0));
+    const results = await Promise.all(
+      remainingPending.map((item) => syncSingleCheckin(api, item, toast, t))
+    );
+    const syncedCount = results.filter(Boolean).length;
 
     notifySyncResult(syncedCount, toast, t);
   } finally {

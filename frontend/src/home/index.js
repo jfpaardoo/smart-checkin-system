@@ -46,7 +46,7 @@ function HomeHeader({ t }) {
 
 function EmployeeTrainingStatusCard({ isWorking, t }) {
   return (
-    <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition-all duration-300 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6 ${
+    <div className={`p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition duration-300 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6 ${
       isWorking 
         ? 'bg-emerald-500/10 dark:bg-emerald-950/25 border-emerald-500/30' 
         : 'bg-white/50 dark:bg-slate-800/40 border-white/60 dark:border-white/10'
@@ -376,7 +376,7 @@ function GuestLandingSection({ t }) {
       <div className="flex flex-col items-center gap-3 w-full max-w-xs px-2 mt-2">
         <Link
           to="/login"
-          className="da-btn-primary flex items-center justify-center gap-2 rounded-2xl w-full py-3 px-4 text-sm font-bold text-decoration-none shadow-md hover:scale-102 active:scale-98 transition-all"
+          className="da-btn-primary flex items-center justify-center gap-2 rounded-2xl w-full py-3 px-4 text-sm font-bold text-decoration-none shadow-md hover:scale-102 active:scale-98 transition"
         >
           <LogIn size="1em"  aria-hidden="true"/>
           <span>{t('nav.login', 'Iniciar Sesión')}</span>
@@ -384,7 +384,7 @@ function GuestLandingSection({ t }) {
 
         <Link
           to="/register"
-          className="da-btn-secondary flex items-center justify-center gap-2 rounded-2xl w-full py-3 px-4 text-sm font-bold text-decoration-none shadow-sm hover:scale-102 active:scale-98 transition-all"
+          className="da-btn-secondary flex items-center justify-center gap-2 rounded-2xl w-full py-3 px-4 text-sm font-bold text-decoration-none shadow-sm hover:scale-102 active:scale-98 transition"
         >
           <UserPlus size="1em"  aria-hidden="true"/>
           <span>{t('nav.register', 'Solicitar Registro')}</span>
@@ -415,11 +415,36 @@ function HomeFooter({ t }) {
   );
 }
 
+function HomeBody({ jwt, isStaff, isWorking, isAdmin, user, stats, myAttendances, allFormations, t }) {
+  if (!jwt) {
+    return <GuestLandingSection t={t} />;
+  }
+  if (isStaff) {
+    return (
+      <StaffSupervisionHub
+        stats={stats}
+        username={user?.username}
+        isAdmin={isAdmin}
+        t={t}
+      />
+    );
+  }
+  return (
+    <>
+      <EmployeeTrainingStatusCard isWorking={isWorking} t={t} />
+      <EmployeeTrainingHub
+        attendances={Array.isArray(myAttendances) ? myAttendances : []}
+        formations={Array.isArray(allFormations) ? allFormations : []}
+        t={t}
+      />
+    </>
+  );
+}
+
 export default function Home() {
   const { t } = useTranslation();
   const jwt = tokenService.getUser();
-  const localUser = tokenService.getUser();
-  const localRoles = extractUserRoles(localUser);
+  const localRoles = extractUserRoles(jwt);
   const isLocalStaff = localRoles.includes('ADMIN') || localRoles.includes('HR_MANAGER');
 
   const { data: meUser, isLoading: isSWRloading } = useSWR(
@@ -427,11 +452,10 @@ export default function Home() {
     fetcher
   );
 
-  const user = meUser || localUser;
+  const user = meUser || jwt;
   const roles = extractUserRoles(user);
   const isAdmin = roles.includes('ADMIN');
-  const isHR = roles.includes('HR_MANAGER');
-  const isStaff = isAdmin || isHR;
+  const isStaff = isAdmin || roles.includes('HR_MANAGER');
 
   const { data: stats } = useSWR(
     jwt && isLocalStaff ? "/analytics" : null,
@@ -452,36 +476,21 @@ export default function Home() {
     return <CardGhostLoader />;
   }
 
-  const isWorking = Boolean(user?.isWorking);
-
   return (
     <div className="w-full max-w-[1440px] mx-auto flex flex-col items-center justify-center min-h-[calc(100vh-140px)] py-3 sm:py-6 px-3 sm:px-6 lg:px-8">
       <div className="da-card home-card w-full text-center p-5 sm:p-8 md:p-10 my-2 sm:my-4">
         <HomeHeader t={t} />
-
-        {jwt && !isStaff && (
-          <>
-            <EmployeeTrainingStatusCard isWorking={isWorking} t={t} />
-            <EmployeeTrainingHub
-              attendances={Array.isArray(myAttendances) ? myAttendances : []}
-              formations={Array.isArray(allFormations) ? allFormations : []}
-              t={t}
-            />
-          </>
-        )}
-
-        {jwt && isStaff && (
-          <StaffSupervisionHub
-            stats={stats}
-            username={user?.username}
-            isAdmin={isAdmin}
-            t={t}
-          />
-        )}
-
-        {!jwt && (
-          <GuestLandingSection t={t} />
-        )}
+        <HomeBody
+          jwt={jwt}
+          isStaff={isStaff}
+          isWorking={Boolean(user?.isWorking)}
+          isAdmin={isAdmin}
+          user={user}
+          stats={stats}
+          myAttendances={myAttendances}
+          allFormations={allFormations}
+          t={t}
+        />
       </div>
 
       <HomeFooter t={t} />
