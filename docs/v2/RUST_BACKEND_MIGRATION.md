@@ -1,0 +1,105 @@
+# Migración del Backend a Rust (Axum + SQLx + Tokio) — Rama `feat/v2.0.0` (Fase 1)
+
+Este documento describe la arquitectura, el alcance implementado en la **Fase 1** y la hoja de ruta para migrar progresivamente el backend de **Distribution Academy (Smart Check-in System)** desde Spring Boot 3.5 / Java 21 hacia **Rust (Axum 0.8 + SQLx 0.8 + Tokio 1)** en [backend-rs/](../../backend-rs/).
+
+---
+
+## 1. Arquitectura *Strangler Fig* y Propiedad del Esquema
+
+- **Convivencia segura sin romper producción:** el backend Java en `src/main/java` permanece intacto y sigue siendo el servicio principal de producción. El nuevo binario Rust (`smartcheckin-api`, puerto por defecto `8081`) convive bajo el perfil opcional `profiles: ["rust"]` en [docker-compose.yml](../../docker-compose.yml).
+- **Base de datos compartida y migraciones Flyway:** PostgreSQL es compartido entre ambos backends. La propiedad exclusiva de los scripts DDL (`V1`–`V18` en [src/main/resources/db/migration](../../src/main/resources/db/migration)) continúa en Spring Boot / Flyway para evitar divergencias de esquema.
+- **Compatibilidad criptográfica y de sesión *wire-compatible*:**
+  - **JWT (`security/jwt.rs`):** misma selección de algoritmo HMAC que `jjwt` (`Keys.hmacShaKeyFor` + `.signWith(key)`): `HS256` (<48 bytes), `HS384` (48–63 bytes) o `HS512` (≥64 bytes), sujeto (`sub`), `authorities` y tokens de desafío `purpose="mfa_pending"` de un solo uso con bloqueo anti-replay por `jti`.
+  - **Cifrado en reposo (`security/crypto.rs`):** algoritmo compatible byte a byte con `StringCryptoConverter.java` (`v1:<base64(iv_12B)>:<base64(ciphertext||tag_16B)>` usando AES-256-GCM con clave `SHA-256(ENCRYPTION_SECRET)`, además de lectura legacy `v0` AES-128-GCM).
+  - **Contraseñas (`security/password.rs`):** verificación BCrypt (`$2a$` / `$2b$`) idéntica a `BCryptPasswordEncoder`.
+  - **Captcha Turnstile (`security/captcha.rs`):** réplica estricta de `CaptchaService.java` (obligatorio en `signin`; verificación contra Cloudflare Turnstile `siteverify`; bypass de pruebas prohibido si el perfil es `prod`/`production`).
+  - **Sesiones y Revocación (`security/auth.rs`):** extracción cookie `jwt` → cabecera `Authorization: Bearer`, comprobación en `jwt_blacklisted_tokens` y `user_sessions` (hash SHA-256 hexadecimal compatible con `HashUtils`), y jerarquía `ADMIN > HR_MANAGER > EMPLOYEE`.
+- **SQL en tiempo de ejecución:** se utiliza `sqlx::query_as` / `sqlx::query_scalar` (sin macros `query!` de compilación) para compilar sin requerir base de datos en tiempo de build.
+
+---
+
+## 2. Mediciones reales: Rust vs Java (Docker)
+
+Mediciones tomadas en el entorno local tras ejecutar `docker compose --profile rust up -d --build`:
+
+| Métrica | Java (`smart-checkin-app`) | Rust (`smart-checkin-backend-rs`) | Reducción |
+|---|---:|---:|---:|
+| **Imagen Docker (`docker images`)** | **784 MB** (`eclipse-temurin:21-jre-alpine` + JAR + frontend) | **48.5 MB** (`distroless/cc-debian12:nonroot`, solo API) | **-93.8% (16.2× menor)** |
+| **RAM en reposo (`docker stats --no-stream`)** | **387.4 MiB** (CPU 0.28% tras arrancar) | **3.031 MiB** (CPU 0.00%) | **-99.2% (~128× menos)** |
+| **Healthcheck (`/actuator/health`)** | `200 OK` | `200 OK` (`{"status":"UP"}`) | Paridad completa |
+
+> *Nota metodológica:* `smart-checkin-app` incluye también los activos estáticos compilados del frontend en su JAR (~7 MB); el grueso de los 784 MB y los 387.4 MiB corresponden al runtime JRE 21 + Spring/Hibernate.
+
+---
+
+## 3. Verificación y Tests Ejecutados (Docker)
+
+Ejecutado en contenedor `rust:1-bookworm` conectado a `postgres:15` con todas las migraciones `V1`–`V18` aplicadas:
+
+- `cargo fmt --check`: **0 diffs**.
+- `cargo clippy --all-targets -- -D warnings`: **0 warnings**.
+- **Tests unitarios + vectores Java (`jshell`):** **10 passed, 0 failed**:
+  - Descifrado en Rust de un vector AES-256-GCM `v1:...` cifrado directamente en Java 21 (`jshell`).
+  - Validación en Rust de un JWT `HS256` firmado manualmente con `javax.crypto.Mac` en Java 21 (`jshell`) + selección automática de algoritmo por longitud de clave.
+  - Verificación en Rust del hash BCrypt semilla `$2a$10$...` de `admin1` en `V1__init_schema.sql` / `data-postgres.sql`.
+  - Jerarquía de roles, anti-tampering AES-GCM, aislamiento de tokens `mfa_pending` y prevención de replay.
+- **Tests de integración (`tests/api.rs` contra PostgreSQL 15):** **1 suite E2E passed, 0 failed** (cubriendo `GET /actuator/health` + cabeceras de seguridad, `signin` sin captcha `400`, contraseña errónea `400`, `signin` correcto con cookie `HttpOnly` + `SameSite=Lax`, sanitización geofencing en `GET /api/v1/companies` anónimo vs `ADMIN`, `logout` + bloqueo posterior `401`, desafío 2FA sin cookie, validación TOTP con `totp-rs` y bloqueo anti-replay).
+
+---
+
+## 4. Matriz de Paridad de Endpoints (17 `*Controller.java` + Actuator)
+
+Nota: De los **17** archivos `*Controller.java` existentes en Spring Boot, [ExceptionHandlerController.java](../../src/main/java/org/springframework/samples/smartcheckin/exceptions/ExceptionHandlerController.java) actúa mediante `@RestControllerAdvice` mapeando excepciones a JSON (`MessageResponse`) — comportamiento cubierto en Rust mediante [error.rs](../../backend-rs/src/error.rs). Los 16 controladores REST restantes suman los siguientes endpoints:
+
+| Dominio / Controlador Java | Endpoint | Estado en `backend-rs` | Notas |
+|---|---|---|---|
+| **Actuator** | `GET /actuator/health` | **Portado** | Ping PostgreSQL (`SELECT 1`), `200`/`503` |
+| **Auth** (`AuthController`) | `POST /api/v1/auth/signin` | **Portado** | Turnstile Captcha, lockout, BCrypt, desafío MFA/Passkey, cookie `jwt` |
+| **Auth** (`AuthController`) | `POST /api/v1/auth/logout` | **Portado** | Blacklist PostgreSQL, revocación de sesión y limpieza cookie |
+| **Auth** (`AuthController`) | `POST /api/v1/auth/verify-2fa` | **Portado** | TOTP (`totp-rs`) + códigos de respaldo BCrypt + anti-replay `jti` |
+| **Auth** (`AuthController`) | `GET /api/v1/auth/validate` | **Portado** | Devuelve booleano validando firma, blacklist y sesión |
+| **Auth** (`AuthController`) | `POST /api/v1/auth/signup` | Pendiente | Registro + HIBP + notificaciones WebSocket/Push |
+| **Auth** (`AuthController`) | `GET /api/v1/auth/captcha-config` | Pendiente | Site key pública de Turnstile |
+| **Auth** (`AuthController`) | `POST /api/v1/auth/forgot-password`, `/reset-password` | Pendiente | Flujo de correo y tokens de reseteo |
+| **WebAuthn** (`WebAuthnRestController`) | `POST /api/v1/auth/webauthn/{register,login}/{options,verify}`, `GET/DELETE /credentials` | Pendiente | Fase WebAuthn / FIDO2 |
+| **Sessions** (`UserSessionRestController`) | `GET /api/v1/users/me/sessions`, `DELETE /{id}`, `/others` | Pendiente | Gestión de sesiones activas del perfil |
+| **Companies** (`CompanyRestController`) | `GET /api/v1/companies` | **Portado** | Público; oculta geofencing si el usuario no es `ADMIN` |
+| **Companies** (`CompanyRestController`) | `GET /api/v1/companies/{id}` | **Portado** | Solo `ADMIN` (`AuthUser::require_role`) |
+| **Companies** (`CompanyRestController`) | `POST`, `PUT /{id}`, `DELETE /{id}` | Pendiente | CRUD completo + registro en `audit_logs` |
+| **Users** (`UserRestController`) | 18 endpoints bajo `/api/v1/users/**` (CRUD, `/me`, aprobación, `2fa/setup|enable|disable|backup-codes`, RGPD delete) | Pendiente | Fase 2 |
+| **Formations** (`FormationRestController`) | 14 endpoints bajo `/api/v1/formations/**` (CRUD multipart, `/publish`, `/attend`, `/checkout`, documentos, `.ics`, `/close`) | Pendiente | Fase 3 |
+| **Check-ins** (`CheckinRestController`) | 6 endpoints bajo `/api/v1/checkins/**` (`/my-history`, `/`, `/qr-fichaje`, `/offline-batch`, rectificaciones) | Pendiente | Fase 4 |
+| **TOTP QR** (`TotpRestController`) | `GET /api/v1/totp/current`, `POST /api/v1/totp/regenerate` | Pendiente | Fase 4 |
+| **WebSocket** (`WebSocketTicketRestController` + STOMP `/ws/**`) | `POST /api/v1/ws/ticket` y broker `/topic/**` | Pendiente | Fase 4 |
+| **Exports & Certificates** (`ExportRestController`, `CertificateController`) | 8 endpoints `/api/v1/exports/**` + `/api/v1/certificates/attendance/{attendanceId}` | Pendiente | Fase 5 |
+| **Signatures** (`SignatureRestController`) | `GET /api/v1/signatures/{fileName}` | Pendiente | Fase 5 |
+| **Audit** (`AuditController`) | `GET /api/v1/audit`, `/verify-integrity`, `/csv` | Pendiente | Fase 6 |
+| **Push** (`PushNotificationController`) | `GET /api/v1/push/vapid-key`, `POST /subscribe`, `/unsubscribe` | Pendiente | Fase 7 |
+| **Cloud Settings** (`CloudSettingsRestController`) | 5 endpoints `/api/v1/cloud-settings/**` | Pendiente | Fase 8 |
+| **Analytics** (`AnalyticsRestController`) | 4 endpoints `/api/v1/analytics/**` | Pendiente | Fase 9 |
+
+---
+
+## 5. Estado OWASP ASVS v4.0 L3 y RGPD (Pendiente de Re-justificación)
+
+Antes de sustituir a Spring Boot en producción por `smartcheckin-api`, deberán completarse y auditarse formalmente:
+
+- **V2 / V3 Autenticación y Gestión de Sesiones:** re-portar WebAuthn FIDO2 (`webauthn-rs`), listado/revocación de sesiones de usuario y verificación HaveIBeenPwned (k-anonimato SHA-1) en registro y cambio de contraseña.
+- **V4 / V13 Control de Acceso y Rate Limiting:** añadir capa de rate limiting por IP (`tower-governor` o equivalente) equivalente a `RateLimitFilter.java` en endpoints sensibles (`/signin`, `/verify-2fa`, `/qr-fichaje`).
+- **V8 / RGPD Privacidad y Derecho al Olvido:** portar anonimización `GDPR_DEL_` (`DELETE /api/v1/users/me`), exportación portable RGPD (`GET /api/v1/exports/me/export`), y retención/purga automática de tokens expirados y logs.
+- **V10 / Trazabilidad Criptográfica:** portar cadena de hashes SHA-256 + firma HMAC en `audit_logs` y detección de anomalías antes de activar endpoints de escritura de negocio.
+- **Seguridad HTTP y Cookies (ya implementado en Fase 1):** cabeceras `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` condicional, cookies `HttpOnly` + `SameSite=Lax`. Nota: la protección CSRF doble cookie (`XSRF-TOKEN`) para clientes cookie en rutas de mutación deberá activarse al portar los endpoints de escritura.
+
+---
+
+## 6. Hoja de Ruta por Fases
+
+1. **Fase 1 (Completada):** Scaffold Axum/SQLx/Tokio + Seguridad base (`JwtService`, `StringCryptoConverter`, BCrypt, Turnstile, Headers) + `/actuator/health`, `/api/v1/auth/{signin,logout,verify-2fa,validate}` y lectura de `/api/v1/companies`.
+2. **Fase 2 — Users:** `/api/v1/users/**`, sesiones, WebAuthn FIDO2, configuración 2FA/backup codes y flujo RGPD (`/me`).
+3. **Fase 3 — Formations:** CRUD de formaciones, subida segura de documentos, asistencia y `.ics`.
+4. **Fase 4 — Check-ins + TOTP + WebSocket:** fichaje QR efímero, sincronización offline (`offline-batch`), tickets WS y difusión en tiempo real.
+5. **Fase 5 — Exports & Certificates:** generación de PDF/Excel/CSV y almacenamiento de firmas.
+6. **Fase 6 — Audit:** cadena criptográfica `audit_logs`, firma HMAC y verificación de integridad.
+7. **Fase 7 — Push & Notifications:** Web Push VAPID, correo SMTP/Brevo y alertas.
+8. **Fase 8 — Cloud & Settings:** backups en nube, OAuth y métricas operativas.
+9. **Fase 9 — Analytics & Retirada de Spring Boot:** agregaciones analíticas, pruebas E2E completas, actualización de matrices [OWASP_ASVS_v4_Matrix.md](../OWASP_ASVS_v4_Matrix.md) y [DPIA_RGPD_Assessment.md](../DPIA_RGPD_Assessment.md), y corte de tráfico en Nginx.

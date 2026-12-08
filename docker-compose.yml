@@ -49,7 +49,40 @@ services:
       - checkin-network
 
   # ============================================================================
-  # 2. PostgreSQL Production Database
+  # 2. Rust (Axum + SQLx + Tokio) Strangler Backend (v2.0 Profile)
+  # ============================================================================
+  backend-rs:
+    profiles: ["rust"]
+    build:
+      context: ./backend-rs
+      dockerfile: Dockerfile
+    container_name: smart-checkin-backend-rs
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      - PORT=8081
+      - RUST_LOG=info
+      - ENVIRONMENT=${ENVIRONMENT:-dev}
+      - CAPTCHA_BYPASS_ENABLED=false
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_COOKIE_SECURE=${JWT_COOKIE_SECURE:-false}
+      - ENCRYPTION_SECRET=${ENCRYPTION_SECRET}
+      - CAPTCHA_SECRET=${CAPTCHA_SECRET}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - checkin-network
+
+  # ============================================================================
+  # 3. PostgreSQL Production Database
   # ============================================================================
   db:
     image: postgres:16-alpine
