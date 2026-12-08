@@ -103,6 +103,10 @@ public class DatabaseBackupService {
      */
     @Transactional(readOnly = true)
     public byte[] generateBackupZip() throws IOException {
+        return buildBackupZipBytes();
+    }
+
+    private byte[] buildBackupZipBytes() throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
             ZipEntry entry = new ZipEntry("db_backup.json");
@@ -146,8 +150,9 @@ public class DatabaseBackupService {
     /**
      * Creates and uploads the backup directly to cloud storage (OneDrive, Local, etc.)
      */
+    @Transactional(readOnly = true)
     public void createAndUploadBackup() throws IOException {
-        byte[] zipBytes = generateBackupZip();
+        byte[] zipBytes = buildBackupZipBytes();
         String dateStr = LocalDateTime.now(ZoneId.systemDefault())
                 .format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
         String fileName = "smartcheckin_backup_" + dateStr + ".zip";

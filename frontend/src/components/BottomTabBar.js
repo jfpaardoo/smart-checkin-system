@@ -273,7 +273,7 @@ export default function BottomTabBar() {
             soundAndHaptics.playClick();
             const targetRoute = navItems[targetIdx].to;
             if (targetIdx !== activeIndex) {
-                navigate(targetRoute);
+                Promise.resolve(navigate(targetRoute)).catch(() => {});
             }
         }
     };

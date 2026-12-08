@@ -427,12 +427,12 @@ export default function AppNavbar() {
 
     useEffect(() => {
         if (isMobileDrawerOpen) {
-            document.body.setAttribute('data-mobile-menu-open', 'true');
+            document.body.dataset.mobileMenuOpen = 'true';
         } else {
-            document.body.removeAttribute('data-mobile-menu-open');
+            delete document.body.dataset.mobileMenuOpen;
         }
         return () => {
-            document.body.removeAttribute('data-mobile-menu-open');
+            delete document.body.dataset.mobileMenuOpen;
         };
     }, [isMobileDrawerOpen]);
 

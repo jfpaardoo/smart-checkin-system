@@ -111,8 +111,8 @@ export default function AnalyticsDashboard() {
           return [updatedStat, ...prevStats];
         }
       });
-      fetchUserAnalytics();
-      fetchFormationAnalytics();
+      fetchUserAnalytics().catch(() => {});
+      fetchFormationAnalytics().catch(() => {});
 
     } catch (err) {
       console.error("Failed to parse websocket statistics message", err);

@@ -1,37 +1,34 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import SignaturePad from 'signature_pad';
 
+function scanRowOpaqueBounds(data, width, y, bounds) {
+  const rowOffset = y * width;
+  for (let x = 0; x < width; x++) {
+    if (data[(rowOffset + x) * 4 + 3] === 0) continue;
+    bounds.minX = Math.min(bounds.minX, x);
+    bounds.maxX = Math.max(bounds.maxX, x);
+    bounds.minY = Math.min(bounds.minY, y);
+    bounds.maxY = Math.max(bounds.maxY, y);
+  }
+}
+
+function findOpaqueBounds(data, width, height) {
+  const bounds = { minX: width, minY: height, maxX: -1, maxY: -1 };
+  for (let y = 0; y < height; y++) {
+    scanRowOpaqueBounds(data, width, y, bounds);
+  }
+  return bounds;
+}
+
 function getTrimmedSignatureCanvas(sourceCanvas) {
   if (!sourceCanvas) return null;
   const ctx = sourceCanvas.getContext('2d');
-  if (!ctx) return sourceCanvas;
-
   const { width, height } = sourceCanvas;
-  if (width === 0 || height === 0) return sourceCanvas;
+  if (!ctx || width === 0 || height === 0) return sourceCanvas;
 
-  const imageData = ctx.getImageData(0, 0, width, height);
-  const { data } = imageData;
-
-  let minX = width;
-  let minY = height;
-  let maxX = -1;
-  let maxY = -1;
-
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const alpha = data[(y * width + x) * 4 + 3];
-      if (alpha > 0) {
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-
-  if (maxX < minX || maxY < minY) {
-    return sourceCanvas;
-  }
+  const { data } = ctx.getImageData(0, 0, width, height);
+  const { minX, minY, maxX, maxY } = findOpaqueBounds(data, width, height);
+  if (maxX < minX || maxY < minY) return sourceCanvas;
 
   const trimmedWidth = maxX - minX + 1;
   const trimmedHeight = maxY - minY + 1;

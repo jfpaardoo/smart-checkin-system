@@ -104,8 +104,7 @@ public class FormationService {
         return initializeDetailsList((List<Formation>) formationRepository.findAll());
     }
 
-    @Transactional(readOnly = true)
-    public List<Formation> findAllVisible(boolean isAdmin) {
+    private List<Formation> loadAllVisible(boolean isAdmin) {
         if (isAdmin) {
             return initializeDetailsList((List<Formation>) formationRepository.findAll());
         }
@@ -113,10 +112,15 @@ public class FormationService {
     }
 
     @Transactional(readOnly = true)
+    public List<Formation> findAllVisible(boolean isAdmin) {
+        return loadAllVisible(isAdmin);
+    }
+
+    @Transactional(readOnly = true)
     public List<Formation> findAllVisible(boolean isAdmin, String search) {
         String cleanSearch = (search != null && !search.isBlank()) ? search.trim() : null;
         if (cleanSearch == null) {
-            return findAllVisible(isAdmin);
+            return loadAllVisible(isAdmin);
         }
         if (isAdmin) {
             return initializeDetailsList(formationRepository.searchAll(cleanSearch));
@@ -276,7 +280,7 @@ public class FormationService {
 
     private Formation doCheckoutAttendance(Integer formationId, String personalCode, String signature, String token) {
         if (token != null && !token.isBlank() && !totpService.verifyToken(token, formationId)) {
-            List<Formation> candidates = findActiveFormationsForToday();
+            List<Formation> candidates = loadActiveFormationsForToday();
             Iterable<Formation> searchPool = (candidates != null && !candidates.isEmpty())
                     ? candidates
                     : formationRepository.findAll();
@@ -582,9 +586,13 @@ public class FormationService {
         formationRepository.delete(formation);
     }
 
-    @Transactional(readOnly = true)
-    public List<Formation> findActiveFormationsForToday() {
+    private List<Formation> loadActiveFormationsForToday() {
         LocalDate today = LocalDate.now(ZoneId.systemDefault());
         return formationRepository.findActiveFormationsForDateRange(FormationStatus.PUBLISHED, today.atStartOfDay(), today.atTime(LocalTime.MAX));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Formation> findActiveFormationsForToday() {
+        return loadActiveFormationsForToday();
     }
 }
