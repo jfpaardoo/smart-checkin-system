@@ -107,7 +107,7 @@ export default function FormationDetailsAdmin() {
   return (
     <div className="da-container">
       <div className="da-card">
-        <div className="da-card-header da-admin-header border-0 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 pb-4 mb-4 border-b border-slate-200/60 dark:border-slate-700/60">
+        <div className="da-card-header border-0 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 pb-5 mb-6 border-b border-slate-200/60 dark:border-slate-700/60">
           <div className="flex items-start sm:items-center gap-3 w-full xl:w-auto">
             <Link
               to="/formations"
@@ -135,7 +135,7 @@ export default function FormationDetailsAdmin() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 sm:flex sm:flex-wrap xl:flex-nowrap items-stretch sm:items-center justify-start sm:justify-end gap-2 w-full xl:w-auto">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap xl:flex-nowrap items-stretch sm:items-center justify-start xl:justify-end gap-2 w-full xl:w-auto xl:shrink-0">
             {formation.isClosed && (
               <>
                 <button
