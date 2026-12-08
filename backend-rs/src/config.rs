@@ -19,6 +19,11 @@ pub struct AppConfig {
     pub totp_secret: String,
     pub upload_dir: String,
     pub audit_hmac_secret: String,
+    pub vapid_public_key: String,
+    pub captcha_site_key: String,
+    pub frontend_url: String,
+    pub brevo_api_key: String,
+    pub mail_from: String,
     pub is_prod: bool,
 }
 
@@ -105,6 +110,24 @@ impl AppConfig {
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| DEFAULT_AUDIT_HMAC_SECRET.to_string());
 
+        let vapid_public_key = env::var("VAPID_PUBLIC_KEY")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "defaultPublicKey".to_string());
+
+        let captcha_site_key = env::var("CAPTCHA_SITE_KEY")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "1x00000000000000000000AA".to_string());
+
+        let frontend_url = env::var("FRONTEND_URL")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "http://localhost:3000".to_string());
+
+        let brevo_api_key = env::var("BREVO_API_KEY").unwrap_or_default();
+        let mail_from = env::var("MAIL_FROM").unwrap_or_default();
+
         let env_profile = env::var("ENVIRONMENT")
             .or_else(|_| env::var("SPRING_PROFILES_ACTIVE"))
             .unwrap_or_default();
@@ -127,6 +150,11 @@ impl AppConfig {
             totp_secret,
             upload_dir,
             audit_hmac_secret,
+            vapid_public_key,
+            captcha_site_key,
+            frontend_url,
+            brevo_api_key,
+            mail_from,
             is_prod,
         };
         cfg.validate_security_config();

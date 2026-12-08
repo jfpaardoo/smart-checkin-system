@@ -2,6 +2,7 @@ pub mod audit;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod mail;
 pub mod pdf;
 pub mod routes;
 pub mod security;
@@ -23,6 +24,7 @@ use tower_http::{
 
 use audit::AuditService;
 use config::AppConfig;
+use mail::MailService;
 use security::{
     captcha::CaptchaService, headers, hibp::HibpService, jwt::JwtService, totp::QrTotpService,
 };
@@ -40,6 +42,7 @@ pub struct AppState {
     pub storage: Arc<StorageService>,
     pub ws: Arc<WsBroker>,
     pub audit: Arc<AuditService>,
+    pub mail: Arc<MailService>,
 }
 
 impl AppState {
@@ -53,6 +56,7 @@ impl AppState {
         let storage = StorageService::new(config.upload_dir.clone());
         let ws = WsBroker::new();
         let audit = AuditService::new(config.audit_hmac_secret.clone());
+        let mail = MailService::new(config.brevo_api_key.clone(), config.mail_from.clone());
         Ok(Self {
             pool,
             config: Arc::new(config),
@@ -63,6 +67,7 @@ impl AppState {
             storage: Arc::new(storage),
             ws: Arc::new(ws),
             audit: Arc::new(audit),
+            mail: Arc::new(mail),
         })
     }
 }
@@ -84,6 +89,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(routes::certificates::router())
         .merge(routes::exports::router())
         .merge(routes::audit::router())
+        .merge(routes::push::router())
         .merge(ws::router())
         .with_state(state)
         .layer(headers::x_frame_options_layer())

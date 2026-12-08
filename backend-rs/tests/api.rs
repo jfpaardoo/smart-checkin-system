@@ -42,6 +42,11 @@ fn test_config(database_url: String) -> AppConfig {
         totp_secret: DEFAULT_TOTP_SECRET.to_string(),
         upload_dir,
         audit_hmac_secret: DEFAULT_AUDIT_HMAC_SECRET.to_string(),
+        vapid_public_key: "BTestVapidPublicKeyForRustUnitAndE2E".to_string(),
+        captcha_site_key: "1x00000000000000000000AA".to_string(),
+        frontend_url: "http://localhost:3000".to_string(),
+        brevo_api_key: String::new(),
+        mail_from: String::new(),
         is_prod: false,
     }
 }
@@ -518,6 +523,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
     run_phase4_tests(&state, &app).await;
     run_phase5_tests(&state, &app).await;
     run_phase6_tests(&state, &app).await;
+    run_phase7_tests(&state, &app).await;
     run_phase2_tests(app).await;
     let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
@@ -3273,4 +3279,472 @@ async fn run_phase6_tests(state: &AppState, app: &axum::Router) {
         .execute(&state.pool)
         .await
         .unwrap();
+}
+
+async fn run_phase7_tests(state: &AppState, app: &axum::Router) {
+    let admin_jwt = signin_bearer(app, "rust_admin", "Password123!").await;
+    let (emp_id, emp_jwt) = signin_rust_2fa_cookie(app).await;
+
+    // 1. Push VAPID public key + subscribe + transfer endpoint ownership + unsubscribe
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/push/vapid-key")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, vapid_body) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        vapid_body["publicKey"],
+        "BTestVapidPublicKeyForRustUnitAndE2E"
+    );
+
+    let sub_endpoint = format!("https://push.test.local/sub/{}", Uuid::new_v4());
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/push/subscribe")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "endpoint": sub_endpoint,
+                        "keys": { "p256dh": "test-p256dh-key", "auth": "test-auth-key" }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // Same browser endpoint signed in as admin transfers ownership cleanly
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/push/subscribe")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "endpoint": sub_endpoint,
+                        "keys": { "p256dh": "test-p256dh-key", "auth": "test-auth-key" }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let admin_id: i32 = sqlx::query_scalar("SELECT id FROM appusers WHERE username = 'rust_admin'")
+        .fetch_one(&state.pool)
+        .await
+        .unwrap();
+    let owner_after: Option<i32> =
+        sqlx::query_scalar("SELECT user_id FROM push_subscriptions WHERE endpoint = $1")
+            .bind(&sub_endpoint)
+            .fetch_one(&state.pool)
+            .await
+            .unwrap();
+    assert_eq!(owner_after, Some(admin_id));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/push/unsubscribe")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({ "endpoint": sub_endpoint }).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let remaining: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM push_subscriptions WHERE endpoint = $1")
+            .bind(&sub_endpoint)
+            .fetch_one(&state.pool)
+            .await
+            .unwrap();
+    assert_eq!(remaining, 0);
+
+    // 2. Auth captcha-config, signup, approval -> forgot-password -> reset-password
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/auth/captcha-config")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, cap_body) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(cap_body["siteKey"], "1x00000000000000000000AA");
+
+    let suffix = &Uuid::new_v4().simple().to_string()[..6];
+    let signup_user = format!("p7_u_{suffix}");
+    let signup_email = format!("{signup_user}@test.local");
+    let signup_code = format!("5{}", &suffix[..3]);
+
+    // Password < 12 chars rejected with 400
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/signup")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": signup_user,
+                        "email": signup_email,
+                        "password": "short",
+                        "personalCode": signup_code,
+                        "firstName": "Signup",
+                        "lastName": "Tester",
+                        "captchaToken": "mocked"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // Valid signup succeeds (isApproved = false)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/signup")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": signup_user,
+                        "email": signup_email,
+                        "password": "StrongSignup2026!",
+                        "personalCode": signup_code,
+                        "firstName": "Signup",
+                        "lastName": "Tester",
+                        "captchaToken": "mocked",
+                        "companyId": 1,
+                        "locator": "loc-09"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // Pending account cannot sign in (403)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/signin")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": signup_user,
+                        "password": "StrongSignup2026!",
+                        "captchaToken": "mocked"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let signup_uid: i32 = sqlx::query_scalar("SELECT id FROM appusers WHERE username = $1")
+        .bind(&signup_user)
+        .fetch_one(&state.pool)
+        .await
+        .unwrap();
+
+    // Admin approves -> user signs in -> forgot-password -> reset-password
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri(format!("/api/v1/users/{signup_uid}/approve"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let old_jwt = signin_bearer(app, &signup_user, "StrongSignup2026!").await;
+
+    // Anti-enumeration: unknown email still returns 200 OK
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/forgot-password")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "email": "nobody@nonexistent.local",
+                        "captchaToken": "mocked"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // Approved user forgot-password inserts token in DB
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/forgot-password")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "email": signup_email,
+                        "captchaToken": "mocked"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let reset_token: String =
+        sqlx::query_scalar("SELECT token FROM password_reset_tokens WHERE user_id = $1")
+            .bind(signup_uid)
+            .fetch_one(&state.pool)
+            .await
+            .unwrap();
+
+    // Mismatched confirmation returns 400
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/reset-password")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": reset_token,
+                        "newPassword": "ResetStrong2026!",
+                        "confirmPassword": "DifferentPassword!"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // Valid reset succeeds, invalidates old sessions & consumes token
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/reset-password")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": reset_token,
+                        "newPassword": "ResetStrong2026!",
+                        "confirmPassword": "ResetStrong2026!"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // Replaying consumed token returns 400
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/reset-password")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": reset_token,
+                        "newPassword": "ResetStrong2026!",
+                        "confirmPassword": "ResetStrong2026!"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // Old session invalidated; new password signs in
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/users/me")
+                .header(header::AUTHORIZATION, format!("Bearer {old_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+    let _new_jwt = signin_bearer(app, &signup_user, "ResetStrong2026!").await;
+
+    // 3. Companies CRUD (EMPLOYEE -> 403; ADMIN -> 201 + Location -> 200 PUT -> 204 DELETE -> 404)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/companies")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({ "name": "Blocked" }).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/companies")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "name": "Planta Sur Rust",
+                        "description": "Sede logística",
+                        "address": "Polígono Industrial 9",
+                        "latitude": 37.4,
+                        "longitude": -5.9,
+                        "radiusMeters": 120
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, comp_headers, comp_created) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let comp_id = comp_created["id"].as_i64().unwrap() as i32;
+    assert_eq!(
+        comp_headers.get(header::LOCATION).unwrap(),
+        &format!("/api/v1/companies/{comp_id}")
+    );
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri(format!("/api/v1/companies/{comp_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "name": "Planta Sur v2",
+                        "description": "Actualizada",
+                        "address": "Polígono Industrial 10",
+                        "latitude": 37.5,
+                        "longitude": -5.8,
+                        "radiusMeters": 200
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, comp_updated) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(comp_updated["name"], "Planta Sur v2");
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri(format!("/api/v1/companies/{comp_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::NO_CONTENT);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/companies/{comp_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::NOT_FOUND);
+
+    // Cleanup signup user & audit entries
+    sqlx::query("DELETE FROM user_sessions WHERE username = $1")
+        .bind(&signup_user)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM appusers WHERE id = $1")
+        .bind(signup_uid)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM audit_logs")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    let _ = emp_id;
 }

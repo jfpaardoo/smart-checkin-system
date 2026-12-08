@@ -6,8 +6,11 @@ use axum::{
     Json, Router,
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use chrono::{DateTime, Duration as ChronoDuration, NaiveDateTime, Utc};
+use rand::RngCore;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use sqlx::{FromRow, PgPool};
 use time::Duration;
 
@@ -70,12 +73,63 @@ struct UserAuthRow {
     authority: Option<String>,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignupRequest {
+    pub username: String,
+    pub email: String,
+    pub password: String,
+    pub personal_code: String,
+    pub first_name: String,
+    pub last_name: String,
+    #[serde(default)]
+    pub captcha_token: String,
+    pub company_id: Option<i32>,
+    pub locator: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForgotPasswordRequest {
+    pub email: String,
+    #[serde(default)]
+    pub captcha_token: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResetPasswordRequest {
+    pub token: String,
+    pub new_password: String,
+    pub confirm_password: String,
+}
+
+#[derive(Debug, FromRow)]
+struct ForgotUserRow {
+    id: i32,
+    username: String,
+    email: String,
+    first_name: Option<String>,
+    is_approved: Option<bool>,
+}
+
+#[derive(Debug, FromRow)]
+struct ResetTokenRow {
+    id: i32,
+    user_id: i32,
+    username: String,
+}
+
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/api/v1/auth/signin", post(signin))
+        .route("/api/v1/auth/signup", post(signup))
         .route("/api/v1/auth/logout", post(logout))
         .route("/api/v1/auth/verify-2fa", post(verify_2fa))
         .route("/api/v1/auth/validate", get(validate_token))
+        .route("/api/v1/auth/captcha-config", get(captcha_config))
+        .route("/api/v1/auth/forgot-password", post(forgot_password))
+        .route("/api/v1/auth/reset-password", post(reset_password))
 }
 
 async fn signin(
@@ -333,6 +387,317 @@ async fn validate_token(
         .await
         .is_ok();
     Json(is_valid)
+}
+
+async fn captcha_config(State(state): State<AppState>) -> Json<serde_json::Value> {
+    Json(json!({ "siteKey": state.config.captcha_site_key }))
+}
+
+async fn signup(
+    State(state): State<AppState>,
+    Json(req): Json<SignupRequest>,
+) -> Result<Json<MessageResponse>, AppError> {
+    if !state.captcha.validate(&req.captcha_token).await {
+        return Err(AppError::BadRequest(CAPTCHA_ERROR_MSG.to_string()));
+    }
+
+    let username = req.username.trim();
+    let email = req.email.trim();
+    let personal_code = req.personal_code.trim();
+    let first_name = req.first_name.trim();
+    let last_name = req.last_name.trim();
+
+    if username.len() < 3 || username.len() > 50 {
+        return Err(AppError::BadRequest(
+            "El nombre de usuario debe tener entre 3 y 50 caracteres.".to_string(),
+        ));
+    }
+    if email.is_empty() || email.len() > 255 || !email.contains('@') {
+        return Err(AppError::BadRequest(
+            "El correo electrónico no es válido.".to_string(),
+        ));
+    }
+    if req.password.len() < 12 || req.password.len() > 100 {
+        return Err(AppError::BadRequest(
+            "La contraseña debe tener al menos 12 caracteres.".to_string(),
+        ));
+    }
+    if personal_code.len() != 4 {
+        return Err(AppError::BadRequest(
+            "El código personal debe tener exactamente 4 dígitos.".to_string(),
+        ));
+    }
+    if first_name.is_empty()
+        || first_name.len() > 100
+        || last_name.is_empty()
+        || last_name.len() > 100
+    {
+        return Err(AppError::BadRequest(
+            "El nombre y los apellidos son obligatorios.".to_string(),
+        ));
+    }
+
+    let username_taken =
+        sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM appusers WHERE username = $1)")
+            .bind(username)
+            .fetch_one(&state.pool)
+            .await?;
+    if username_taken {
+        return Err(AppError::BadRequest(
+            "El nombre de usuario ya se encuentra registrado.".to_string(),
+        ));
+    }
+
+    let email_taken =
+        sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM appusers WHERE email = $1)")
+            .bind(email)
+            .fetch_one(&state.pool)
+            .await?;
+    if email_taken {
+        return Err(AppError::BadRequest(
+            "El correo electrónico ya se encuentra registrado.".to_string(),
+        ));
+    }
+
+    let code_taken = sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT 1 FROM appusers WHERE personal_code = $1)",
+    )
+    .bind(personal_code)
+    .fetch_one(&state.pool)
+    .await?;
+    if code_taken {
+        return Err(AppError::BadRequest(
+            "El código personal de 4 dígitos ya se encuentra asignado a otro usuario.".to_string(),
+        ));
+    }
+
+    if state.hibp.is_password_pwned(&req.password).await {
+        return Err(AppError::BadRequest(
+            "La contraseña seleccionada ha aparecido en filtraciones de datos públicas conocidas (HaveIBeenPwned). Por favor, elige una contraseña más segura.".to_string(),
+        ));
+    }
+
+    let emp_auth_id =
+        sqlx::query_scalar::<_, i32>("SELECT id FROM authorities WHERE authority = 'EMPLOYEE'")
+            .fetch_one(&state.pool)
+            .await?;
+
+    let valid_company_id = match req.company_id {
+        Some(cid) => {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS(SELECT 1 FROM companies WHERE id = $1)",
+            )
+            .bind(cid)
+            .fetch_one(&state.pool)
+            .await?;
+            exists.then_some(cid)
+        }
+        None => None,
+    };
+
+    let clean_locator = req
+        .locator
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_ascii_uppercase);
+
+    let pw_hash =
+        password::hash_password(&req.password).map_err(|e| AppError::Internal(e.into()))?;
+
+    sqlx::query(
+        r"
+        INSERT INTO appusers
+            (username, email, password, authority, personal_code, first_name, last_name,
+             locator, company_id, is_approved, is_working, failed_login_attempts)
+        VALUES
+            ($1, $2, $3, $4, $5, $6, $7, $8, $9, FALSE, FALSE, 0)
+        ",
+    )
+    .bind(username)
+    .bind(email)
+    .bind(&pw_hash)
+    .bind(emp_auth_id)
+    .bind(personal_code)
+    .bind(first_name)
+    .bind(last_name)
+    .bind(clean_locator)
+    .bind(valid_company_id)
+    .execute(&state.pool)
+    .await?;
+
+    state.ws.publish_text("/topic/users", "update");
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "USER_SIGNUP",
+            username,
+            Some("New user registration pending admin approval"),
+            None,
+        )
+        .await;
+
+    Ok(Json(MessageResponse {
+        message: "Solicitud de registro enviada con éxito. El administrador activará tu cuenta."
+            .to_string(),
+    }))
+}
+
+async fn forgot_password(
+    State(state): State<AppState>,
+    Json(req): Json<ForgotPasswordRequest>,
+) -> Result<Json<MessageResponse>, AppError> {
+    if !state.captcha.validate(&req.captcha_token).await {
+        return Err(AppError::BadRequest(CAPTCHA_ERROR_MSG.to_string()));
+    }
+
+    let lookup = req.email.trim();
+    if !lookup.is_empty() {
+        let user_opt = sqlx::query_as::<_, ForgotUserRow>(
+            r"
+            SELECT id, username, email, first_name, is_approved
+            FROM appusers
+            WHERE LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($1)
+            LIMIT 1
+            ",
+        )
+        .bind(lookup)
+        .fetch_optional(&state.pool)
+        .await?;
+
+        if let Some(target) = user_opt {
+            let approved = target.is_approved.unwrap_or(false);
+            if approved && !target.username.starts_with("GDPR_DEL_") {
+                let mut raw_bytes = [0u8; 48];
+                rand::rng().fill_bytes(&mut raw_bytes);
+                let token = URL_SAFE_NO_PAD.encode(raw_bytes);
+
+                let mut tx = state.pool.begin().await?;
+                sqlx::query("DELETE FROM password_reset_tokens WHERE user_id = $1")
+                    .bind(target.id)
+                    .execute(&mut *tx)
+                    .await?;
+                sqlx::query(
+                    "INSERT INTO password_reset_tokens (user_id, token, expiry_date) VALUES ($1, $2, NOW() + INTERVAL '15 minutes')",
+                )
+                .bind(target.id)
+                .bind(&token)
+                .execute(&mut *tx)
+                .await?;
+                tx.commit().await?;
+
+                let base = state.config.frontend_url.trim_end_matches('/');
+                let reset_link = format!("{base}/reset-password?token={token}");
+                let mail = state.mail.clone();
+                let to_email = target.email;
+                let fname = target.first_name.unwrap_or_else(|| target.username.clone());
+                tokio::spawn(async move {
+                    mail.send_password_reset(&to_email, &fname, &reset_link)
+                        .await;
+                });
+            }
+        }
+    }
+
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "FORGOT_PASSWORD_REQUEST",
+            "anonymous",
+            Some("Password reset requested"),
+            None,
+        )
+        .await;
+
+    Ok(Json(MessageResponse {
+        message: "Si el usuario o correo está registrado en el sistema, recibirás un enlace de recuperación.".to_string(),
+    }))
+}
+
+async fn reset_password(
+    State(state): State<AppState>,
+    Json(req): Json<ResetPasswordRequest>,
+) -> Result<Json<MessageResponse>, AppError> {
+    let raw_token = req.token.trim();
+    if raw_token.is_empty() {
+        return Err(AppError::BadRequest(
+            "El enlace es inválido o ha expirado.".to_string(),
+        ));
+    }
+
+    let token_row = sqlx::query_as::<_, ResetTokenRow>(
+        r"
+        SELECT prt.id, prt.user_id, u.username
+        FROM password_reset_tokens prt
+        INNER JOIN appusers u ON prt.user_id = u.id
+        WHERE prt.token = $1 AND prt.expiry_date > NOW()
+        ",
+    )
+    .bind(raw_token)
+    .fetch_optional(&state.pool)
+    .await?
+    .ok_or_else(|| AppError::BadRequest("El enlace es inválido o ha expirado.".to_string()))?;
+
+    if req.new_password != req.confirm_password {
+        return Err(AppError::BadRequest(
+            "Las contraseñas no coinciden.".to_string(),
+        ));
+    }
+    if req.new_password.trim().len() < 12 {
+        return Err(AppError::BadRequest(
+            "La contraseña debe tener al menos 12 caracteres.".to_string(),
+        ));
+    }
+    if state.hibp.is_password_pwned(&req.new_password).await {
+        return Err(AppError::BadRequest(
+            "La nueva contraseña ha aparecido en filtraciones de datos públicas conocidas (HaveIBeenPwned). Por favor, elige una contraseña más segura.".to_string(),
+        ));
+    }
+
+    let new_hash =
+        password::hash_password(&req.new_password).map_err(|e| AppError::Internal(e.into()))?;
+
+    let mut tx = state.pool.begin().await?;
+    sqlx::query(
+        "UPDATE appusers SET password = $1, failed_login_attempts = 0, account_locked_until = NULL WHERE id = $2",
+    )
+    .bind(&new_hash)
+    .bind(token_row.user_id)
+    .execute(&mut *tx)
+    .await?;
+
+    sqlx::query("DELETE FROM password_reset_tokens WHERE id = $1")
+        .bind(token_row.id)
+        .execute(&mut *tx)
+        .await?;
+
+    sqlx::query("UPDATE user_sessions SET is_active = FALSE WHERE username = $1")
+        .bind(&token_row.username)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "PASSWORD_RESET_SUCCESS",
+            &token_row.username,
+            Some("User successfully reset their password via token"),
+            None,
+        )
+        .await;
+
+    Ok(Json(MessageResponse {
+        message:
+            "Contraseña restablecida con éxito. Ya puedes iniciar sesión con tu nueva contraseña."
+                .to_string(),
+    }))
 }
 
 async fn complete_login_response(
