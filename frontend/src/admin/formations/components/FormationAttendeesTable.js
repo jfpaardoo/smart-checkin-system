@@ -10,6 +10,9 @@ import StatusBadge from "../../../components/StatusBadge";
 
 dayjs.extend(utc);
 
+const EMPTY_USERS = [];
+const EMPTY_BUSY_MAP = {};
+
 const STATUS_PRIORITY = {
   IN_PROGRESS: 0,
   PENDING: 1,
@@ -96,16 +99,13 @@ function renderScheduleBadge(attendance, t) {
   );
 }
 
-function RosterActionButtons({
+function PrimaryRosterAction({
   item,
   formation,
   isAddingUser,
   busyAction,
   withinWorkingHours,
   handleAddUser,
-  handleRemoveUser,
-  onViewSignature,
-  onDownloadPdf,
   onManualCheckin,
   onQuickManualCheckout,
   onManualCheckout,
@@ -116,89 +116,101 @@ function RosterActionButtons({
   const isDraft = formation?.status === 'DRAFT';
   const isBusy = Boolean(busyAction);
 
+  if (status === 'COMPLETED') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-bold whitespace-nowrap">
+        <CheckCircle2 size="1em" aria-hidden="true" />
+        <span>{t('formationDetails.statusCompleted', 'Completada')}</span>
+      </span>
+    );
+  }
+
+  if (isClosed) {
+    return null;
+  }
+
+  if (status === 'IN_PROGRESS') {
+    return (
+      <>
+        {onQuickManualCheckout && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => onQuickManualCheckout(user.id)}
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-700/30 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition hover:scale-[1.03] active:scale-95 shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            title={t('formationDetails.manualCheckout', 'Registrar salida manual')}
+            aria-label={`${t('formationDetails.manualCheckoutButton', 'Check-out')} ${user.firstName} ${user.lastName}`}
+          >
+            <DynamicIcon icon={busyAction === 'checkout' ? Loader2 : LogOut} spin={busyAction === 'checkout'} />
+            <span>{t('formationDetails.manualCheckoutButton', 'Check-out')}</span>
+          </button>
+        )}
+        {onManualCheckout && attendance && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => onManualCheckout(attendance)}
+            className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
+            title={t('formationDetails.signAndCheckout', 'Salida con firma')}
+            aria-label={t('formationDetails.signAndCheckout', 'Salida con firma')}
+          >
+            <PenTool size="1em" aria-hidden="true" />
+          </button>
+        )}
+      </>
+    );
+  }
+
+  if (isDraft) {
+    if (status !== 'NOT_REGISTERED' || !handleAddUser) return null;
+    return (
+      <button
+        type="button"
+        disabled={isAddingUser}
+        onClick={() => handleAddUser(user.id)}
+        className="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-bold text-xs inline-flex items-center gap-1.5 transition hover:scale-[1.02] active:scale-95 shadow-xs cursor-pointer disabled:opacity-50 whitespace-nowrap"
+        title={t('formationDetails.publishRequiredForCheckin', 'Publica la formación para habilitar el check-in')}
+      >
+        <UserPlus size="1em" aria-hidden="true" />
+        <span>{t('formationDetails.preassignButton', 'Preasignar')}</span>
+      </button>
+    );
+  }
+
+  if (!onManualCheckin) return null;
   return (
-    <div className="inline-flex flex-wrap gap-1.5 justify-end items-center">
-      {!isClosed && (status === 'NOT_REGISTERED' || status === 'PENDING') && (
-        isDraft ? (
-          status === 'NOT_REGISTERED' && handleAddUser && (
-            <button
-              type="button"
-              disabled={isAddingUser}
-              onClick={() => handleAddUser(user.id)}
-              className="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-bold text-xs inline-flex items-center gap-1.5 transition hover:scale-[1.02] active:scale-95 shadow-xs cursor-pointer disabled:opacity-50 whitespace-nowrap"
-              title={t('formationDetails.publishRequiredForCheckin', 'Publica la formación para habilitar el check-in')}
-            >
-              <UserPlus size="1em"   aria-hidden="true"/>
-              <span>{t('formationDetails.preassignButton', 'Preasignar')}</span>
-            </button>
-          )
-        ) : (
-          onManualCheckin && (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => onManualCheckin(user.id, withinWorkingHours)}
-              className="px-3.5 py-2 rounded-xl bg-[#b3c34c] hover:bg-[#9fb03b] text-slate-900 border border-[#8e9e2f]/40 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition hover:scale-[1.03] active:scale-95 shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
-              title={t('formationDetails.manualCheckinButton', 'Check-in')}
-              aria-label={`${t('formationDetails.manualCheckinButton', 'Check-in')} ${user.firstName} ${user.lastName}`}
-            >
-              <DynamicIcon icon={busyAction === 'checkin' ? Loader2 : LogIn} spin={busyAction === 'checkin'} />
-              <span>{t('formationDetails.manualCheckinButton', 'Check-in')}</span>
-            </button>
-          )
-        )
-      )}
+    <button
+      type="button"
+      disabled={isBusy}
+      onClick={() => onManualCheckin(user.id, withinWorkingHours)}
+      className="px-3.5 py-2 rounded-xl bg-[#b3c34c] hover:bg-[#9fb03b] text-slate-900 border border-[#8e9e2f]/40 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition hover:scale-[1.03] active:scale-95 shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
+      title={t('formationDetails.manualCheckinButton', 'Check-in')}
+      aria-label={`${t('formationDetails.manualCheckinButton', 'Check-in')} ${user.firstName} ${user.lastName}`}
+    >
+      <DynamicIcon icon={busyAction === 'checkin' ? Loader2 : LogIn} spin={busyAction === 'checkin'} />
+      <span>{t('formationDetails.manualCheckinButton', 'Check-in')}</span>
+    </button>
+  );
+}
 
-      {!isClosed && status === 'IN_PROGRESS' && (
-        <>
-          {onQuickManualCheckout && (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => onQuickManualCheckout(user.id)}
-              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-700/30 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition hover:scale-[1.03] active:scale-95 shadow-xs cursor-pointer disabled:opacity-60 whitespace-nowrap"
-              title={t('formationDetails.manualCheckout', 'Registrar salida manual')}
-              aria-label={`${t('formationDetails.manualCheckoutButton', 'Check-out')} ${user.firstName} ${user.lastName}`}
-            >
-              <DynamicIcon icon={busyAction === 'checkout' ? Loader2 : LogOut} spin={busyAction === 'checkout'} />
-              <span>{t('formationDetails.manualCheckoutButton', 'Check-out')}</span>
-            </button>
-          )}
-          {onManualCheckout && attendance && (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => onManualCheckout(attendance)}
-              className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer disabled:opacity-50"
-              title={t('formationDetails.signAndCheckout', 'Salida con firma')}
-              aria-label={t('formationDetails.signAndCheckout', 'Salida con firma')}
-            >
-              <PenTool size="1em"   aria-hidden="true"/>
-            </button>
-          )}
-        </>
-      )}
+function SecondaryAttendanceActions({ item, isClosed, handleRemoveUser, onViewSignature, onDownloadPdf, t }) {
+  const { user, attendance } = item;
+  if (!attendance) return null;
 
-      {status === 'COMPLETED' && (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-bold whitespace-nowrap">
-          <CheckCircle2 size="1em"   aria-hidden="true"/>
-          <span>{t('formationDetails.statusCompleted', 'Completada')}</span>
-        </span>
-      )}
+  const hasDigitalSignature = Boolean(attendance.signature && attendance.signature !== 'ADMIN_MANUAL_CHECKOUT');
 
-      {attendance && (
-        <button
-          type="button"
-          className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-600 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer"
-          onClick={() => onViewSignature(attendance)}
-          title={t('formationDetails.viewSignature', 'Ver Firma / Detalles')}
-          aria-label={t('formationDetails.viewSignature', 'Ver Firma / Detalles')}
-        >
-          <Eye size="1em"   aria-hidden="true"/>
-        </button>
-      )}
-
-      {attendance?.signature && attendance.signature !== 'ADMIN_MANUAL_CHECKOUT' && (
+  return (
+    <>
+      <button
+        type="button"
+        className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-600 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer"
+        onClick={() => onViewSignature(attendance)}
+        title={t('formationDetails.viewSignature', 'Ver Firma / Detalles')}
+        aria-label={t('formationDetails.viewSignature', 'Ver Firma / Detalles')}
+      >
+        <Eye size="1em" aria-hidden="true" />
+      </button>
+      {hasDigitalSignature && (
         <button
           type="button"
           className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-rose-500 hover:text-rose-700 hover:bg-rose-500/20 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer"
@@ -206,11 +218,10 @@ function RosterActionButtons({
           title={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
           aria-label={t('profile.downloadCertificate', 'Descargar Diploma PDF')}
         >
-          <FileText size="1em"   aria-hidden="true"/>
+          <FileText size="1em" aria-hidden="true" />
         </button>
       )}
-
-      {attendance && !isClosed && (
+      {!isClosed && (
         <button
           type="button"
           className="p-2.5 rounded-xl bg-white/60 dark:bg-slate-700/60 border border-white/80 dark:border-white/10 text-rose-500 hover:text-rose-700 hover:bg-rose-500/20 hover:scale-105 active:scale-95 transition shadow-xs inline-flex items-center justify-center cursor-pointer"
@@ -218,18 +229,37 @@ function RosterActionButtons({
           title={t('formations.delete', 'Eliminar')}
           aria-label={t('formations.delete', 'Eliminar')}
         >
-          <Trash2 size="1em"   aria-hidden="true"/>
+          <Trash2 size="1em" aria-hidden="true" />
         </button>
       )}
+    </>
+  );
+}
+
+function RosterActionButtons(props) {
+  const { item, formation, handleRemoveUser, onViewSignature, onDownloadPdf, t } = props;
+  const isClosed = Boolean(formation?.isClosed);
+
+  return (
+    <div className="inline-flex flex-wrap gap-1.5 justify-end items-center">
+      <PrimaryRosterAction {...props} />
+      <SecondaryAttendanceActions
+        item={item}
+        isClosed={isClosed}
+        handleRemoveUser={handleRemoveUser}
+        onViewSignature={onViewSignature}
+        onDownloadPdf={onDownloadPdf}
+        t={t}
+      />
     </div>
   );
 }
 
 export default function FormationAttendeesTable({
   formation,
-  allUsers = [],
+  allUsers = EMPTY_USERS,
   isAddingUser = false,
-  busyUserIds = {},
+  busyUserIds = EMPTY_BUSY_MAP,
   handleAddUser,
   handleRemoveUser,
   onViewSignature,
@@ -378,7 +408,7 @@ export default function FormationAttendeesTable({
         {/* Barra de progreso visual */}
         <div className="mt-3 h-2 w-full rounded-full bg-slate-200/80 dark:bg-slate-700/60 overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#b3c34c] to-emerald-500 transition-all duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-[#b3c34c] to-emerald-500 transition-[width] duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>

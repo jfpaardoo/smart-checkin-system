@@ -27,7 +27,7 @@ export default function SwaggerDocs() {
           src="/swagger-ui/index.html"
           title={t('navbar.apiDocs', 'API Docs')}
           className="w-full h-[calc(100dvh-180px)] min-h-[540px] border-0 bg-white"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          sandbox="allow-scripts allow-forms allow-popups"
         />
       </div>
     </div>

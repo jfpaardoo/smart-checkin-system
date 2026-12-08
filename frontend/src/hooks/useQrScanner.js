@@ -85,8 +85,8 @@ export function useQrScanner(elementId, isScanningEnabled, onScanSuccess) {
     }
   });
   const [facingMode, setFacingMode] = useState('environment');
-  const [isScannerReady, setIsScannerReady] = useState(false);
   const [scannerKey, setScannerKey] = useState(0);
+  const isScannerReady = Boolean(isScanningEnabled);
 
   const scanLockRef = useRef(false);
   const onScanSuccessRef = useRef(onScanSuccess);
@@ -105,12 +105,9 @@ export function useQrScanner(elementId, isScanningEnabled, onScanSuccess) {
   }, [rawDevices]);
 
   useEffect(() => {
-    if (!isScanningEnabled) {
-      setIsScannerReady(false);
-      return;
+    if (isScanningEnabled) {
+      scanLockRef.current = false;
     }
-    scanLockRef.current = false;
-    setIsScannerReady(true);
   }, [isScanningEnabled, facingMode, selectedCameraId, scannerKey]);
 
   const handleDecodedScan = useCallback((decodedText) => {
