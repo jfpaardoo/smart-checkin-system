@@ -1,0 +1,235 @@
+use std::env;
+
+pub const DEFAULT_TEST_CAPTCHA_SECRET: &str = "1x0000000000000000000000000000000AA";
+pub const DEFAULT_TOTP_SECRET: &str = "secretoFalsoTotp";
+pub const DEFAULT_AUDIT_HMAC_SECRET: &str = "auditHmacSecretKeyDefaultDevLocal1234567890";
+
+#[derive(Debug, Clone)]
+pub struct AppConfig {
+    pub port: u16,
+    pub database_url: String,
+    pub jwt_secret: String,
+    pub jwt_expiration_ms: i64,
+    pub jwt_cookie_secure: bool,
+    pub encryption_secret: String,
+    pub cors_allowed_origins: Vec<String>,
+    pub captcha_secret: String,
+    pub captcha_bypass_enabled: bool,
+    pub hibp_enabled: bool,
+    pub totp_secret: String,
+    pub upload_dir: String,
+    pub audit_hmac_secret: String,
+    pub vapid_public_key: String,
+    pub captcha_site_key: String,
+    pub frontend_url: String,
+    pub brevo_api_key: String,
+    pub mail_from: String,
+    pub azure_client_id: String,
+    pub azure_client_secret: String,
+    pub backend_url: String,
+    pub oauth_callback_path: String,
+    pub oauth_frontend_settings_path: String,
+    pub webauthn_rp_name: String,
+    pub webauthn_rp_id: String,
+    pub is_prod: bool,
+}
+
+impl AppConfig {
+    pub fn from_env() -> Self {
+        let _ = dotenvy::dotenv();
+
+        let port = env::var("PORT")
+            .ok()
+            .and_then(|v| v.parse::<u16>().ok())
+            .unwrap_or(8081);
+
+        let database_url = match env::var("DATABASE_URL") {
+            Ok(url) if !url.trim().is_empty() => url,
+            _ => {
+                let host = env::var("POSTGRES_HOST").unwrap_or_else(|_| "localhost".to_string());
+                let pg_port = env::var("POSTGRES_PORT").unwrap_or_else(|_| "15432".to_string());
+                let db = env::var("POSTGRES_DB").unwrap_or_else(|_| "smartcheckin".to_string());
+                let user = env::var("POSTGRES_USER").unwrap_or_else(|_| "checkin_user".to_string());
+                let password = env::var("POSTGRES_PASSWORD").unwrap_or_default();
+                format!("postgres://{user}:{password}@{host}:{pg_port}/{db}")
+            }
+        };
+
+        let jwt_secret = env::var("JWT_SECRET").unwrap_or_else(|_| {
+            panic!("CRÍTICO: JWT_SECRET debe estar definido y tener al menos 32 caracteres.")
+        });
+        assert!(
+            jwt_secret.len() >= 32,
+            "CRÍTICO: JWT_SECRET debe tener al menos 32 caracteres (256 bits) para HMAC."
+        );
+
+        let jwt_expiration_ms = env::var("JWT_EXPIRATION_MS")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .unwrap_or(86_400_000);
+
+        let jwt_cookie_secure = env::var("JWT_COOKIE_SECURE")
+            .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
+            .unwrap_or(false);
+
+        let encryption_secret = env::var("ENCRYPTION_SECRET").unwrap_or_else(|_| {
+            panic!("CRÍTICO: ENCRYPTION_SECRET debe estar definido y tener al menos 16 caracteres.")
+        });
+        assert!(
+            encryption_secret.len() >= 16,
+            "CRÍTICO: ENCRYPTION_SECRET debe tener al menos 16 caracteres."
+        );
+
+        let cors_raw = env::var("CORS_ALLOWED_ORIGINS").unwrap_or_else(|_| {
+            "http://localhost:3000,http://localhost:*,http://127.0.0.1:*".to_string()
+        });
+        let cors_allowed_origins = cors_raw
+            .split(',')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+
+        let captcha_secret = env::var("CAPTCHA_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| DEFAULT_TEST_CAPTCHA_SECRET.to_string());
+
+        let captcha_bypass_enabled = env::var("CAPTCHA_BYPASS_ENABLED")
+            .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
+            .unwrap_or(false);
+
+        let hibp_enabled = env::var("HIBP_ENABLED")
+            .map(|v| !(v.eq_ignore_ascii_case("false") || v == "0"))
+            .unwrap_or(true);
+
+        let totp_secret = env::var("TOTP_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| DEFAULT_TOTP_SECRET.to_string());
+
+        let upload_dir = env::var("APP_UPLOAD_DIR")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "uploads/signatures".to_string());
+
+        let audit_hmac_secret = env::var("AUDIT_HMAC_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| DEFAULT_AUDIT_HMAC_SECRET.to_string());
+
+        let vapid_public_key = env::var("VAPID_PUBLIC_KEY")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "defaultPublicKey".to_string());
+
+        let captcha_site_key = env::var("CAPTCHA_SITE_KEY")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "1x00000000000000000000AA".to_string());
+
+        let frontend_url = env::var("FRONTEND_URL")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "http://localhost:3000".to_string());
+
+        let brevo_api_key = env::var("BREVO_API_KEY").unwrap_or_default();
+        let mail_from = env::var("MAIL_FROM").unwrap_or_default();
+
+        let azure_client_id = env::var("AZURE_CLIENT_ID")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "test-client-id".to_string());
+        let azure_client_secret = env::var("AZURE_CLIENT_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "test-client-secret".to_string());
+        let backend_url = env::var("BACKEND_URL")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "http://localhost:8080".to_string());
+        let oauth_callback_path = env::var("OAUTH_CALLBACK_PATH")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "/api/v1/cloud-settings/oauth/callback".to_string());
+        let oauth_frontend_settings_path = env::var("OAUTH_FRONTEND_SETTINGS_PATH")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "/admin/cloud-settings".to_string());
+        let webauthn_rp_name = env::var("WEBAUTHN_RP_NAME")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "Distribution Academy".to_string());
+        let webauthn_rp_id = env::var("WEBAUTHN_RP_ID")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "localhost".to_string());
+
+        let env_profile = env::var("ENVIRONMENT")
+            .or_else(|_| env::var("SPRING_PROFILES_ACTIVE"))
+            .unwrap_or_default();
+        let is_prod = env_profile
+            .split(',')
+            .map(str::trim)
+            .any(|p| p.eq_ignore_ascii_case("prod") || p.eq_ignore_ascii_case("production"));
+
+        let cfg = Self {
+            port,
+            database_url,
+            jwt_secret,
+            jwt_expiration_ms,
+            jwt_cookie_secure,
+            encryption_secret,
+            cors_allowed_origins,
+            captcha_secret,
+            captcha_bypass_enabled,
+            hibp_enabled,
+            totp_secret,
+            upload_dir,
+            audit_hmac_secret,
+            vapid_public_key,
+            captcha_site_key,
+            frontend_url,
+            brevo_api_key,
+            mail_from,
+            azure_client_id,
+            azure_client_secret,
+            backend_url,
+            oauth_callback_path,
+            oauth_frontend_settings_path,
+            webauthn_rp_name,
+            webauthn_rp_id,
+            is_prod,
+        };
+        cfg.validate_security_config();
+        cfg
+    }
+
+    pub fn validate_security_config(&self) {
+        if self.is_prod {
+            assert!(
+                !self.captcha_bypass_enabled,
+                "CRÍTICO: CAPTCHA_BYPASS_ENABLED no puede estar activo en producción."
+            );
+            assert!(
+                !self.captcha_secret.trim().is_empty()
+                    && self.captcha_secret != DEFAULT_TEST_CAPTCHA_SECRET,
+                "CRÍTICO: CAPTCHA_SECRET no puede usar el secreto de prueba en producción."
+            );
+            assert!(
+                !self.totp_secret.trim().is_empty() && self.totp_secret != DEFAULT_TOTP_SECRET,
+                "CRÍTICO: TOTP_SECRET no puede usar el secreto por defecto en producción."
+            );
+            assert!(
+                !self.audit_hmac_secret.trim().is_empty()
+                    && self.audit_hmac_secret.len() >= 32
+                    && self.audit_hmac_secret != DEFAULT_AUDIT_HMAC_SECRET
+                    && self.audit_hmac_secret != "auditHmacSecretKeyDefault12345",
+                "CRÍTICO: AUDIT_HMAC_SECRET debe configurarse con >= 32 caracteres no por defecto en producción."
+            );
+            assert!(
+                self.audit_hmac_secret != self.jwt_secret,
+                "CRÍTICO: Violación de separación de dominios criptográficos. AUDIT_HMAC_SECRET no puede coincidir con JWT_SECRET."
+            );
+        }
+    }
+}

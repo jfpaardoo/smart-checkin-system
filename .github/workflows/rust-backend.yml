@@ -1,0 +1,65 @@
+name: Rust Backend CI
+
+on:
+  push:
+    paths:
+      - "backend-rs/**"
+      - ".github/workflows/rust-backend.yml"
+  pull_request:
+    paths:
+      - "backend-rs/**"
+      - ".github/workflows/rust-backend.yml"
+
+concurrency:
+  group: rust-backend-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-and-test:
+    name: Format, Clippy & Integration Tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: smartcheckin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d smartcheckin"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    defaults:
+      run:
+        working-directory: backend-rs
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend-rs
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run unit and PostgreSQL integration tests
+        env:
+          TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/smartcheckin
+          MIGRATIONS_DIR: ${{ github.workspace }}/src/main/resources/db/migration
+        run: cargo test -- --nocapture
