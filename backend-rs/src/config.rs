@@ -2,6 +2,7 @@ use std::env;
 
 pub const DEFAULT_TEST_CAPTCHA_SECRET: &str = "1x0000000000000000000000000000000AA";
 pub const DEFAULT_TOTP_SECRET: &str = "secretoFalsoTotp";
+pub const DEFAULT_AUDIT_HMAC_SECRET: &str = "auditHmacSecretKeyDefaultDevLocal1234567890";
 
 #[derive(Debug, Clone)]
 pub struct AppConfig {
@@ -17,6 +18,7 @@ pub struct AppConfig {
     pub hibp_enabled: bool,
     pub totp_secret: String,
     pub upload_dir: String,
+    pub audit_hmac_secret: String,
     pub is_prod: bool,
 }
 
@@ -98,6 +100,11 @@ impl AppConfig {
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "uploads/signatures".to_string());
 
+        let audit_hmac_secret = env::var("AUDIT_HMAC_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| DEFAULT_AUDIT_HMAC_SECRET.to_string());
+
         let env_profile = env::var("ENVIRONMENT")
             .or_else(|_| env::var("SPRING_PROFILES_ACTIVE"))
             .unwrap_or_default();
@@ -119,6 +126,7 @@ impl AppConfig {
             hibp_enabled,
             totp_secret,
             upload_dir,
+            audit_hmac_secret,
             is_prod,
         };
         cfg.validate_security_config();
@@ -139,6 +147,17 @@ impl AppConfig {
             assert!(
                 !self.totp_secret.trim().is_empty() && self.totp_secret != DEFAULT_TOTP_SECRET,
                 "CRÍTICO: TOTP_SECRET no puede usar el secreto por defecto en producción."
+            );
+            assert!(
+                !self.audit_hmac_secret.trim().is_empty()
+                    && self.audit_hmac_secret.len() >= 32
+                    && self.audit_hmac_secret != DEFAULT_AUDIT_HMAC_SECRET
+                    && self.audit_hmac_secret != "auditHmacSecretKeyDefault12345",
+                "CRÍTICO: AUDIT_HMAC_SECRET debe configurarse con >= 32 caracteres no por defecto en producción."
+            );
+            assert!(
+                self.audit_hmac_secret != self.jwt_secret,
+                "CRÍTICO: Violación de separación de dominios criptográficos. AUDIT_HMAC_SECRET no puede coincidir con JWT_SECRET."
             );
         }
     }

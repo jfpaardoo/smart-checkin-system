@@ -1,3 +1,4 @@
+pub mod audit;
 pub mod auth;
 pub mod certificates;
 pub mod checkins;

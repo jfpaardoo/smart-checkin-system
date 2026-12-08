@@ -288,6 +288,19 @@ async fn manual_checkin(
         .await?;
     tx.commit().await?;
 
+    let detail = format!("Manual checkin {checkin_type}");
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "CHECKIN_SUCCESS",
+            &user.username,
+            Some(&detail),
+            None,
+        )
+        .await;
+
     Ok((StatusCode::CREATED, Json(saved)))
 }
 
@@ -569,6 +582,19 @@ async fn process_general_qr_checkin(
         .qr_totp
         .mark_token_consumed_for_user(token, current.id);
 
+    let detail = format!("QR checkin {derived_type}");
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "CHECKIN_SUCCESS",
+            &current.username,
+            Some(&detail),
+            None,
+        )
+        .await;
+
     Ok((StatusCode::CREATED, Json(json!({ "checkin": saved }))).into_response())
 }
 
@@ -735,6 +761,19 @@ async fn offline_batch(
         .await?;
     tx.commit().await?;
 
+    let detail = format!("Offline batch checkins count={}", processed.len());
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "OFFLINE_BATCH_REGISTERED",
+            &current.username,
+            Some(&detail),
+            None,
+        )
+        .await;
+
     Ok((
         StatusCode::CREATED,
         Json(json!({
@@ -873,6 +912,19 @@ async fn rectify_checkin(
             .fetch_optional(&state.pool)
             .await?
             .unwrap_or_default();
+
+    let detail = format!("Rectified checkin ID {}", updated.id);
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "CHECKIN_RECTIFY",
+            &user.username,
+            Some(&detail),
+            None,
+        )
+        .await;
 
     Ok(Json(CheckinResponseDto {
         id: updated.id,

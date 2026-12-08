@@ -365,6 +365,18 @@ async fn create_formation(
         .await?
         .ok_or_else(|| AppError::NotFound(FORMATION_NOT_FOUND_MSG.to_string()))?;
     state.ws.publish_text("/topic/formations", "UPDATED");
+    let detail = format!("Created formation {}", created.name);
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "FORMATION_CREATE",
+            &user.username,
+            Some(&detail),
+            None,
+        )
+        .await;
     Ok(Json(created))
 }
 
@@ -503,6 +515,18 @@ async fn publish_formation(
         .await?
         .ok_or_else(|| AppError::NotFound(FORMATION_NOT_FOUND_MSG.to_string()))?;
     state.ws.publish_text("/topic/formations", "UPDATED");
+    let detail = format!("Published formation ID {id}");
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "FORMATION_PUBLISH",
+            &user.username,
+            Some(&detail),
+            None,
+        )
+        .await;
     Ok(Json(published))
 }
 
@@ -867,6 +891,18 @@ async fn close_formation(
         .await?
         .ok_or_else(|| AppError::NotFound(FORMATION_NOT_FOUND_MSG.to_string()))?;
     state.ws.publish_text("/topic/formations", "UPDATED");
+    let detail = format!("Closed formation ID {id}");
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "FORMATION_CLOSE",
+            &user.username,
+            Some(&detail),
+            None,
+        )
+        .await;
     Ok(Json(closed))
 }
 
@@ -900,6 +936,18 @@ async fn delete_formation(
         .await?;
 
     state.ws.publish_text("/topic/formations", "UPDATED");
+    let detail = format!("Deleted formation ID {id}");
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "FORMATION_DELETE",
+            &user.username,
+            Some(&detail),
+            None,
+        )
+        .await;
     Ok(Json(MessageResponse {
         message: "Formación eliminada correctamente".to_string(),
     }))

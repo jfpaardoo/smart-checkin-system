@@ -96,6 +96,18 @@ async fn signin(
 
     let user = find_user_for_auth(&state.pool, payload.username.trim()).await?;
     let Some(user) = user else {
+        let ip = extract_client_ip(&headers);
+        let _ = state
+            .audit
+            .record(
+                &state.pool,
+                &state.ws,
+                "LOGIN_FAILED",
+                payload.username.trim(),
+                Some("Usuario no encontrado"),
+                Some(&ip),
+            )
+            .await;
         return Err(AppError::BadRequest("Bad Credentials!".to_string()));
     };
 
@@ -109,6 +121,18 @@ async fn signin(
 
     if !password::verify_password(&payload.password, &user.password) {
         record_failed_attempt(&state.pool, user.id, user.failed_login_attempts).await?;
+        let ip = extract_client_ip(&headers);
+        let _ = state
+            .audit
+            .record(
+                &state.pool,
+                &state.ws,
+                "LOGIN_FAILED",
+                &user.username,
+                Some("Contraseña incorrecta"),
+                Some(&ip),
+            )
+            .await;
         return Err(AppError::BadRequest("Bad Credentials!".to_string()));
     }
 
@@ -247,6 +271,13 @@ async fn logout(
         .unwrap_or_else(Utc::now)
         .naive_utc();
 
+    let actor_name = state
+        .jwt
+        .validate_access_token(&token)
+        .map(|c| c.sub)
+        .unwrap_or_else(|_| "unknown".to_string());
+    let logout_ip = extract_client_ip(&headers);
+
     sqlx::query(
         "INSERT INTO jwt_blacklisted_tokens (token, expires_at) VALUES ($1, $2) ON CONFLICT (token) DO NOTHING",
     )
@@ -256,12 +287,24 @@ async fn logout(
     .await?;
 
     let token_hash = hash_token_sha256(&token);
+
     sqlx::query("UPDATE user_sessions SET is_active = FALSE WHERE token_hash = $1")
         .bind(&token_hash)
         .execute(&state.pool)
         .await?;
 
     let secure = is_request_secure(state.config.jwt_cookie_secure, &headers);
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "LOGOUT",
+            &actor_name,
+            Some("User logged out"),
+            Some(&logout_ip),
+        )
+        .await;
     let clear_cookie = Cookie::build(("jwt", ""))
         .path("/")
         .max_age(Duration::seconds(0))
@@ -333,6 +376,17 @@ async fn complete_login_response(
     .await?;
 
     let max_age_secs = (state.config.jwt_expiration_ms / 1000).max(1);
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "LOGIN_SUCCESS",
+            &user.username,
+            Some("User logged in"),
+            Some(&ip_address),
+        )
+        .await;
     let secure = is_request_secure(state.config.jwt_cookie_secure, headers);
     let jwt_cookie = Cookie::build(("jwt", jwt))
         .path("/")

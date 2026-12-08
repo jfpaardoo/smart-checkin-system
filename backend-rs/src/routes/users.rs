@@ -491,6 +491,17 @@ async fn delete_my_account(
     }
 
     anonymize_user_gdpr(&state.pool, creds.id, &creds.username).await?;
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "GDPR_ACCOUNT_DELETION",
+            &user.username,
+            Some("User anonymized account via GDPR right to erasure"),
+            None,
+        )
+        .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -544,6 +555,18 @@ async fn change_password(
     .bind(&current_hash)
     .execute(&state.pool)
     .await?;
+
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "PASSWORD_CHANGE",
+            &user.username,
+            Some("User changed their password"),
+            None,
+        )
+        .await;
 
     Ok(Json(MessageResponse {
         message: "Contraseña actualizada con éxito.".to_string(),
@@ -906,6 +929,18 @@ async fn approve_user(
     if res.rows_affected() == 0 {
         return Err(AppError::NotFound(format!("User with ID {id} not found")));
     }
+    let detail = format!("Approved user ID {id}");
+    let _ = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "USER_APPROVE",
+            &user.username,
+            Some(&detail),
+            None,
+        )
+        .await;
     Ok(Json(MessageResponse {
         message: "Usuario aprobado con éxito.".to_string(),
     }))

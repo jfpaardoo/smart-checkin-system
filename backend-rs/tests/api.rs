@@ -7,7 +7,9 @@ use http_body_util::BodyExt;
 use serde_json::{json, Value};
 use smartcheckin_api::{
     build_router,
-    config::{AppConfig, DEFAULT_TEST_CAPTCHA_SECRET, DEFAULT_TOTP_SECRET},
+    config::{
+        AppConfig, DEFAULT_AUDIT_HMAC_SECRET, DEFAULT_TEST_CAPTCHA_SECRET, DEFAULT_TOTP_SECRET,
+    },
     db,
     security::{crypto, password},
     AppState,
@@ -39,6 +41,7 @@ fn test_config(database_url: String) -> AppConfig {
         hibp_enabled: false,
         totp_secret: DEFAULT_TOTP_SECRET.to_string(),
         upload_dir,
+        audit_hmac_secret: DEFAULT_AUDIT_HMAC_SECRET.to_string(),
         is_prod: false,
     }
 }
@@ -514,6 +517,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
     run_phase3_tests(&state, &app).await;
     run_phase4_tests(&state, &app).await;
     run_phase5_tests(&state, &app).await;
+    run_phase6_tests(&state, &app).await;
     run_phase2_tests(app).await;
     let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
@@ -2974,6 +2978,298 @@ async fn run_phase5_tests(state: &AppState, app: &axum::Router) {
         .unwrap();
     sqlx::query("UPDATE appusers SET is_working = FALSE WHERE id = $1")
         .bind(emp_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+}
+
+async fn run_phase6_tests(state: &AppState, app: &axum::Router) {
+    // Reset audit_logs cleanly to verify unbroken genesis SHA-256 + HMAC chain
+    sqlx::query("DELETE FROM audit_logs")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+
+    // Create fresh chained audit records via real login failure + real login success + explicit formula entry
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/signin")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "rust_admin",
+                        "password": "WrongPassword99!",
+                        "captchaToken": "mocked-test-captcha-token"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    let admin_jwt = signin_bearer(app, "rust_admin", "Password123!").await;
+    let (_, emp_jwt) = signin_rust_2fa_cookie(app).await;
+
+    let formula_entry = state
+        .audit
+        .record(
+            &state.pool,
+            &state.ws,
+            "CUSTOM_ACTION",
+            "rust_admin",
+            Some("=SUM(A1),\"quote\""),
+            Some("10.0.0.1"),
+        )
+        .await
+        .unwrap();
+
+    // 1. EMPLOYEE cannot access /api/v1/audit (403)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/audit")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    // 2. Provision HR_MANAGER to verify HR_MANAGER is also forbidden (ADMIN only)
+    let suffix = &Uuid::new_v4().simple().to_string()[..6];
+    let hr_name = format!("p6_hr_{suffix}");
+    let hr_code = format!("6{}", &suffix[..3]);
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/users")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": hr_name,
+                        "email": format!("{hr_name}@test.local"),
+                        "password": "Password123!",
+                        "firstName": "HR6",
+                        "lastName": "Audit",
+                        "personalCode": hr_code,
+                        "isApproved": true,
+                        "authority": { "authority": "HR_MANAGER" },
+                        "company": { "id": 1 }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (_, _, hr_dto) = read_json(res).await;
+    let hr_id = hr_dto["id"].as_i64().unwrap() as i32;
+    let hr_jwt = signin_bearer(app, &hr_name, "Password123!").await;
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/audit/verify-integrity")
+                .header(header::AUTHORIZATION, format!("Bearer {hr_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    // 3. ADMIN can query /api/v1/audit list, paged, and filtered
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/audit")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, logs_list) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(logs_list.as_array().unwrap().len() >= 3);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/audit?page=0&size=2&action=LOGIN_FAILED&username=rust_admin")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, logs_page) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(logs_page["content"][0]["action"], "LOGIN_FAILED");
+
+    // 4. Verify integrity succeeds on intact chain
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/audit/verify-integrity")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, integrity) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(integrity["valid"], true);
+    assert!(integrity["totalLogsVerified"].as_i64().unwrap() >= 3);
+
+    // 5. GDPR_DEL_ anonymized username keeps chain valid
+    let login_fail_id: i32 = sqlx::query_scalar(
+        "SELECT id FROM audit_logs WHERE action = 'LOGIN_FAILED' ORDER BY id ASC LIMIT 1",
+    )
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE audit_logs SET username = 'GDPR_DEL_12345678' WHERE id = $1")
+        .bind(login_fail_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/audit/verify-integrity")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, gdpr_ok) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(gdpr_ok["valid"], true);
+
+    // 6. Data tampering detected on non-GDPR log -> restore passes again
+    let orig_details = formula_entry.details.clone().unwrap();
+    sqlx::query("UPDATE audit_logs SET details = 'TAMPERED' WHERE id = $1")
+        .bind(formula_entry.id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/audit/verify-integrity")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (_, _, tamper_res) = read_json(res).await;
+    assert_eq!(tamper_res["valid"], false);
+    assert_eq!(tamper_res["tamperedLogId"], formula_entry.id);
+    assert!(tamper_res["message"]
+        .as_str()
+        .unwrap()
+        .contains("Tampering detected"));
+
+    sqlx::query("UPDATE audit_logs SET details = $1 WHERE id = $2")
+        .bind(&orig_details)
+        .bind(formula_entry.id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+
+    // 7. HMAC tampering detected -> restore passes again
+    let orig_hmac = formula_entry.signature_hmac.clone().unwrap();
+    sqlx::query("UPDATE audit_logs SET signature_hmac = $1 WHERE id = $2")
+        .bind("f".repeat(64))
+        .bind(formula_entry.id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/audit/verify-integrity")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (_, _, hmac_res) = read_json(res).await;
+    assert_eq!(hmac_res["valid"], false);
+    assert!(hmac_res["message"]
+        .as_str()
+        .unwrap()
+        .contains("HMAC signature mismatch"));
+
+    sqlx::query("UPDATE audit_logs SET signature_hmac = $1 WHERE id = $2")
+        .bind(&orig_hmac)
+        .bind(formula_entry.id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+
+    // 8. CSV export with CWE-1236 formula protection
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/audit/csv")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert!(res
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .contains("text/csv"));
+    let csv_bytes = res.into_body().collect().await.unwrap().to_bytes();
+    let csv_str = String::from_utf8_lossy(&csv_bytes);
+    assert!(csv_str.starts_with("ID,Timestamp,Action,Username,Details,IP Address\n"));
+    assert!(csv_str.contains("\"'=SUM(A1),\"\"quote\"\"\""));
+
+    // Cleanup temporary user & audit rows
+    sqlx::query("DELETE FROM user_sessions WHERE username = $1")
+        .bind(&hr_name)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM appusers WHERE id = $1")
+        .bind(hr_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM audit_logs")
         .execute(&state.pool)
         .await
         .unwrap();
