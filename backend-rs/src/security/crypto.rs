@@ -138,4 +138,12 @@ mod tests {
         let tampered = parts.join(":");
         assert!(decrypt_string(&tampered, secret).is_err());
     }
+
+    #[test]
+    fn decrypts_java_string_crypto_converter_v1_vector() {
+        let secret = "SuperSecretTestKeyFalsa1234567890";
+        let java_ciphertext = "v1:AQIDBAUGBwgJCgsM:7l5KuplY4umJ7bi8rmzLFBjuZl5Rnm3o4LwY0SdSBAE=";
+        let decrypted = decrypt_string(java_ciphertext, secret).unwrap();
+        assert_eq!(decrypted, "JBSWY3DPEHPK3PXP");
+    }
 }

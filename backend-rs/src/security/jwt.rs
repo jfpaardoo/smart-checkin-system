@@ -127,6 +127,25 @@ impl JwtService {
         Ok(claims)
     }
 
+    pub fn validate_mfa_challenge_token(&self, token: &str) -> Result<JwtClaims, JwtError> {
+        let claims = self.decode_claims(token)?;
+        if claims.purpose.as_deref() != Some(CLAIM_PURPOSE_MFA_PENDING) {
+            return Err(JwtError::InvalidToken);
+        }
+
+        let now = Utc::now().timestamp();
+        let key = claims.jti.clone().unwrap_or_else(|| token.to_string());
+        let mut guard = self
+            .consumed_mfa_tokens
+            .lock()
+            .expect("consumed MFA tokens mutex poisoned");
+        guard.retain(|_, exp| *exp > now);
+        if guard.contains_key(&key) {
+            return Err(JwtError::MfaTokenReplayed);
+        }
+        Ok(claims)
+    }
+
     pub fn consume_mfa_challenge_token(&self, token: &str) -> Result<JwtClaims, JwtError> {
         let claims = self.decode_claims(token)?;
         if claims.purpose.as_deref() != Some(CLAIM_PURPOSE_MFA_PENDING) {
@@ -145,6 +164,14 @@ impl JwtService {
         }
         guard.insert(key, claims.exp);
         Ok(claims)
+    }
+
+    pub fn decode_unvalidated_exp(&self, token: &str) -> Option<i64> {
+        let mut validation = Validation::new(self.algorithm);
+        validation.validate_exp = false;
+        decode::<JwtClaims>(token, &DecodingKey::from_secret(&self.secret), &validation)
+            .ok()
+            .map(|data| data.claims.exp)
     }
 
     fn decode_claims(&self, token: &str) -> Result<JwtClaims, JwtError> {
@@ -224,5 +251,14 @@ mod tests {
             svc.consume_mfa_challenge_token(&mfa),
             Err(JwtError::MfaTokenReplayed)
         ));
+    }
+
+    #[test]
+    fn verifies_java_hmac_jwt_vector() {
+        let svc = JwtService::new("unSecretoFalsoParaTestMuyLargo123456789", 86_400_000).unwrap();
+        let java_jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbjEiLCJhdXRob3JpdGllcyI6WyJBRE1JTiJdLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6NDEwMjQ0NDgwMH0.QZolnOo8wgTuirc_r-IsBQDELpIHqjV-tBOX3h-xv8s";
+        let claims = svc.validate_access_token(java_jwt).unwrap();
+        assert_eq!(claims.sub, "admin1");
+        assert_eq!(claims.roles(), vec!["ADMIN".to_string()]);
     }
 }

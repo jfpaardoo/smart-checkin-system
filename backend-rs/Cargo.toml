@@ -20,6 +20,7 @@ sha2 = "0.10"
 hmac = "0.12"
 base64 = "0.22"
 rand = "0.9"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 totp-rs = { version = "5", features = ["gen_secret"] }
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1", features = ["v4", "serde"] }

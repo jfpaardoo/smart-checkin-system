@@ -3,6 +3,8 @@ use axum::{
     http::{header::AUTHORIZATION, request::Parts},
 };
 use axum_extra::extract::cookie::CookieJar;
+use sha2::{Digest, Sha256};
+use sqlx::PgPool;
 
 use crate::{error::AppError, AppState};
 
@@ -12,6 +14,9 @@ pub struct AuthUser {
     pub roles: Vec<String>,
     pub token: String,
 }
+
+#[derive(Debug, Clone)]
+pub struct OptionalAuthUser(pub Option<AuthUser>);
 
 impl AuthUser {
     /// Mirrors `SecurityConfiguration.roleHierarchy()`: ADMIN > HR_MANAGER > EMPLOYEE.
@@ -31,6 +36,19 @@ impl AuthUser {
             Err(AppError::Forbidden("Acceso denegado".to_string()))
         }
     }
+}
+
+/// SHA-256 hex digest matching `HashUtils.generateHash(token)` used by `UserSessionService`.
+pub fn hash_token_sha256(token: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(token.as_bytes());
+    let bytes = hasher.finalize();
+    let mut hex = String::with_capacity(64);
+    for b in bytes {
+        use std::fmt::Write as _;
+        let _ = write!(&mut hex, "{b:02x}");
+    }
+    hex
 }
 
 pub fn extract_token_from_parts(parts: &Parts, jar: &CookieJar) -> Option<String> {
@@ -55,6 +73,65 @@ pub fn extract_token_from_parts(parts: &Parts, jar: &CookieJar) -> Option<String
     None
 }
 
+pub async fn authenticate_token(state: &AppState, token: &str) -> Result<AuthUser, AppError> {
+    let claims = state
+        .jwt
+        .validate_access_token(token)
+        .map_err(|_| AppError::Unauthorized("Token inválido o expirado".to_string()))?;
+
+    let is_blacklisted = sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS(SELECT 1 FROM jwt_blacklisted_tokens WHERE token = $1)",
+    )
+    .bind(token)
+    .fetch_one(&state.pool)
+    .await?;
+
+    if is_blacklisted {
+        return Err(AppError::Unauthorized(
+            "Sesión invalidada (token revocado)".to_string(),
+        ));
+    }
+
+    let token_hash = hash_token_sha256(token);
+    let session_active: Option<bool> = sqlx::query_scalar(
+        "SELECT is_active FROM user_sessions WHERE token_hash = $1 ORDER BY last_activity_at DESC NULLS LAST LIMIT 1",
+    )
+    .bind(&token_hash)
+    .fetch_optional(&state.pool)
+    .await?;
+
+    // Matches `UserSessionService.isSessionActive`: missing record defaults to true, explicit false rejects.
+    if session_active == Some(false) {
+        return Err(AppError::Unauthorized(
+            "Sesión revocada o inactiva".to_string(),
+        ));
+    }
+
+    let roles = load_user_roles(&state.pool, &claims.sub).await?;
+    let effective_roles = if roles.is_empty() {
+        claims.roles()
+    } else {
+        roles
+    };
+
+    Ok(AuthUser {
+        username: claims.sub,
+        roles: effective_roles,
+        token: token.to_string(),
+    })
+}
+
+async fn load_user_roles(pool: &PgPool, username: &str) -> Result<Vec<String>, sqlx::Error> {
+    let authority: Option<String> = sqlx::query_scalar(
+        "SELECT a.authority FROM appusers u JOIN authorities a ON u.authority = a.id WHERE u.username = $1",
+    )
+    .bind(username)
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(authority.into_iter().collect())
+}
+
 impl FromRequestParts<AppState> for AuthUser {
     type Rejection = AppError;
 
@@ -69,16 +146,25 @@ impl FromRequestParts<AppState> for AuthUser {
         let token = extract_token_from_parts(parts, &jar)
             .ok_or_else(|| AppError::Unauthorized("Token ausente".to_string()))?;
 
-        let claims = state
-            .jwt
-            .validate_access_token(&token)
-            .map_err(|_| AppError::Unauthorized("Token inválido o expirado".to_string()))?;
+        authenticate_token(state, &token).await
+    }
+}
 
-        Ok(Self {
-            username: claims.sub.clone(),
-            roles: claims.roles(),
-            token,
-        })
+impl FromRequestParts<AppState> for OptionalAuthUser {
+    type Rejection = std::convert::Infallible;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let Ok(jar) = CookieJar::from_request_parts(parts, state).await;
+        let Some(token) = extract_token_from_parts(parts, &jar) else {
+            return Ok(Self(None));
+        };
+        match authenticate_token(state, &token).await {
+            Ok(user) => Ok(Self(Some(user))),
+            Err(_) => Ok(Self(None)),
+        }
     }
 }
 
@@ -114,5 +200,14 @@ mod tests {
         assert!(!emp.has_role("ADMIN"));
         assert!(!emp.has_role("HR_MANAGER"));
         assert!(emp.has_role("EMPLOYEE"));
+    }
+
+    #[test]
+    fn token_sha256_hex_is_64_lowercase_chars() {
+        let digest = hash_token_sha256("hello-jwt");
+        assert_eq!(digest.len(), 64);
+        assert!(digest
+            .chars()
+            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
     }
 }

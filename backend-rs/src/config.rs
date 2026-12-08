@@ -1,5 +1,7 @@
 use std::env;
 
+pub const DEFAULT_TEST_CAPTCHA_SECRET: &str = "1x0000000000000000000000000000000AA";
+
 #[derive(Debug, Clone)]
 pub struct AppConfig {
     pub port: u16,
@@ -9,6 +11,9 @@ pub struct AppConfig {
     pub jwt_cookie_secure: bool,
     pub encryption_secret: String,
     pub cors_allowed_origins: Vec<String>,
+    pub captcha_secret: String,
+    pub captcha_bypass_enabled: bool,
+    pub is_prod: bool,
 }
 
 impl AppConfig {
@@ -66,7 +71,24 @@ impl AppConfig {
             .filter(|s| !s.is_empty())
             .collect();
 
-        Self {
+        let captcha_secret = env::var("CAPTCHA_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| DEFAULT_TEST_CAPTCHA_SECRET.to_string());
+
+        let captcha_bypass_enabled = env::var("CAPTCHA_BYPASS_ENABLED")
+            .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
+            .unwrap_or(false);
+
+        let env_profile = env::var("ENVIRONMENT")
+            .or_else(|_| env::var("SPRING_PROFILES_ACTIVE"))
+            .unwrap_or_default();
+        let is_prod = env_profile
+            .split(',')
+            .map(str::trim)
+            .any(|p| p.eq_ignore_ascii_case("prod") || p.eq_ignore_ascii_case("production"));
+
+        let cfg = Self {
             port,
             database_url,
             jwt_secret,
@@ -74,6 +96,25 @@ impl AppConfig {
             jwt_cookie_secure,
             encryption_secret,
             cors_allowed_origins,
+            captcha_secret,
+            captcha_bypass_enabled,
+            is_prod,
+        };
+        cfg.validate_security_config();
+        cfg
+    }
+
+    pub fn validate_security_config(&self) {
+        if self.is_prod {
+            assert!(
+                !self.captcha_bypass_enabled,
+                "CRÍTICO: CAPTCHA_BYPASS_ENABLED no puede estar activo en producción."
+            );
+            assert!(
+                !self.captcha_secret.trim().is_empty()
+                    && self.captcha_secret != DEFAULT_TEST_CAPTCHA_SECRET,
+                "CRÍTICO: CAPTCHA_SECRET no puede usar el secreto de prueba en producción."
+            );
         }
     }
 }

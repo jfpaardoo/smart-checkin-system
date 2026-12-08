@@ -18,22 +18,27 @@ use tower_http::{
 };
 
 use config::AppConfig;
-use security::{headers, jwt::JwtService};
+use security::{captcha::CaptchaService, headers, jwt::JwtService};
 
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
     pub config: Arc<AppConfig>,
     pub jwt: Arc<JwtService>,
+    pub captcha: Arc<CaptchaService>,
 }
 
 impl AppState {
     pub fn new(pool: PgPool, config: AppConfig) -> anyhow::Result<Self> {
+        config.validate_security_config();
         let jwt = JwtService::new(&config.jwt_secret, config.jwt_expiration_ms)?;
+        let captcha =
+            CaptchaService::new(config.captcha_secret.clone(), config.captcha_bypass_enabled);
         Ok(Self {
             pool,
             config: Arc::new(config),
             jwt: Arc::new(jwt),
+            captcha: Arc::new(captcha),
         })
     }
 }
