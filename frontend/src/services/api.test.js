@@ -45,6 +45,11 @@ describe('api service & SPA CSRF hardening', () => {
         config: { method: 'delete', url: '/formations/1' },
         response: { status: 403, data: 'Forbidden' },
       })).toBe(true);
+
+      expect(isLikelyCsrfError({
+        config: { method: 'post', url: '/ws/ticket' },
+        response: { status: 403, data: { status: 403, error: 'Forbidden', path: '/api/v1/ws/ticket' } },
+      })).toBe(true);
     });
 
     it('returns false for domain-level 403, non-mutating requests, or already retried requests', () => {

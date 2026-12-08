@@ -57,7 +57,7 @@ export function isLikelyCsrfError(err) {
         return true;
     }
     if (typeof data === "object") {
-        return data.error === "Forbidden" && data.message === "Forbidden";
+        return data.error === "Forbidden" && (!data.message || data.message === "Forbidden");
     }
     return false;
 }

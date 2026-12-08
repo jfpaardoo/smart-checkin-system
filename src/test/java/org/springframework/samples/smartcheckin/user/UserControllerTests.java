@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -31,6 +32,8 @@ import org.springframework.samples.smartcheckin.configuration.jwt.JwtUtils;
 import org.springframework.samples.smartcheckin.configuration.SecurityConfiguration;
 import org.springframework.samples.smartcheckin.exceptions.AccessDeniedException;
 import org.springframework.samples.smartcheckin.exceptions.ResourceNotFoundException;
+import org.springframework.samples.smartcheckin.formation.Formation;
+import org.springframework.samples.smartcheckin.formation.FormationAttendance;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.config.annotation.web.WebSecurityConfigurer;
 import org.springframework.security.core.GrantedAuthority;
@@ -313,6 +316,28 @@ class UserControllerTests {
 
 		mockMvc.perform(get(BASE_URL + "/me/formations")).andExpect(status().isOk())
 				.andExpect(jsonPath(SIZE_PATH).value(0));
+	}
+
+	@Test
+	@WithMockUser("admin")
+	void shouldGetMyFormationsWithCheckedInFormationAndDocuments() throws Exception {
+		Formation formation = new Formation();
+		formation.setId(42);
+		formation.setName("Safety Training");
+		formation.setDocumentUrls(List.of("https://example.com/guide.pdf"));
+
+		FormationAttendance attendance = new FormationAttendance();
+		attendance.setId(7);
+		attendance.setFormation(formation);
+		attendance.setUser(user);
+		attendance.setCheckInDate(LocalDateTime.now());
+
+		user.setFormationAttendances(List.of(attendance));
+		when(userService.findCurrentUser()).thenReturn(user);
+
+		mockMvc.perform(get(BASE_URL + "/me/formations")).andExpect(status().isOk())
+				.andExpect(jsonPath(SIZE_PATH).value(1))
+				.andExpect(jsonPath("$[0].formation.documentUrls[0]").value("https://example.com/guide.pdf"));
 	}
 
 	@Test
