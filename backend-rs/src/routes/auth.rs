@@ -61,16 +61,16 @@ pub struct JwtResponse {
 }
 
 #[derive(Debug, FromRow)]
-struct UserAuthRow {
-    id: i32,
-    username: String,
-    password: String,
-    is_approved: Option<bool>,
-    failed_login_attempts: Option<i32>,
-    account_locked_until: Option<NaiveDateTime>,
-    two_factor_enabled: Option<bool>,
-    two_factor_secret: Option<String>,
-    authority: Option<String>,
+pub(crate) struct UserAuthRow {
+    pub(crate) id: i32,
+    pub(crate) username: String,
+    pub(crate) password: String,
+    pub(crate) is_approved: Option<bool>,
+    pub(crate) failed_login_attempts: Option<i32>,
+    pub(crate) account_locked_until: Option<NaiveDateTime>,
+    pub(crate) two_factor_enabled: Option<bool>,
+    pub(crate) two_factor_secret: Option<String>,
+    pub(crate) authority: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -707,6 +707,30 @@ async fn complete_login_response(
     user: &UserAuthRow,
     has_passkeys: bool,
 ) -> Result<Response, AppError> {
+    complete_login_response_with_audit(
+        state,
+        headers,
+        jar,
+        user,
+        has_passkeys,
+        "API Client",
+        "LOGIN_SUCCESS",
+        "User logged in",
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn complete_login_response_with_audit(
+    state: &AppState,
+    headers: &HeaderMap,
+    jar: CookieJar,
+    user: &UserAuthRow,
+    has_passkeys: bool,
+    device_info: &str,
+    audit_action: &str,
+    audit_details: &str,
+) -> Result<Response, AppError> {
     if user.failed_login_attempts.unwrap_or(0) > 0 {
         sqlx::query("UPDATE appusers SET failed_login_attempts = 0 WHERE id = $1")
             .bind(user.id)
@@ -735,7 +759,7 @@ async fn complete_login_response(
     .bind(&token_hash)
     .bind(&ip_address)
     .bind(&user_agent)
-    .bind("API Client")
+    .bind(device_info)
     .bind(Utc::now().naive_utc())
     .execute(&state.pool)
     .await?;
@@ -746,9 +770,9 @@ async fn complete_login_response(
         .record(
             &state.pool,
             &state.ws,
-            "LOGIN_SUCCESS",
+            audit_action,
             &user.username,
-            Some("User logged in"),
+            Some(audit_details),
             Some(&ip_address),
         )
         .await;
@@ -776,7 +800,7 @@ async fn complete_login_response(
     Ok((jar.add(jwt_cookie), Json(body)).into_response())
 }
 
-async fn find_user_for_auth(
+pub(crate) async fn find_user_for_auth(
     pool: &PgPool,
     username: &str,
 ) -> Result<Option<UserAuthRow>, AppError> {
@@ -796,7 +820,10 @@ async fn find_user_for_auth(
     Ok(row)
 }
 
-async fn check_or_clear_lockout(pool: &PgPool, user: &UserAuthRow) -> Result<(), AppError> {
+pub(crate) async fn check_or_clear_lockout(
+    pool: &PgPool,
+    user: &UserAuthRow,
+) -> Result<(), AppError> {
     if let Some(locked_until) = user.account_locked_until {
         let now = Utc::now().naive_utc();
         if locked_until > now {
@@ -895,7 +922,7 @@ fn extract_raw_token(headers: &HeaderMap, jar: &CookieJar) -> Option<String> {
     None
 }
 
-fn extract_client_ip(headers: &HeaderMap) -> String {
+pub(crate) fn extract_client_ip(headers: &HeaderMap) -> String {
     headers
         .get("x-forwarded-for")
         .and_then(|v| v.to_str().ok())

@@ -24,6 +24,13 @@ pub struct AppConfig {
     pub frontend_url: String,
     pub brevo_api_key: String,
     pub mail_from: String,
+    pub azure_client_id: String,
+    pub azure_client_secret: String,
+    pub backend_url: String,
+    pub oauth_callback_path: String,
+    pub oauth_frontend_settings_path: String,
+    pub webauthn_rp_name: String,
+    pub webauthn_rp_id: String,
     pub is_prod: bool,
 }
 
@@ -128,6 +135,35 @@ impl AppConfig {
         let brevo_api_key = env::var("BREVO_API_KEY").unwrap_or_default();
         let mail_from = env::var("MAIL_FROM").unwrap_or_default();
 
+        let azure_client_id = env::var("AZURE_CLIENT_ID")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "test-client-id".to_string());
+        let azure_client_secret = env::var("AZURE_CLIENT_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "test-client-secret".to_string());
+        let backend_url = env::var("BACKEND_URL")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "http://localhost:8080".to_string());
+        let oauth_callback_path = env::var("OAUTH_CALLBACK_PATH")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "/api/v1/cloud-settings/oauth/callback".to_string());
+        let oauth_frontend_settings_path = env::var("OAUTH_FRONTEND_SETTINGS_PATH")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "/admin/cloud-settings".to_string());
+        let webauthn_rp_name = env::var("WEBAUTHN_RP_NAME")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "Distribution Academy".to_string());
+        let webauthn_rp_id = env::var("WEBAUTHN_RP_ID")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "localhost".to_string());
+
         let env_profile = env::var("ENVIRONMENT")
             .or_else(|_| env::var("SPRING_PROFILES_ACTIVE"))
             .unwrap_or_default();
@@ -155,6 +191,13 @@ impl AppConfig {
             frontend_url,
             brevo_api_key,
             mail_from,
+            azure_client_id,
+            azure_client_secret,
+            backend_url,
+            oauth_callback_path,
+            oauth_frontend_settings_path,
+            webauthn_rp_name,
+            webauthn_rp_id,
             is_prod,
         };
         cfg.validate_security_config();

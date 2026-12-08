@@ -33,6 +33,7 @@ anyhow = "1"
 dotenvy = "0.15"
 time = "0.3"
 rust_xlsxwriter = "0.84"
+p256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
 
 [dev-dependencies]
 http-body-util = "0.1"

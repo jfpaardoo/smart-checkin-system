@@ -2,9 +2,17 @@ use axum::{
     body::Body,
     http::{header, Method, Request, StatusCode},
 };
-use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+use base64::{
+    engine::general_purpose::{STANDARD as BASE64, URL_SAFE_NO_PAD},
+    Engine as _,
+};
 use http_body_util::BodyExt;
+use p256::{
+    ecdsa::{signature::Signer, Signature, SigningKey},
+    pkcs8::EncodePublicKey,
+};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use smartcheckin_api::{
     build_router,
     config::{
@@ -47,6 +55,13 @@ fn test_config(database_url: String) -> AppConfig {
         frontend_url: "http://localhost:3000".to_string(),
         brevo_api_key: String::new(),
         mail_from: String::new(),
+        azure_client_id: "test-azure-client-id".to_string(),
+        azure_client_secret: "test-azure-client-secret".to_string(),
+        backend_url: "http://localhost:8080".to_string(),
+        oauth_callback_path: "/api/v1/cloud-settings/oauth/callback".to_string(),
+        oauth_frontend_settings_path: "/admin/cloud-settings".to_string(),
+        webauthn_rp_name: "Distribution Academy".to_string(),
+        webauthn_rp_id: "localhost".to_string(),
         is_prod: false,
     }
 }
@@ -524,6 +539,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
     run_phase5_tests(&state, &app).await;
     run_phase6_tests(&state, &app).await;
     run_phase7_tests(&state, &app).await;
+    run_phase8_tests(&state, &app).await;
     run_phase2_tests(app).await;
     let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
@@ -3747,4 +3763,544 @@ async fn run_phase7_tests(state: &AppState, app: &axum::Router) {
         .await
         .unwrap();
     let _ = emp_id;
+}
+
+async fn run_phase8_tests(state: &AppState, app: &axum::Router) {
+    let admin_jwt = signin_bearer(app, "rust_admin", "Password123!").await;
+    let (_emp_id, emp_jwt) = signin_rust_2fa_cookie(app).await;
+
+    // 1. Cloud Settings RBAC: EMPLOYEE forbidden on all admin endpoints
+    for (method, uri) in [
+        (Method::GET, "/api/v1/cloud-settings"),
+        (Method::POST, "/api/v1/cloud-settings/backup"),
+        (Method::GET, "/api/v1/cloud-settings/oauth/authorize-url"),
+        (Method::DELETE, "/api/v1/cloud-settings/disconnect"),
+    ] {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(method)
+                    .uri(uri)
+                    .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::FORBIDDEN);
+    }
+
+    // 2. ADMIN GET default empty cloud settings
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/cloud-settings")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, initial_cs) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(initial_cs["provider"], "ONEDRIVE");
+
+    // 3. ADMIN POST saves secrets encrypted (v1:...) and returns masked DTO
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/cloud-settings")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "provider": "ONEDRIVE",
+                        "oneDriveClientId": "azure-client-123",
+                        "oneDriveClientSecret": "super-secret-value-xyz",
+                        "oneDriveTenantId": "consumers",
+                        "oneDriveRefreshToken": "refresh-token-abc"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, saved_cs) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(saved_cs["oneDriveClientId"], "azure-client-123");
+    assert_eq!(saved_cs["oneDriveClientSecret"], "********");
+    assert_eq!(saved_cs["oneDriveRefreshToken"], "CONNECTED");
+
+    let db_secret_1: (String, String) = sqlx::query_as(
+        "SELECT onedrive_client_secret, onedrive_refresh_token FROM cloud_settings ORDER BY id ASC LIMIT 1",
+    )
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    assert!(db_secret_1.0.starts_with("v1:"));
+    assert!(db_secret_1.1.starts_with("v1:"));
+    assert_eq!(
+        crypto::decrypt_string(&db_secret_1.0, &state.config.encryption_secret).unwrap(),
+        "super-secret-value-xyz"
+    );
+    assert_eq!(
+        crypto::decrypt_string(&db_secret_1.1, &state.config.encryption_secret).unwrap(),
+        "refresh-token-abc"
+    );
+
+    // 4. Subsequent POST sending masked sentinels preserves existing encrypted values verbatim
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/cloud-settings")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "provider": "ONEDRIVE",
+                        "oneDriveClientId": "azure-client-updated",
+                        "oneDriveClientSecret": "********",
+                        "oneDriveTenantId": "consumers",
+                        "oneDriveRefreshToken": "CONNECTED"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, preserved_cs) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(preserved_cs["oneDriveClientId"], "azure-client-updated");
+    assert_eq!(preserved_cs["oneDriveClientSecret"], "********");
+    assert_eq!(preserved_cs["oneDriveRefreshToken"], "CONNECTED");
+
+    let db_secret_2: (String, String) = sqlx::query_as(
+        "SELECT onedrive_client_secret, onedrive_refresh_token FROM cloud_settings ORDER BY id ASC LIMIT 1",
+    )
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    assert_eq!(db_secret_2, db_secret_1);
+
+    // 5. OAuth authorize-url + SEC-04 single-use state validation on callback
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/cloud-settings/oauth/authorize-url")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header("Origin", "http://localhost:3000")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, auth_url_json) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let authorize_url = auth_url_json["url"].as_str().unwrap();
+    assert!(authorize_url
+        .starts_with("https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize?"));
+    let oauth_state = authorize_url.split("state=").nth(1).unwrap().to_string();
+
+    // Invalid state redirects to ?onedrive=invalid_state
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/cloud-settings/oauth/callback?code=abc&state=nonexistent-state")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert!(res.status().is_redirection());
+    assert_eq!(
+        res.headers().get(header::LOCATION).unwrap(),
+        "http://localhost:3000/admin/cloud-settings?onedrive=invalid_state"
+    );
+
+    // Valid state is consumed on first callback (empty code avoids external HTTP call -> ?onedrive=error)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/cloud-settings/oauth/callback?code=&state={oauth_state}"
+                ))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert!(res.status().is_redirection());
+    assert_eq!(
+        res.headers().get(header::LOCATION).unwrap(),
+        "http://localhost:3000/admin/cloud-settings?onedrive=error"
+    );
+
+    // Replay of consumed state redirects to ?onedrive=invalid_state
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/cloud-settings/oauth/callback?code=&state={oauth_state}"
+                ))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert!(res.status().is_redirection());
+    assert_eq!(
+        res.headers().get(header::LOCATION).unwrap(),
+        "http://localhost:3000/admin/cloud-settings?onedrive=invalid_state"
+    );
+
+    // 6. Disconnect clears stored OneDrive fields & subsequent backup returns 400
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri("/api/v1/cloud-settings/disconnect")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/cloud-settings/backup")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    let backup_err =
+        String::from_utf8(res.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert_eq!(backup_err, "Error forcing database backup");
+
+    // 7. WebAuthn / Passkeys E2E with real P-256 cryptography
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/webauthn/register/options")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/webauthn/register/options")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, reg_opts) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(reg_opts["rp"]["name"], "Distribution Academy");
+    let reg_challenge = reg_opts["challenge"].as_str().unwrap().to_string();
+
+    // Generate deterministic P-256 keypair and register credential
+    let sk = SigningKey::from_slice(&[0x5au8; 32]).unwrap();
+    let vk = sk.verifying_key();
+    let spki_der = vk.to_public_key_der().unwrap();
+    let spki_b64 = URL_SAFE_NO_PAD.encode(spki_der.as_bytes());
+    let cred_id = format!("passkey-cred-{}", Uuid::new_v4());
+
+    let reg_client_data = URL_SAFE_NO_PAD.encode(
+        json!({
+            "type": "webauthn.create",
+            "challenge": reg_challenge,
+            "origin": "http://localhost:3000"
+        })
+        .to_string()
+        .as_bytes(),
+    );
+
+    let reg_payload = json!({
+        "id": cred_id,
+        "rawId": cred_id,
+        "type": "public-key",
+        "nickname": "YubiKey E2E",
+        "deviceType": "USB Security Key",
+        "response": {
+            "clientDataJSON": reg_client_data,
+            "publicKey": spki_b64
+        }
+    });
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/webauthn/register/verify")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(reg_payload.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, created_pk) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(created_pk["credentialId"], cred_id);
+    assert_eq!(created_pk["nickname"], "YubiKey E2E");
+    let pk_db_id = created_pk["id"].as_i64().unwrap() as i32;
+
+    // Replay of registration challenge rejected (400)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/webauthn/register/verify")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(reg_payload.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // List credentials for admin
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/auth/webauthn/credentials")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, pk_list) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(pk_list
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|p| p["id"] == pk_db_id));
+
+    // Login options for rust_admin returns allowCredentials containing cred_id
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/webauthn/login/options")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({ "username": "rust_admin" }).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, login_opts) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(login_opts["allowCredentials"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|c| c["id"] == cred_id));
+    let login_challenge = login_opts["challenge"].as_str().unwrap().to_string();
+
+    // Sign real WebAuthn assertion (signCount = 1)
+    let login_client_bytes = json!({
+        "type": "webauthn.get",
+        "challenge": login_challenge,
+        "origin": "http://localhost:3000"
+    })
+    .to_string()
+    .into_bytes();
+
+    let mut auth_data = Vec::new();
+    auth_data.extend_from_slice(&Sha256::digest(b"localhost"));
+    auth_data.push(0x01); // UP bit
+    auth_data.extend_from_slice(&1u32.to_be_bytes());
+
+    let mut signed_payload = auth_data.clone();
+    signed_payload.extend_from_slice(&Sha256::digest(&login_client_bytes));
+    let sig: Signature = sk.sign(&signed_payload);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/webauthn/login/verify")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "id": cred_id,
+                        "rawId": cred_id,
+                        "type": "public-key",
+                        "response": {
+                            "clientDataJSON": URL_SAFE_NO_PAD.encode(&login_client_bytes),
+                            "authenticatorData": URL_SAFE_NO_PAD.encode(&auth_data),
+                            "signature": URL_SAFE_NO_PAD.encode(sig.to_der().as_bytes())
+                        }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, login_headers, login_body) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(login_body["username"], "rust_admin");
+    assert_eq!(login_body["hasPasskeys"], true);
+    let passkey_jwt =
+        extract_jwt_cookie(&login_headers).expect("passkey login must issue HttpOnly jwt cookie");
+
+    // Verify sign_count persisted as 1
+    let persisted_count: i64 =
+        sqlx::query_scalar("SELECT sign_count FROM user_passkeys WHERE id = $1")
+            .bind(pk_db_id)
+            .fetch_one(&state.pool)
+            .await
+            .unwrap();
+    assert_eq!(persisted_count, 1);
+
+    // Replay/cloned signCount = 1 rejected on second login attempt
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/webauthn/login/options")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, login_opts_2) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let login_challenge_2 = login_opts_2["challenge"].as_str().unwrap().to_string();
+    let login_client_2 = json!({
+        "type": "webauthn.get",
+        "challenge": login_challenge_2,
+        "origin": "http://localhost:3000"
+    })
+    .to_string()
+    .into_bytes();
+    let mut signed_2 = auth_data.clone();
+    signed_2.extend_from_slice(&Sha256::digest(&login_client_2));
+    let sig_2: Signature = sk.sign(&signed_2);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/webauthn/login/verify")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "id": cred_id,
+                        "rawId": cred_id,
+                        "type": "public-key",
+                        "response": {
+                            "clientDataJSON": URL_SAFE_NO_PAD.encode(&login_client_2),
+                            "authenticatorData": URL_SAFE_NO_PAD.encode(&auth_data),
+                            "signature": URL_SAFE_NO_PAD.encode(sig_2.to_der().as_bytes())
+                        }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // Another user cannot delete rust_admin's passkey (404)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri(format!("/api/v1/auth/webauthn/credentials/{pk_db_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::NOT_FOUND);
+
+    // rust_admin deletes own passkey via passkey-issued JWT
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri(format!("/api/v1/auth/webauthn/credentials/{pk_db_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {passkey_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // Verify full audit chain integrity across Phase 8 actions
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/audit/verify-integrity")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, integrity) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(integrity["valid"], true);
+
+    // Clean up Phase 8 DB fixtures before Phase 2 tests run
+    sqlx::query("DELETE FROM cloud_settings")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM user_passkeys")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM audit_logs")
+        .execute(&state.pool)
+        .await
+        .unwrap();
 }

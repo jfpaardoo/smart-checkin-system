@@ -43,6 +43,8 @@ pub struct AppState {
     pub ws: Arc<WsBroker>,
     pub audit: Arc<AuditService>,
     pub mail: Arc<MailService>,
+    pub oauth_states: Arc<routes::cloud_settings::OAuthStateStore>,
+    pub webauthn_challenges: Arc<routes::webauthn::WebAuthnChallengeStore>,
 }
 
 impl AppState {
@@ -57,6 +59,8 @@ impl AppState {
         let ws = WsBroker::new();
         let audit = AuditService::new(config.audit_hmac_secret.clone());
         let mail = MailService::new(config.brevo_api_key.clone(), config.mail_from.clone());
+        let oauth_states = routes::cloud_settings::OAuthStateStore::new();
+        let webauthn_challenges = routes::webauthn::WebAuthnChallengeStore::new();
         Ok(Self {
             pool,
             config: Arc::new(config),
@@ -68,6 +72,8 @@ impl AppState {
             ws: Arc::new(ws),
             audit: Arc::new(audit),
             mail: Arc::new(mail),
+            oauth_states: Arc::new(oauth_states),
+            webauthn_challenges: Arc::new(webauthn_challenges),
         })
     }
 }
@@ -90,6 +96,8 @@ pub fn build_router(state: AppState) -> Router {
         .merge(routes::exports::router())
         .merge(routes::audit::router())
         .merge(routes::push::router())
+        .merge(routes::cloud_settings::router())
+        .merge(routes::webauthn::router())
         .merge(ws::router())
         .with_state(state)
         .layer(headers::x_frame_options_layer())
