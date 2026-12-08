@@ -18,6 +18,8 @@ import PageTransition from "./components/PageTransition";
 import { useTranslation } from "react-i18next";
 import lazyWithRetry from "./util/lazyWithRetry";
 import { localStorageProvider } from "./util/swrCacheProvider";
+import PrivacyPolicy from "./legal/PrivacyPolicy";
+import TermsAndConditions from "./legal/TermsAndConditions";
 
 // Lazy-loaded Views (Code-Splitting with auto-recovery for stale chunks)
 const Login = lazyWithRetry(() => import("./auth/login"));
@@ -38,8 +40,6 @@ const QRGeneratorAdmin = lazyWithRetry(() => import("./admin/qr/QRGeneratorAdmin
 const AnalyticsDashboard = lazyWithRetry(() => import("./admin/analytics/AnalyticsDashboard"));
 const AuditDashboard = lazyWithRetry(() => import("./admin/audit/AuditDashboard"));
 const CloudSettingsAdmin = lazyWithRetry(() => import("./admin/settings/CloudSettingsAdmin"));
-const PrivacyPolicy = lazyWithRetry(() => import("./legal/PrivacyPolicy"));
-const TermsAndConditions = lazyWithRetry(() => import("./legal/TermsAndConditions"));
 const ForgotPassword = lazyWithRetry(() => import("./auth/recover/ForgotPassword"));
 const ResetPassword = lazyWithRetry(() => import("./auth/recover/ResetPassword"));
 
