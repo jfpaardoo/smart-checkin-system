@@ -799,4 +799,51 @@ class FormationRestControllerTests {
                 .andExpect(jsonPath("$.id").value(99))
                 .andExpect(jsonPath("$.attendances[0].id").value(501));
     }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    void testAdminCheckinAttendeeSuccess() throws Exception {
+        Formation updated = new Formation();
+        updated.setId(1);
+        updated.setName(JAVA_101);
+
+        AdminCheckinRequest req = new AdminCheckinRequest();
+        req.setWithinWorkingHours(false);
+
+        when(formationService.adminCheckinAttendee(1, 5, false)).thenReturn(updated);
+
+        mockMvc.perform(post(BASE_URL + "/1/attendances/5/checkin")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    void testAdminCheckinAttendeeErrorReturnsBadRequest() throws Exception {
+        when(formationService.adminCheckinAttendee(1, 5, true))
+                .thenThrow(new IllegalStateException("Esta formación se encuentra en borrador"));
+
+        mockMvc.perform(post(BASE_URL + "/1/attendances/5/checkin")
+                .with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Esta formación se encuentra en borrador"));
+    }
+
+    @Test
+    @WithMockUser(authorities = {"ADMIN"})
+    void testAdminCheckinAttendeeDefaultWorkingHoursSuccess() throws Exception {
+        Formation updated = new Formation();
+        updated.setId(1);
+        updated.setName(JAVA_101);
+
+        when(formationService.adminCheckinAttendee(1, 5, true)).thenReturn(updated);
+
+        mockMvc.perform(post(BASE_URL + "/1/attendances/5/checkin")
+                .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1));
+    }
 }

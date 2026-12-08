@@ -322,6 +322,13 @@ public class FormationCheckinFacade {
         return checkoutAttendance(id, signature, null);
     }
 
+    @Auditable(action = "ADMIN_CHECKIN_FORMATION", details = "Admin manually checked in attendee to formation")
+    public Formation adminCheckinAttendee(Integer formationId, Integer userId, Boolean withinWorkingHours) {
+        Formation formation = formationService.adminCheckinAttendee(formationId, userId, withinWorkingHours);
+        executeAfterCommitOrNow(() -> notifyFormationsUpdate(formationId));
+        return formation;
+    }
+
     @Auditable(action = "ADMIN_CHECKOUT_FORMATION", details = "Admin manually checked out attendee from formation")
     public Formation adminCheckoutAttendee(Integer formationId, Integer userId, String signature) {
         Formation formation = formationService.adminCheckoutAttendee(formationId, userId, signature);

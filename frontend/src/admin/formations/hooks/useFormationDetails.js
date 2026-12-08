@@ -31,6 +31,19 @@ export function useFormationDetails(id) {
   );
 
   const [isAddingUser, setIsAddingUser] = useState(false);
+  const [busyUserIds, setBusyUserIds] = useState({});
+
+  const setUserBusy = useCallback((userId, action) => {
+    setBusyUserIds((prev) => ({ ...prev, [userId]: action }));
+  }, []);
+
+  const clearUserBusy = useCallback((userId) => {
+    setBusyUserIds((prev) => {
+      const next = { ...prev };
+      delete next[userId];
+      return next;
+    });
+  }, []);
 
   const reloadTimerRef = useRef(null);
 
@@ -183,12 +196,38 @@ export function useFormationDetails(id) {
     }
   };
 
-  const handleManualCheckout = async (userId, signature) => {
+  const handleManualCheckin = useCallback(async (userId, withinWorkingHours = true) => {
+    if (!userId) return false;
+    setUserBusy(userId, 'checkin');
+    try {
+      const res = await api.post(`/formations/${id}/attendances/${userId}/checkin`, {
+        withinWorkingHours
+      });
+      setFormation(res.data);
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(15);
+      }
+      toast.success(t('formationDetails.manualCheckinSuccess', 'Entrada registrada manualmente con éxito.'));
+      return true;
+    } catch (err) {
+      console.error("Error in manual checkin:", err);
+      const msg = err.response?.data?.message || t('formationDetails.manualCheckinError', 'Error al registrar la entrada manual.');
+      toast.error(msg);
+      return false;
+    } finally {
+      clearUserBusy(userId);
+    }
+  }, [id, setFormation, setUserBusy, clearUserBusy, toast, t]);
+
+  const handleManualCheckout = useCallback(async (userId, signature) => {
     try {
       const res = await api.post(`/formations/${id}/attendances/${userId}/checkout`, {
         signature: signature || null
       });
       setFormation(res.data);
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(15);
+      }
       toast.success(t('formationDetails.manualCheckoutSuccess', 'Salida registrada manualmente con éxito.'));
       return true;
     } catch (err) {
@@ -197,7 +236,17 @@ export function useFormationDetails(id) {
       toast.error(msg);
       return false;
     }
-  };
+  }, [id, setFormation, toast, t]);
+
+  const handleQuickManualCheckout = useCallback(async (userId) => {
+    if (!userId) return false;
+    setUserBusy(userId, 'checkout');
+    try {
+      return await handleManualCheckout(userId, null);
+    } finally {
+      clearUserBusy(userId);
+    }
+  }, [handleManualCheckout, setUserBusy, clearUserBusy]);
 
   const downloadCalendarIcs = async () => {
     try {
@@ -221,6 +270,8 @@ export function useFormationDetails(id) {
     formation,
     allUsers,
     isAddingUser,
+    busyUserIds,
+    reloadFormation,
     handleAddUser,
     handleRemoveUser,
     handleDeleteFormation,
@@ -229,6 +280,8 @@ export function useFormationDetails(id) {
     downloadCalendarIcs,
     isDownloadingSheet,
     handleCloseFormation,
+    handleManualCheckin,
+    handleQuickManualCheckout,
     handleManualCheckout,
     allAttendeesCompleted,
     canCloseFormation

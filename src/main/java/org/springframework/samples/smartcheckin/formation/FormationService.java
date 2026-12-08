@@ -328,6 +328,15 @@ public class FormationService {
     }
 
     @Transactional
+    public Formation adminCheckinAttendee(Integer formationId, Integer userId, Boolean withinWorkingHours) {
+        User user = userService.findUser(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("Usuario no encontrado.");
+        }
+        return doRegisterAttendance(formationId, user, withinWorkingHours);
+    }
+
+    @Transactional
     public Formation adminCheckoutAttendee(Integer formationId, Integer userId, String signature) {
         Formation formation = formationRepository.findById(formationId)
             .orElseThrow(() -> new IllegalArgumentException(FORMATION_NOT_FOUND_MSG));
@@ -475,10 +484,15 @@ public class FormationService {
         
         if (existing.isPresent()) {
             FormationAttendance att = existing.get();
+            if (att.getCheckInDate() != null && att.getCheckOutDate() == null && user != null) {
+                user.setIsWorking(false);
+                userService.saveUser(user);
+            }
             if (formation.getAttendances() != null) {
                 formation.getAttendances().remove(att);
             }
             attendanceRepository.delete(att);
+            eventPublisher.publishEvent(new FormationAttendanceEvent(this));
         }
     }
 

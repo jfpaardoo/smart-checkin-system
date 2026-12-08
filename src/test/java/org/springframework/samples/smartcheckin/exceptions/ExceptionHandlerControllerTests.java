@@ -70,5 +70,16 @@ class ExceptionHandlerControllerTests {
 		assertNotNull(response.getBody());
 		assertEquals("Parámetro no válido", response.getBody().getMessage());
 	}
+
+	@Test
+	void testSpringSecurityAccessDeniedException() {
+		org.springframework.security.access.AccessDeniedException ex =
+				new org.springframework.security.access.AccessDeniedException("Access Denied");
+		ResponseEntity<ErrorMessage> response = controller.handleSpringSecurityAccessDeniedException(ex, webRequest);
+
+		assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+		assertNotNull(response.getBody());
+		assertEquals("Access Denied", response.getBody().getMessage());
+	}
 }
 

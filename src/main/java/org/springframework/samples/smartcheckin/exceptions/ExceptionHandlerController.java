@@ -87,6 +87,18 @@ public class ExceptionHandlerController {
 				.body(message);
 	}
 
+	@ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+	@ResponseStatus(HttpStatus.FORBIDDEN)
+	public ResponseEntity<ErrorMessage> handleSpringSecurityAccessDeniedException(
+			org.springframework.security.access.AccessDeniedException ex, WebRequest request) {
+		ErrorMessage message = new ErrorMessage(HttpStatus.FORBIDDEN.value(), LocalDateTime.now(ZoneId.systemDefault()), ex.getMessage(),
+				request.getDescription(false));
+
+		return ResponseEntity.status(HttpStatus.FORBIDDEN)
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(message);
+	}
+
 	@ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(value = HttpStatus.BAD_REQUEST)
     public ResponseEntity<ErrorMessage> handleIllegalArgumentException(IllegalArgumentException ex, WebRequest request) {

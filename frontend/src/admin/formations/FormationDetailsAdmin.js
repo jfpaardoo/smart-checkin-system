@@ -29,6 +29,8 @@ export default function FormationDetailsAdmin() {
     formation,
     allUsers,
     isAddingUser,
+    busyUserIds,
+    reloadFormation,
     handleAddUser,
     handleRemoveUser,
     handleDeleteFormation,
@@ -36,6 +38,8 @@ export default function FormationDetailsAdmin() {
     downloadOfficialSheet,
     isDownloadingSheet,
     handleCloseFormation,
+    handleManualCheckin,
+    handleQuickManualCheckout,
     handleManualCheckout,
     canCloseFormation
   } = useFormationDetails(id);
@@ -400,6 +404,7 @@ export default function FormationDetailsAdmin() {
           formation={formation}
           allUsers={allUsers}
           isAddingUser={isAddingUser}
+          busyUserIds={busyUserIds}
           handleAddUser={handleAddUser}
           handleRemoveUser={handleRemoveUser}
           onViewSignature={(att) => {
@@ -407,6 +412,8 @@ export default function FormationDetailsAdmin() {
             setModalOpen(true);
           }}
           onDownloadPdf={downloadSignaturePdf}
+          onManualCheckin={handleManualCheckin}
+          onQuickManualCheckout={handleQuickManualCheckout}
           onManualCheckout={(att) => setCheckoutTarget(att)}
         />
       </div>
@@ -444,8 +451,8 @@ export default function FormationDetailsAdmin() {
         onClose={() => setPublishModalOpen(false)}
         formation={formation}
         onPublishSuccess={() => {
-          // Automatic reload occurs via WebSocket, but force refresh if needed
-          window.location.reload();
+          setPublishModalOpen(false);
+          reloadFormation();
         }}
       />
     </div>
