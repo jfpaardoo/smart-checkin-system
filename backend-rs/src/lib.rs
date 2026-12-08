@@ -4,6 +4,7 @@ pub mod error;
 pub mod routes;
 pub mod security;
 pub mod storage;
+pub mod ws;
 
 use axum::{
     http::{header::HeaderValue, request::Parts, Method},
@@ -23,6 +24,7 @@ use security::{
     captcha::CaptchaService, headers, hibp::HibpService, jwt::JwtService, totp::QrTotpService,
 };
 use storage::StorageService;
+use ws::WsBroker;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -33,6 +35,7 @@ pub struct AppState {
     pub hibp: Arc<HibpService>,
     pub qr_totp: Arc<QrTotpService>,
     pub storage: Arc<StorageService>,
+    pub ws: Arc<WsBroker>,
 }
 
 impl AppState {
@@ -44,6 +47,7 @@ impl AppState {
         let hibp = HibpService::new(config.hibp_enabled);
         let qr_totp = QrTotpService::new(config.totp_secret.clone());
         let storage = StorageService::new(config.upload_dir.clone());
+        let ws = WsBroker::new();
         Ok(Self {
             pool,
             config: Arc::new(config),
@@ -52,6 +56,7 @@ impl AppState {
             hibp: Arc::new(hibp),
             qr_totp: Arc::new(qr_totp),
             storage: Arc::new(storage),
+            ws: Arc::new(ws),
         })
     }
 }
@@ -67,6 +72,9 @@ pub fn build_router(state: AppState) -> Router {
         .merge(routes::sessions::router())
         .merge(routes::users::router())
         .merge(routes::formations::router())
+        .merge(routes::totp::router())
+        .merge(routes::checkins::router())
+        .merge(ws::router())
         .with_state(state)
         .layer(headers::x_frame_options_layer())
         .layer(headers::x_content_type_options_layer())

@@ -3,6 +3,7 @@ use rand::RngCore;
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::RwLock;
+use std::time::{Duration, Instant};
 use totp_rs::{Algorithm, Secret, TOTP};
 
 use crate::security::{crypto, password};
@@ -10,11 +11,15 @@ use crate::security::{crypto, password};
 const QR_PERIOD_SECS: u64 = 20;
 const QR_DIGITS: usize = 6;
 const QR_SKEW: u8 = 1;
+const CONSUMED_TOKEN_TTL: Duration = Duration::from_secs(60);
+const MAX_CONSUMED_TOKENS: usize = 50_000;
 
 #[derive(Debug)]
 pub struct QrTotpService {
     secret: String,
     rotations: RwLock<HashMap<String, u32>>,
+    admin_locations: RwLock<HashMap<String, (f64, f64)>>,
+    consumed_tokens: RwLock<HashMap<String, Instant>>,
 }
 
 impl QrTotpService {
@@ -22,20 +27,23 @@ impl QrTotpService {
         Self {
             secret,
             rotations: RwLock::new(HashMap::new()),
+            admin_locations: RwLock::new(HashMap::new()),
+            consumed_tokens: RwLock::new(HashMap::new()),
         }
     }
 
-    fn key_for(formation_id: Option<i32>) -> String {
-        match formation_id {
-            Some(id) => id.to_string(),
-            None => "GLOBAL".to_string(),
+    pub fn normalize_formation_key(formation_id: Option<&str>) -> String {
+        match formation_id.map(str::trim) {
+            Some(id) if !id.is_empty() && !id.eq_ignore_ascii_case("null") => id.to_string(),
+            _ => "GLOBAL".to_string(),
         }
     }
 
-    fn derive_totp(&self, formation_id: Option<i32>, rotation: u32) -> TOTP {
-        let mut base = match formation_id {
-            Some(id) => format!("{}_FORMATION_{}", self.secret, id),
-            None => self.secret.clone(),
+    fn derive_totp(&self, key: &str, rotation: u32) -> TOTP {
+        let mut base = if key == "GLOBAL" {
+            self.secret.clone()
+        } else {
+            format!("{}_FORMATION_{}", self.secret, key)
         };
         if rotation > 0 {
             base.push_str(&format!("_ROTATION_{rotation}"));
@@ -53,38 +61,53 @@ impl QrTotpService {
     }
 
     pub fn current_token(&self, formation_id: Option<i32>) -> anyhow::Result<String> {
-        let key = Self::key_for(formation_id);
+        let id_str = formation_id.map(|id| id.to_string());
+        self.current_token_for_key(id_str.as_deref())
+    }
+
+    pub fn current_token_for_key(&self, formation_id: Option<&str>) -> anyhow::Result<String> {
+        let key = Self::normalize_formation_key(formation_id);
         let rot = self.current_rotation(&key);
-        let totp = self.derive_totp(formation_id, rot);
+        let totp = self.derive_totp(&key, rot);
         totp.generate_current()
             .map_err(|e| anyhow::anyhow!("Error generando código TOTP QR: {e}"))
     }
 
     pub fn regenerate_token(&self, formation_id: Option<i32>) -> anyhow::Result<String> {
-        let key = Self::key_for(formation_id);
+        let id_str = formation_id.map(|id| id.to_string());
+        self.regenerate_token_for_key(id_str.as_deref())
+    }
+
+    pub fn regenerate_token_for_key(&self, formation_id: Option<&str>) -> anyhow::Result<String> {
+        let key = Self::normalize_formation_key(formation_id);
         let new_rot = {
             let mut guard = self
                 .rotations
                 .write()
                 .map_err(|_| anyhow::anyhow!("RwLock envenenado en QrTotpService"))?;
-            let entry = guard.entry(key).or_insert(0);
+            let entry = guard.entry(key.clone()).or_insert(0);
             *entry = entry.saturating_add(1);
             *entry
         };
-        let totp = self.derive_totp(formation_id, new_rot);
+        let totp = self.derive_totp(&key, new_rot);
         totp.generate_current()
             .map_err(|e| anyhow::anyhow!("Error regenerando código TOTP QR: {e}"))
     }
 
     pub fn verify_token(&self, token: &str, formation_id: Option<i32>) -> bool {
+        let id_str = formation_id.map(|id| id.to_string());
+        self.verify_token_for_key(token, id_str.as_deref())
+    }
+
+    pub fn verify_token_for_key(&self, token: &str, formation_id: Option<&str>) -> bool {
         let trimmed = token.trim();
         if trimmed.len() != QR_DIGITS || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
             return false;
         }
-        let key = Self::key_for(formation_id);
+        let key = Self::normalize_formation_key(formation_id);
         let rot = self.current_rotation(&key);
         if self
-            .derive_totp(formation_id, rot)
+            .derive_totp(&key, rot)
             .check_current(trimmed)
             .unwrap_or(false)
         {
@@ -92,11 +115,119 @@ impl QrTotpService {
         }
         if rot > 0 {
             return self
-                .derive_totp(formation_id, rot - 1)
+                .derive_totp(&key, rot - 1)
                 .check_current(trimmed)
                 .unwrap_or(false);
         }
         false
+    }
+
+    pub fn cache_admin_location(
+        &self,
+        formation_id: Option<&str>,
+        lat: Option<f64>,
+        lng: Option<f64>,
+    ) {
+        let (Some(lat), Some(lng)) = (lat, lng) else {
+            return;
+        };
+        let key = Self::normalize_formation_key(formation_id);
+        if let Ok(mut guard) = self.admin_locations.write() {
+            guard.insert(key, (lat, lng));
+        }
+    }
+
+    pub fn get_cached_admin_location(&self, formation_id: Option<&str>) -> Option<(f64, f64)> {
+        let key = Self::normalize_formation_key(formation_id);
+        self.admin_locations
+            .read()
+            .ok()
+            .and_then(|guard| guard.get(&key).copied())
+    }
+
+    pub fn is_token_consumed_for_user(&self, token: &str, user_id: i32) -> bool {
+        let trimmed = token.trim();
+        if trimmed.is_empty() {
+            return false;
+        }
+        let key = format!("{user_id}:{trimmed}");
+        let Ok(guard) = self.consumed_tokens.read() else {
+            return false;
+        };
+        guard.get(&key).is_some_and(|exp| *exp > Instant::now())
+    }
+
+    pub fn mark_token_consumed_for_user(&self, token: &str, user_id: i32) {
+        let trimmed = token.trim();
+        if trimmed.is_empty() {
+            return;
+        }
+        let key = format!("{user_id}:{trimmed}");
+        if let Ok(mut guard) = self.consumed_tokens.write() {
+            let now = Instant::now();
+            if guard.len() >= MAX_CONSUMED_TOKENS {
+                guard.retain(|_, exp| *exp > now);
+                if guard.len() >= MAX_CONSUMED_TOKENS {
+                    guard.clear();
+                }
+            }
+            guard.insert(key, now + CONSUMED_TOKEN_TTL);
+        }
+    }
+
+    pub fn cache_admin_location(
+        &self,
+        formation_id: Option<&str>,
+        lat: Option<f64>,
+        lng: Option<f64>,
+    ) {
+        let (Some(lat), Some(lng)) = (lat, lng) else {
+            return;
+        };
+        let key = Self::normalize_formation_key(formation_id);
+        if let Ok(mut guard) = self.admin_locations.write() {
+            guard.insert(key, (lat, lng));
+        }
+    }
+
+    pub fn get_cached_admin_location(&self, formation_id: Option<&str>) -> Option<(f64, f64)> {
+        let key = Self::normalize_formation_key(formation_id);
+        self.admin_locations
+            .read()
+            .ok()
+            .and_then(|guard| guard.get(&key).copied())
+    }
+
+    pub fn is_token_consumed_for_user(&self, token: &str, user_id: i32) -> bool {
+        let trimmed = token.trim();
+        if trimmed.is_empty() {
+            return false;
+        }
+        let key = format!("{user_id}:{trimmed}");
+        let Ok(guard) = self.consumed_tokens.read() else {
+            return false;
+        };
+        guard
+            .get(&key)
+            .is_some_and(|exp| *exp > Instant::now())
+    }
+
+    pub fn mark_token_consumed_for_user(&self, token: &str, user_id: i32) {
+        let trimmed = token.trim();
+        if trimmed.is_empty() {
+            return;
+        }
+        let key = format!("{user_id}:{trimmed}");
+        if let Ok(mut guard) = self.consumed_tokens.write() {
+            let now = Instant::now();
+            if guard.len() >= MAX_CONSUMED_TOKENS {
+                guard.retain(|_, exp| *exp > now);
+                if guard.len() >= MAX_CONSUMED_TOKENS {
+                    guard.clear();
+                }
+            }
+            guard.insert(key, now + CONSUMED_TOKEN_TTL);
+        }
     }
 }
 
@@ -202,5 +333,26 @@ mod tests {
         assert!(svc.verify_token(&rotated_code, Some(42)));
         // El código de la rotación anterior (N-1) sigue siendo válido en ventana de gracia
         assert!(svc.verify_token(&old_code, Some(42)));
+    }
+
+    #[test]
+    fn caches_admin_location_and_blocks_token_replay_per_user() {
+        let svc = QrTotpService::new("test-qr-secret-key".to_string());
+        svc.cache_admin_location(None, Some(37.3891), Some(-5.9845));
+        svc.cache_admin_location(Some("12"), Some(40.4168), Some(-3.7038));
+
+        assert_eq!(
+            svc.get_cached_admin_location(None),
+            Some((37.3891, -5.9845))
+        );
+        assert_eq!(
+            svc.get_cached_admin_location(Some("12")),
+            Some((40.4168, -3.7038))
+        );
+
+        assert!(!svc.is_token_consumed_for_user("123456", 7));
+        svc.mark_token_consumed_for_user("123456", 7);
+        assert!(svc.is_token_consumed_for_user("123456", 7));
+        assert!(!svc.is_token_consumed_for_user("123456", 8));
     }
 }

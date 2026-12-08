@@ -1,4 +1,4 @@
-use smartcheckin_api::{build_router, config::AppConfig, db, AppState};
+use smartcheckin_api::{build_router, config::AppConfig, db, ws, AppState};
 use std::net::SocketAddr;
 use tokio::net::TcpListener;
 use tracing_subscriber::{fmt, prelude::*, EnvFilter};
@@ -14,6 +14,7 @@ async fn main() -> anyhow::Result<()> {
     let port = config.port;
     let pool = db::create_pool(&config.database_url).await?;
     let state = AppState::new(pool, config)?;
+    ws::spawn_totp_broadcaster(state.clone());
     let app = build_router(state);
 
     let addr = SocketAddr::from(([0, 0, 0, 0], port));

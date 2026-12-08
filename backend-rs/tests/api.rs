@@ -512,6 +512,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
     assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
 
     run_phase3_tests(&state, &app).await;
+    run_phase4_tests(&state, &app).await;
     run_phase2_tests(app).await;
     let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
@@ -1628,4 +1629,796 @@ async fn run_phase3_tests(state: &AppState, app: &axum::Router) {
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
+}
+
+async fn signin_rust_2fa_cookie(app: &axum::Router) -> (i32, String) {
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/signin")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "rust_2fa",
+                        "password": "Password123!",
+                        "captchaToken": "mocked-test-captcha-token"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, challenge) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let mfa_token = challenge["mfaToken"].as_str().unwrap().to_string();
+
+    let secret_bytes = Secret::Encoded("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP".to_string())
+        .to_bytes()
+        .unwrap();
+    let totp = TOTP::new_unchecked(Algorithm::SHA1, 6, 1, 30, secret_bytes);
+    let code = totp.generate_current().unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/verify-2fa")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "rust_2fa",
+                        "code": code,
+                        "mfaToken": mfa_token
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, headers, body) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let uid = body["id"].as_i64().unwrap() as i32;
+    let jwt = extract_jwt_cookie(&headers).expect("verify-2fa should set jwt cookie");
+    (uid, jwt)
+}
+
+async fn run_phase4_tests(state: &AppState, app: &axum::Router) {
+    let admin_jwt = signin_bearer(app, "rust_admin", "Password123!").await;
+    let (emp_id, emp_jwt) = signin_rust_2fa_cookie(app).await;
+
+    // Ensure clean working status before check-in tests
+    sqlx::query("UPDATE appusers SET is_working = FALSE WHERE id = $1")
+        .bind(emp_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+
+    // 1. Manual check-in role check + execution + my-history (list & paged)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({ "checkInType": "ENTRADA" }).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({ "checkInType": "ENTRADA" }).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, manual_ci) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(manual_ci["checkInType"], "ENTRADA");
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/checkins/my-history?page=0&size=5")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, hist_page) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(hist_page["totalElements"].as_i64().unwrap() >= 1);
+
+    // 2. TOTP current + regenerate + GPS cache + general qr-fichaje (missing GPS -> far GPS -> ENTRADA -> replay -> 202 sig -> SALIDA)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/totp/current?lat=37.3891&lng=-5.9845")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, totp_res) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let global_token = totp_res["token"].as_str().unwrap().to_string();
+    assert_eq!(global_token.len(), 6);
+
+    // Missing GPS returns 403
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({ "token": global_token }).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    // Out-of-radius GPS returns 403
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "token": global_token, "userLat": 40.4168, "userLng": -3.7038 })
+                        .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    // Valid general QR ENTRADA -> 201 Created
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "token": global_token, "userLat": 37.3892, "userLng": -5.9845 })
+                        .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, ci_in) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(ci_in["checkin"]["checkInType"], "ENTRADA");
+
+    // Replaying same token returns 400
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "token": global_token, "userLat": 37.3892, "userLng": -5.9845 })
+                        .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // Regenerate global token for SALIDA: missing signature -> 202, then with PNG signature -> 201
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/totp/regenerate?lat=37.3891&lng=-5.9845")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, regen_res) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let global_token_2 = regen_res["token"].as_str().unwrap().to_string();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "token": global_token_2, "userLat": 37.3892, "userLng": -5.9845 })
+                        .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, pending_sig) = read_json(res).await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    assert_eq!(pending_sig["needsSignature"], true);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": global_token_2,
+                        "userLat": 37.3892,
+                        "userLng": -5.9845,
+                        "signature": tiny_png_data_url()
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, ci_out) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(ci_out["checkin"]["checkInType"], "SALIDA");
+    assert!(ci_out["checkin"]["signature"]
+        .as_str()
+        .unwrap()
+        .ends_with(".png"));
+
+    // 3. Formation QR flow + closed-formation TOTP block
+    let (ctype, mp_body) = build_formation_multipart(
+        &json!({
+            "name": "Phase 4 QR Course",
+            "description": "Live QR",
+            "formationDate": "2026-12-18T09:00:00",
+            "location": "BA VILLAFRANCA",
+            "trainer": "VICTOR PARDO",
+            "publishImmediately": true
+        }),
+        &[],
+    );
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/formations")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, &ctype)
+                .body(Body::from(mp_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (_, _, f4) = read_json(res).await;
+    let f4_id = f4["id"].as_i64().unwrap() as i32;
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/totp/current?formationId={f4_id}&lat=37.3891&lng=-5.9845"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, f4_totp) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let f4_tok1 = f4_totp["token"].as_str().unwrap().to_string();
+
+    // Formation QR check-in -> 201 ENTRADA
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": f4_tok1,
+                        "formationId": f4_id,
+                        "userLat": 37.3891,
+                        "userLng": -5.9845
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, f4_in) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(f4_in["checkin"]["type"], "ENTRADA");
+
+    // Regenerate -> formation QR checkout -> 202 then 201 SALIDA
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!(
+                    "/api/v1/totp/regenerate?formationId={f4_id}&lat=37.3891&lng=-5.9845"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (_, _, f4_totp2) = read_json(res).await;
+    let f4_tok2 = f4_totp2["token"].as_str().unwrap().to_string();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": f4_tok2,
+                        "formationId": f4_id,
+                        "userLat": 37.3891,
+                        "userLng": -5.9845
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::ACCEPTED);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": f4_tok2,
+                        "formationId": f4_id,
+                        "userLat": 37.3891,
+                        "userLng": -5.9845,
+                        "signature": tiny_png_data_url()
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, f4_out) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(f4_out["checkin"]["type"], "SALIDA");
+
+    // Close formation -> /api/v1/totp/current must return 400
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/formations/{f4_id}/close"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({}).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/totp/current?formationId={f4_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // Clean up formation 4
+    sqlx::query("DELETE FROM formation_attendances WHERE formation_id = $1")
+        .bind(f4_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    let _ = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri(format!("/api/v1/formations/{f4_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    // 4. Offline batch: empty/range validation, chronological sorting & server-derived types, idempotency
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/offline-batch")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from("[]"))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    let now = chrono::Utc::now().naive_utc();
+    let ts_future = (now + chrono::Duration::hours(1))
+        .format("%Y-%m-%dT%H:%M:%S")
+        .to_string();
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/offline-batch")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!([{
+                        "userLat": 37.3891,
+                        "userLng": -5.9845,
+                        "offlineTimestamp": ts_future,
+                        "qrHash": "future_hash_01"
+                    }])
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    let ts_old = (now - chrono::Duration::hours(80))
+        .format("%Y-%m-%dT%H:%M:%S")
+        .to_string();
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/offline-batch")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!([{
+                        "userLat": 37.3891,
+                        "userLng": -5.9845,
+                        "offlineTimestamp": ts_old,
+                        "qrHash": "old_hash_01"
+                    }])
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    let ts_earlier = (now - chrono::Duration::minutes(20))
+        .format("%Y-%m-%dT%H:%M:%S")
+        .to_string();
+    let ts_later = (now - chrono::Duration::minutes(10))
+        .format("%Y-%m-%dT%H:%M:%S")
+        .to_string();
+    let qr_a = format!("hash_a_{}", Uuid::new_v4().simple());
+    let qr_b = format!("hash_b_{}", Uuid::new_v4().simple());
+    let evt_a = format!("evt_a_{}", Uuid::new_v4().simple());
+    let evt_b = format!("evt_b_{}", Uuid::new_v4().simple());
+
+    // Submit later event first and claim SALIDA on both -> server must sort & derive ENTRADA then SALIDA
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/offline-batch")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!([
+                        {
+                            "userLat": 37.3891,
+                            "userLng": -5.9845,
+                            "offlineTimestamp": ts_later,
+                            "qrHash": qr_b,
+                            "offlineEventId": evt_b,
+                            "checkInType": "SALIDA",
+                            "signature": tiny_png_data_url()
+                        },
+                        {
+                            "userLat": 37.3891,
+                            "userLng": -5.9845,
+                            "offlineTimestamp": ts_earlier,
+                            "qrHash": qr_a,
+                            "offlineEventId": evt_a,
+                            "checkInType": "SALIDA"
+                        }
+                    ])
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, batch_res) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(batch_res["count"], 2);
+    assert_eq!(batch_res["checkins"][0]["checkInType"], "ENTRADA");
+    assert_eq!(batch_res["checkins"][1]["checkInType"], "SALIDA");
+    assert_eq!(batch_res["checkins"][1]["hasSignature"], true);
+
+    // Idempotent retry on offlineEventId
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/offline-batch")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!([{
+                        "userLat": 37.3891,
+                        "userLng": -5.9845,
+                        "offlineTimestamp": ts_earlier,
+                        "qrHash": format!("fresh_{}", Uuid::new_v4().simple()),
+                        "offlineEventId": evt_a
+                    }])
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, idem_res) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(idem_res["count"], 0);
+
+    // Duplicate qrHash returns 400
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/offline-batch")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!([{
+                        "userLat": 37.3891,
+                        "userLng": -5.9845,
+                        "offlineTimestamp": ts_earlier,
+                        "qrHash": qr_a
+                    }])
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // 5. Pending rectifications + rectify (authz, future-date guard, success, replay guard)
+    let admin_id: i32 = sqlx::query_scalar("SELECT id FROM appusers WHERE username = 'rust_admin'")
+        .fetch_one(&state.pool)
+        .await
+        .unwrap();
+    let emp_auto_id: i32 = sqlx::query_scalar(
+        "INSERT INTO checkins (user_id, check_in_date, check_in_type, is_auto_checkout, is_rectified) VALUES ($1, NOW(), 'SALIDA', TRUE, FALSE) RETURNING id",
+    )
+    .bind(emp_id)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    let admin_auto_id: i32 = sqlx::query_scalar(
+        "INSERT INTO checkins (user_id, check_in_date, check_in_type, is_auto_checkout, is_rectified) VALUES ($1, NOW(), 'SALIDA', TRUE, FALSE) RETURNING id",
+    )
+    .bind(admin_id)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/checkins/pending-rectifications")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, pending_list) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(pending_list
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|c| c["id"] == emp_auto_id));
+
+    // Employee cannot rectify admin's checkin (403)
+    let valid_rect_date = (now - chrono::Duration::minutes(5))
+        .format("%Y-%m-%dT%H:%M:%S")
+        .to_string();
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/checkins/{admin_auto_id}/rectify"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "rectifiedDate": valid_rect_date }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    // Future rectified date -> 400
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/checkins/{emp_auto_id}/rectify"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "rectifiedDate": ts_future }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // Valid rectification with PNG signature -> 200 OK
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/checkins/{emp_auto_id}/rectify"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "rectifiedDate": valid_rect_date,
+                        "signature": tiny_png_data_url(),
+                        "notes": "Olvidé fichar"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, rect_ok) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(rect_ok["isRectified"], true);
+    assert_eq!(rect_ok["hasSignature"], true);
+
+    // Replay rectification -> 400
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/checkins/{emp_auto_id}/rectify"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "rectifiedDate": valid_rect_date }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // 6. WebSocket ticket issuance + single-use consumption
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/ws/ticket")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, ws_res) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(ws_res["expiresIn"], 60);
+    let ticket = ws_res["ticket"].as_str().unwrap();
+    assert_eq!(
+        state.ws.validate_and_consume_ticket(ticket).as_deref(),
+        Some("rust_2fa")
+    );
+    assert!(state.ws.validate_and_consume_ticket(ticket).is_none());
+
+    // Clean checkins & restore is_working=false for remaining tests
+    sqlx::query("DELETE FROM checkins WHERE user_id IN ($1, $2)")
+        .bind(emp_id)
+        .bind(admin_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE appusers SET is_working = FALSE WHERE id IN ($1, $2)")
+        .bind(emp_id)
+        .bind(admin_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
 }

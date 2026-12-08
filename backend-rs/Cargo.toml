@@ -5,7 +5,7 @@ edition = "2021"
 description = "Distribution Academy / Smart Check-in System API (Rust v2.0 Strangler)"
 
 [dependencies]
-axum = { version = "0.8", features = ["multipart"] }
+axum = { version = "0.8", features = ["multipart", "ws"] }
 axum-extra = { version = "0.10", features = ["cookie"] }
 tokio = { version = "1", features = ["full"] }
 tower = "0.5"

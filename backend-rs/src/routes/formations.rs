@@ -364,6 +364,7 @@ async fn create_formation(
     let created = fetch_formation_by_id(&state.pool, formation_id)
         .await?
         .ok_or_else(|| AppError::NotFound(FORMATION_NOT_FOUND_MSG.to_string()))?;
+    state.ws.publish_text("/topic/formations", "UPDATED");
     Ok(Json(created))
 }
 
@@ -449,6 +450,7 @@ async fn update_formation(
     let updated = fetch_formation_by_id(&state.pool, id)
         .await?
         .ok_or_else(|| AppError::NotFound(FORMATION_NOT_FOUND_MSG.to_string()))?;
+    state.ws.publish_text("/topic/formations", "UPDATED");
     Ok(Json(updated))
 }
 
@@ -500,6 +502,7 @@ async fn publish_formation(
     let published = fetch_formation_by_id(&state.pool, id)
         .await?
         .ok_or_else(|| AppError::NotFound(FORMATION_NOT_FOUND_MSG.to_string()))?;
+    state.ws.publish_text("/topic/formations", "UPDATED");
     Ok(Json(published))
 }
 
@@ -539,7 +542,7 @@ async fn register_attendance(
         resolve_current_user_id_with_code(&state.pool, &user.username).await?
     };
 
-    register_user_checkin(&state.pool, id, target_user_id, within_hours).await
+    register_user_checkin(&state, id, target_user_id, within_hours).await
 }
 
 async fn checkout_attendance(
@@ -624,6 +627,7 @@ async fn add_attendee(
     .execute(&state.pool)
     .await?;
 
+    state.ws.publish_text("/topic/formations", "UPDATED");
     Ok("Successfully added attendee".to_string())
 }
 
@@ -671,6 +675,7 @@ async fn remove_attendee(
         tx.commit().await?;
     }
 
+    state.ws.publish_text("/topic/formations", "UPDATED");
     Ok("Successfully removed attendee".to_string())
 }
 
@@ -689,7 +694,7 @@ async fn admin_checkin_attendee(
         return Err(AppError::BadRequest("Usuario no encontrado.".to_string()));
     }
     let within_hours = body.and_then(|b| b.0.within_working_hours).unwrap_or(true);
-    register_user_checkin(&state.pool, formation_id, user_id, within_hours).await
+    register_user_checkin(&state, formation_id, user_id, within_hours).await
 }
 
 async fn admin_checkout_attendee(
@@ -861,6 +866,7 @@ async fn close_formation(
     let closed = fetch_formation_by_id(&state.pool, id)
         .await?
         .ok_or_else(|| AppError::NotFound(FORMATION_NOT_FOUND_MSG.to_string()))?;
+    state.ws.publish_text("/topic/formations", "UPDATED");
     Ok(Json(closed))
 }
 
@@ -893,6 +899,7 @@ async fn delete_formation(
         .execute(&state.pool)
         .await?;
 
+    state.ws.publish_text("/topic/formations", "UPDATED");
     Ok(Json(MessageResponse {
         message: "Formación eliminada correctamente".to_string(),
     }))
@@ -996,12 +1003,13 @@ async fn resolve_current_user_id_with_code(pool: &PgPool, username: &str) -> Res
     Ok(user.id)
 }
 
-async fn register_user_checkin(
-    pool: &PgPool,
+pub(crate) async fn register_user_checkin(
+    state: &AppState,
     formation_id: i32,
     user_id: i32,
     within_working_hours: bool,
 ) -> Result<Json<FormationDto>, AppError> {
+    let pool = &state.pool;
     let row = fetch_formation_row(pool, formation_id)
         .await?
         .ok_or_else(|| AppError::BadRequest(FORMATION_NOT_FOUND_MSG.to_string()))?;
@@ -1076,10 +1084,11 @@ async fn register_user_checkin(
     let updated = fetch_formation_by_id(pool, formation_id)
         .await?
         .ok_or_else(|| AppError::NotFound(FORMATION_NOT_FOUND_MSG.to_string()))?;
+    state.ws.publish_text("/topic/formations", "UPDATED");
     Ok(Json(updated))
 }
 
-async fn complete_user_checkout(
+pub(crate) async fn complete_user_checkout(
     state: &AppState,
     formation_id: i32,
     user_id: i32,
@@ -1156,6 +1165,7 @@ async fn complete_user_checkout(
     let updated = fetch_formation_by_id(&state.pool, formation_id)
         .await?
         .ok_or_else(|| AppError::NotFound(FORMATION_NOT_FOUND_MSG.to_string()))?;
+    state.ws.publish_text("/topic/formations", "UPDATED");
     Ok(Json(updated))
 }
 
