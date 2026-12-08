@@ -46,3 +46,17 @@ pub fn hsts_layer() -> SetResponseHeaderLayer<HeaderValue> {
         HeaderValue::from_static("max-age=31536000; includeSubDomains"),
     )
 }
+
+pub fn coop_layer() -> SetResponseHeaderLayer<HeaderValue> {
+    SetResponseHeaderLayer::overriding(
+        HeaderName::from_static("cross-origin-opener-policy"),
+        HeaderValue::from_static("same-origin-allow-popups"),
+    )
+}
+
+pub fn corp_layer() -> SetResponseHeaderLayer<HeaderValue> {
+    SetResponseHeaderLayer::overriding(
+        HeaderName::from_static("cross-origin-resource-policy"),
+        HeaderValue::from_static("same-site"),
+    )
+}

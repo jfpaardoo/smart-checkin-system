@@ -62,6 +62,7 @@ fn test_config(database_url: String) -> AppConfig {
         oauth_frontend_settings_path: "/admin/cloud-settings".to_string(),
         webauthn_rp_name: "Distribution Academy".to_string(),
         webauthn_rp_id: "localhost".to_string(),
+        rate_limit_enabled: false,
         is_prod: false,
     }
 }
@@ -541,6 +542,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
     run_phase7_tests(&state, &app).await;
     run_phase8_tests(&state, &app).await;
     run_phase9_tests(&state, &app).await;
+    run_hardening_tests(&state, &app).await;
     run_phase2_tests(app).await;
     let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
@@ -4635,6 +4637,189 @@ async fn run_phase9_tests(state: &AppState, app: &axum::Router) {
     sqlx::query("DELETE FROM platform_statistics WHERE date IN ($1, $2)")
         .bind(d1)
         .bind(d2)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM audit_logs")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+}
+
+async fn run_hardening_tests(state: &AppState, app: &axum::Router) {
+    // 1. ASVS V14 browser isolation headers & XSRF-TOKEN issuance on safe GET
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/actuator/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let headers = res.headers();
+    assert_eq!(
+        headers.get("cross-origin-opener-policy").unwrap(),
+        "same-origin-allow-popups"
+    );
+    assert_eq!(
+        headers.get("cross-origin-resource-policy").unwrap(),
+        "same-site"
+    );
+    assert_eq!(headers.get("x-frame-options").unwrap(), "DENY");
+    assert_eq!(headers.get("x-content-type-options").unwrap(), "nosniff");
+    let xsrf_issued = headers
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .any(|c| c.starts_with("XSRF-TOKEN=") && c.contains("SameSite=Lax"));
+    assert!(
+        xsrf_issued,
+        "safe GET without XSRF-TOKEN must issue XSRF-TOKEN cookie"
+    );
+
+    // 2. Double-submit CSRF cookie enforcement on cookie-authenticated mutations
+    let admin_jwt = signin_bearer(app, "rust_admin", "Password123!").await;
+    let body_put = json!({ "emailNotificationsEnabled": true, "pushNotificationsEnabled": true });
+
+    // Missing X-XSRF-TOKEN rejected with 403
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri("/api/v1/users/me")
+                .header(header::COOKIE, format!("jwt={admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(body_put.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    // Mismatched X-XSRF-TOKEN rejected with 403
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri("/api/v1/users/me")
+                .header(
+                    header::COOKIE,
+                    format!("jwt={admin_jwt}; XSRF-TOKEN=token-one"),
+                )
+                .header("X-XSRF-TOKEN", "token-two")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(body_put.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    // Matching double-submit XSRF-TOKEN succeeds with 200
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri("/api/v1/users/me")
+                .header(
+                    header::COOKIE,
+                    format!("jwt={admin_jwt}; XSRF-TOKEN=valid-csrf-tok"),
+                )
+                .header("X-XSRF-TOKEN", "valid-csrf-tok")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(body_put.to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // 3. Live Token Bucket rate limiting (strict tier 10 req/min -> 11th returns 429)
+    let mut rl_cfg = test_config(state.config.database_url.clone());
+    rl_cfg.rate_limit_enabled = true;
+    let rl_state = AppState::new(state.pool.clone(), rl_cfg).unwrap();
+    let rl_app = build_router(rl_state);
+
+    for i in 0..10 {
+        let res = rl_app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/v1/auth/forgot-password")
+                    .header("X-Forwarded-For", "198.51.100.77")
+                    .header(header::CONTENT_TYPE, "application/json")
+                    .body(Body::from(
+                        json!({
+                            "email": "nobody-rl@test.local",
+                            "captchaToken": "mocked"
+                        })
+                        .to_string(),
+                    ))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_ne!(
+            res.status(),
+            StatusCode::TOO_MANY_REQUESTS,
+            "request {i} should pass strict bucket"
+        );
+    }
+
+    let blocked = rl_app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/forgot-password")
+                .header("X-Forwarded-For", "198.51.100.77")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "email": "nobody-rl@test.local",
+                        "captchaToken": "mocked"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(blocked.status(), StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(blocked.headers().get(header::RETRY_AFTER).unwrap(), "60");
+
+    // 4. Background RGPD & token maintenance scheduler tick
+    let expired_tok = format!("expired.jwt.{}", Uuid::new_v4());
+    sqlx::query(
+        "INSERT INTO jwt_blacklisted_tokens (token, expires_at) VALUES ($1, NOW() - INTERVAL '1 hour')",
+    )
+    .bind(&expired_tok)
+    .execute(&state.pool)
+    .await
+    .unwrap();
+
+    let summary = smartcheckin_api::scheduler::run_maintenance_tick(&state.pool)
+        .await
+        .expect("maintenance tick should succeed");
+    assert!(summary.expired_blacklist_tokens >= 1);
+
+    let today_stat_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM platform_statistics WHERE date = CURRENT_DATE)",
+    )
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    assert!(today_stat_exists);
+
+    // Cleanup today's synthesized platform_statistics row & audit logs before Phase 2
+    sqlx::query("DELETE FROM platform_statistics WHERE date = CURRENT_DATE")
         .execute(&state.pool)
         .await
         .unwrap();

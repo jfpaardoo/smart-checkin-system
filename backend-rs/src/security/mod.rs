@@ -1,8 +1,10 @@
 pub mod auth;
 pub mod captcha;
 pub mod crypto;
+pub mod csrf;
 pub mod headers;
 pub mod hibp;
 pub mod jwt;
 pub mod password;
+pub mod rate_limit;
 pub mod totp;

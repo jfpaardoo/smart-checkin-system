@@ -5,6 +5,7 @@ pub mod error;
 pub mod mail;
 pub mod pdf;
 pub mod routes;
+pub mod scheduler;
 pub mod security;
 pub mod storage;
 pub mod ws;
@@ -26,7 +27,8 @@ use audit::AuditService;
 use config::AppConfig;
 use mail::MailService;
 use security::{
-    captcha::CaptchaService, headers, hibp::HibpService, jwt::JwtService, totp::QrTotpService,
+    captcha::CaptchaService, csrf, headers, hibp::HibpService, jwt::JwtService, rate_limit,
+    rate_limit::RateLimiter, totp::QrTotpService,
 };
 use storage::StorageService;
 use ws::WsBroker;
@@ -45,6 +47,7 @@ pub struct AppState {
     pub mail: Arc<MailService>,
     pub oauth_states: Arc<routes::cloud_settings::OAuthStateStore>,
     pub webauthn_challenges: Arc<routes::webauthn::WebAuthnChallengeStore>,
+    pub rate_limiter: Arc<RateLimiter>,
 }
 
 impl AppState {
@@ -61,6 +64,7 @@ impl AppState {
         let mail = MailService::new(config.brevo_api_key.clone(), config.mail_from.clone());
         let oauth_states = routes::cloud_settings::OAuthStateStore::new();
         let webauthn_challenges = routes::webauthn::WebAuthnChallengeStore::new();
+        let rate_limiter = RateLimiter::new();
         Ok(Self {
             pool,
             config: Arc::new(config),
@@ -74,6 +78,7 @@ impl AppState {
             mail: Arc::new(mail),
             oauth_states: Arc::new(oauth_states),
             webauthn_challenges: Arc::new(webauthn_challenges),
+            rate_limiter: Arc::new(rate_limiter),
         })
     }
 }
@@ -100,12 +105,22 @@ pub fn build_router(state: AppState) -> Router {
         .merge(routes::webauthn::router())
         .merge(routes::analytics::router())
         .merge(ws::router())
-        .with_state(state)
+        .with_state(state.clone())
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            csrf::csrf_middleware,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            state,
+            rate_limit::rate_limit_middleware,
+        ))
         .layer(headers::x_frame_options_layer())
         .layer(headers::x_content_type_options_layer())
         .layer(headers::referrer_policy_layer())
         .layer(headers::csp_layer())
         .layer(headers::permissions_policy_layer())
+        .layer(headers::coop_layer())
+        .layer(headers::corp_layer())
         .layer(CompressionLayer::new())
         .layer(RequestBodyLimitLayer::new(8 * 1024 * 1024))
         .layer(cors)

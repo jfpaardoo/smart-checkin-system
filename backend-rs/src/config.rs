@@ -31,6 +31,7 @@ pub struct AppConfig {
     pub oauth_frontend_settings_path: String,
     pub webauthn_rp_name: String,
     pub webauthn_rp_id: String,
+    pub rate_limit_enabled: bool,
     pub is_prod: bool,
 }
 
@@ -163,6 +164,9 @@ impl AppConfig {
             .ok()
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "localhost".to_string());
+        let rate_limit_enabled = env::var("RATE_LIMIT_ENABLED")
+            .map(|v| !(v.eq_ignore_ascii_case("false") || v == "0"))
+            .unwrap_or(true);
 
         let env_profile = env::var("ENVIRONMENT")
             .or_else(|_| env::var("SPRING_PROFILES_ACTIVE"))
@@ -198,6 +202,7 @@ impl AppConfig {
             oauth_frontend_settings_path,
             webauthn_rp_name,
             webauthn_rp_id,
+            rate_limit_enabled,
             is_prod,
         };
         cfg.validate_security_config();
@@ -206,6 +211,10 @@ impl AppConfig {
 
     pub fn validate_security_config(&self) {
         if self.is_prod {
+            assert!(
+                self.rate_limit_enabled,
+                "CRÍTICO: RATE_LIMIT_ENABLED no puede desactivarse en producción."
+            );
             assert!(
                 !self.captcha_bypass_enabled,
                 "CRÍTICO: CAPTCHA_BYPASS_ENABLED no puede estar activo en producción."
