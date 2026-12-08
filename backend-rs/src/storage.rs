@@ -68,6 +68,17 @@ impl StorageService {
         Ok(filename)
     }
 
+    pub async fn load_signature(&self, file_name: &str) -> Result<Option<Vec<u8>>, AppError> {
+        let path = self.resolve_safe_path(&self.upload_dir, file_name)?;
+        match fs::read(&path).await {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(AppError::Internal(anyhow::anyhow!(
+                "Error leyendo firma: {e}"
+            ))),
+        }
+    }
+
     pub async fn save_formation_document(
         &self,
         formation_id: i32,
@@ -215,6 +226,11 @@ mod tests {
         let saved = svc.save_signature(&valid_png).await.unwrap();
         assert!(saved.ends_with(".png"));
         assert!(tmp.join(&saved).exists());
+
+        let loaded = svc.load_signature(&saved).await.unwrap().unwrap();
+        assert_eq!(loaded, png_bytes);
+        assert!(svc.load_signature("missing.png").await.unwrap().is_none());
+        assert!(svc.load_signature("../escape.png").await.is_err());
 
         let _ = fs::remove_dir_all(&tmp).await;
     }

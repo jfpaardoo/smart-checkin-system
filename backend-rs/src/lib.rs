@@ -1,6 +1,7 @@
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod pdf;
 pub mod routes;
 pub mod security;
 pub mod storage;
@@ -74,6 +75,9 @@ pub fn build_router(state: AppState) -> Router {
         .merge(routes::formations::router())
         .merge(routes::totp::router())
         .merge(routes::checkins::router())
+        .merge(routes::signatures::router())
+        .merge(routes::certificates::router())
+        .merge(routes::exports::router())
         .merge(ws::router())
         .with_state(state)
         .layer(headers::x_frame_options_layer())

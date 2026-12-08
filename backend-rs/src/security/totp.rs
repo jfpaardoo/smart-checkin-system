@@ -174,61 +174,6 @@ impl QrTotpService {
             guard.insert(key, now + CONSUMED_TOKEN_TTL);
         }
     }
-
-    pub fn cache_admin_location(
-        &self,
-        formation_id: Option<&str>,
-        lat: Option<f64>,
-        lng: Option<f64>,
-    ) {
-        let (Some(lat), Some(lng)) = (lat, lng) else {
-            return;
-        };
-        let key = Self::normalize_formation_key(formation_id);
-        if let Ok(mut guard) = self.admin_locations.write() {
-            guard.insert(key, (lat, lng));
-        }
-    }
-
-    pub fn get_cached_admin_location(&self, formation_id: Option<&str>) -> Option<(f64, f64)> {
-        let key = Self::normalize_formation_key(formation_id);
-        self.admin_locations
-            .read()
-            .ok()
-            .and_then(|guard| guard.get(&key).copied())
-    }
-
-    pub fn is_token_consumed_for_user(&self, token: &str, user_id: i32) -> bool {
-        let trimmed = token.trim();
-        if trimmed.is_empty() {
-            return false;
-        }
-        let key = format!("{user_id}:{trimmed}");
-        let Ok(guard) = self.consumed_tokens.read() else {
-            return false;
-        };
-        guard
-            .get(&key)
-            .is_some_and(|exp| *exp > Instant::now())
-    }
-
-    pub fn mark_token_consumed_for_user(&self, token: &str, user_id: i32) {
-        let trimmed = token.trim();
-        if trimmed.is_empty() {
-            return;
-        }
-        let key = format!("{user_id}:{trimmed}");
-        if let Ok(mut guard) = self.consumed_tokens.write() {
-            let now = Instant::now();
-            if guard.len() >= MAX_CONSUMED_TOKENS {
-                guard.retain(|_, exp| *exp > now);
-                if guard.len() >= MAX_CONSUMED_TOKENS {
-                    guard.clear();
-                }
-            }
-            guard.insert(key, now + CONSUMED_TOKEN_TTL);
-        }
-    }
 }
 
 const BACKUP_CODES_COUNT: usize = 8;

@@ -513,6 +513,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
 
     run_phase3_tests(&state, &app).await;
     run_phase4_tests(&state, &app).await;
+    run_phase5_tests(&state, &app).await;
     run_phase2_tests(app).await;
     let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
@@ -2418,6 +2419,561 @@ async fn run_phase4_tests(state: &AppState, app: &axum::Router) {
     sqlx::query("UPDATE appusers SET is_working = FALSE WHERE id IN ($1, $2)")
         .bind(emp_id)
         .bind(admin_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+}
+
+async fn run_phase5_tests(state: &AppState, app: &axum::Router) {
+    let admin_jwt = signin_bearer(app, "rust_admin", "Password123!").await;
+    let (emp_id, emp_jwt) = signin_rust_2fa_cookie(app).await;
+
+    // Provision temporary HR_MANAGER and second EMPLOYEE for cross-user & role checks
+    let suffix = &Uuid::new_v4().simple().to_string()[..6];
+    let p5_hr_user = format!("p5_hr_{suffix}");
+    let p5_other_user = format!("p5_other_{suffix}");
+    let code_hr = format!("7{}", &suffix[..3]);
+    let code_other = format!("8{}", &suffix[..3]);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/users")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": p5_hr_user,
+                        "email": format!("{p5_hr_user}@test.local"),
+                        "password": "Password123!",
+                        "firstName": "HR",
+                        "lastName": "Manager",
+                        "personalCode": code_hr,
+                        "isApproved": true,
+                        "authority": { "authority": "HR_MANAGER" },
+                        "company": { "id": 1 }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, hr_created) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let hr_id = hr_created["id"].as_i64().unwrap() as i32;
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/users")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": p5_other_user,
+                        "email": format!("{p5_other_user}@test.local"),
+                        "password": "Password123!",
+                        "firstName": "Other",
+                        "lastName": "Employee",
+                        "personalCode": code_other,
+                        "isApproved": true,
+                        "authority": { "authority": "EMPLOYEE" },
+                        "company": { "id": 1 }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, other_created) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let other_id = other_created["id"].as_i64().unwrap() as i32;
+
+    let hr_jwt = signin_bearer(app, &p5_hr_user, "Password123!").await;
+    let other_jwt = signin_bearer(app, &p5_other_user, "Password123!").await;
+
+    // Create published formation with 1 complete signed attendance (rust_2fa) + 1 incomplete attendance (other)
+    let (ctype, mp_body) = build_formation_multipart(
+        &json!({
+            "name": "Phase 5 Exports & Certs",
+            "description": "Curso certificado PDF/Excel",
+            "formationDate": "2026-12-19T09:00:00",
+            "location": "BA VILLAFRANCA",
+            "trainer": "VICTOR PARDO",
+            "publishImmediately": true
+        }),
+        &[],
+    );
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/formations")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, &ctype)
+                .body(Body::from(mp_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, f5) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let f5_id = f5["id"].as_i64().unwrap() as i32;
+
+    // Check-in + checkout rust_2fa
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!(
+                    "/api/v1/formations/{f5_id}/attendances/{emp_id}/checkin"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "withinWorkingHours": true }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/formations/{f5_id}/checkout"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "signature": tiny_png_data_url() }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, f5_checked_out) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let att_id = f5_checked_out["attendances"][0]["id"].as_i64().unwrap() as i32;
+    let sig_file = f5_checked_out["attendances"][0]["signature"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    // Check-in (only) for other_id -> incomplete attendance (no checkout)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!(
+                    "/api/v1/formations/{f5_id}/attendances/{other_id}/checkin"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "withinWorkingHours": true }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, f5_both) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let incomplete_att_id = f5_both["attendances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["user"]["id"] == other_id)
+        .unwrap()["id"]
+        .as_i64()
+        .unwrap() as i32;
+
+    // 1. Signatures SEC-03 tests
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/signatures/{sig_file}"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(
+        res.headers().get(header::CONTENT_TYPE).unwrap(),
+        "image/png"
+    );
+    assert_eq!(
+        res.headers().get("x-content-type-options").unwrap(),
+        "nosniff"
+    );
+    let sig_bytes = res.into_body().collect().await.unwrap().to_bytes();
+    assert!(sig_bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47]));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/signatures/{sig_file}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/signatures/{sig_file}"))
+                .header(header::AUTHORIZATION, format!("Bearer {other_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/signatures/does_not_exist.png")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::NOT_FOUND);
+
+    // 2. Certificates tests
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/certificates/attendance/{att_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(
+        res.headers().get(header::CONTENT_TYPE).unwrap(),
+        "application/pdf"
+    );
+    let cert_bytes = res.into_body().collect().await.unwrap().to_bytes();
+    assert!(cert_bytes.starts_with(b"%PDF-1.4"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/certificates/attendance/{att_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/certificates/attendance/{att_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {other_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/certificates/attendance/{incomplete_att_id}"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::NOT_FOUND);
+
+    // 3. Exports: RGPD /me/export, official-sheet, csv/excel/pdf + authz + invalid format
+    sqlx::query("INSERT INTO audit_logs (action, username, details, ip_address) VALUES ('LOGIN_SUCCESS', 'rust_2fa', 'Phase 5 test audit', '127.0.0.1')")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/exports/me/export")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, me_export) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(me_export["_metadata"]["schemaVersion"], "2.0.0");
+    assert_eq!(me_export["userProfile"]["username"], "rust_2fa");
+    assert!(
+        me_export["formationsHistory"]["totalAttendancesCount"]
+            .as_i64()
+            .unwrap()
+            >= 1
+    );
+    assert!(
+        me_export["formationsHistory"]["attendances"][0]["digitalVerificationHash"]
+            .as_str()
+            .unwrap()
+            .starts_with("SHA256:")
+    );
+    assert!(!me_export["personalAuditLogs"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+
+    // Official sheet Excel & PDF
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/exports/formations/{f5_id}/official-sheet?format=excel"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let xlsx_bytes = res.into_body().collect().await.unwrap().to_bytes();
+    assert!(xlsx_bytes.starts_with(b"PK\x03\x04"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/exports/formations/{f5_id}/official-sheet?format=pdf"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let pdf_sheet = res.into_body().collect().await.unwrap().to_bytes();
+    assert!(pdf_sheet.starts_with(b"%PDF-1.4"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/exports/formations/{f5_id}/official-sheet"))
+                .header(header::AUTHORIZATION, format!("Bearer {other_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    // Tabular exports across formats by HR_MANAGER
+    for uri in [
+        "/api/v1/exports/checkins/csv",
+        "/api/v1/exports/user-formations/csv",
+    ] {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .header(header::AUTHORIZATION, format!("Bearer {hr_jwt}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::OK);
+        let csv_bytes = res.into_body().collect().await.unwrap().to_bytes();
+        assert!(csv_bytes.starts_with(&[0xEF, 0xBB, 0xBF]));
+    }
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/exports/user/{emp_id}/csv"))
+                .header(header::AUTHORIZATION, format!("Bearer {hr_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let dossier_bytes = res.into_body().collect().await.unwrap().to_bytes();
+    assert!(String::from_utf8_lossy(&dossier_bytes[3..]).contains("EMPLOYEE DOSSIER SUMMARY"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/exports/formations/pdf")
+                .header(header::AUTHORIZATION, format!("Bearer {hr_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert!(res
+        .into_body()
+        .collect()
+        .await
+        .unwrap()
+        .to_bytes()
+        .starts_with(b"%PDF-1.4"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/exports/users/excel")
+                .header(header::AUTHORIZATION, format!("Bearer {hr_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert!(res
+        .into_body()
+        .collect()
+        .await
+        .unwrap()
+        .to_bytes()
+        .starts_with(b"PK\x03\x04"));
+
+    // HR_MANAGER forbidden on /exports/audit/csv, ADMIN allowed; EMPLOYEE forbidden; invalid format -> 400
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/exports/audit/csv")
+                .header(header::AUTHORIZATION, format!("Bearer {hr_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/exports/audit/csv")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert!(res
+        .into_body()
+        .collect()
+        .await
+        .unwrap()
+        .to_bytes()
+        .starts_with(&[0xEF, 0xBB, 0xBF]));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/exports/checkins/csv")
+                .header(header::AUTHORIZATION, format!("Bearer {other_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/exports/checkins/xml")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // Cleanup Phase 5 test fixtures
+    sqlx::query("DELETE FROM formation_attendances WHERE formation_id = $1")
+        .bind(f5_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM formations WHERE id = $1")
+        .bind(f5_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM audit_logs WHERE details = 'Phase 5 test audit'")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM user_sessions WHERE username IN ($1, $2)")
+        .bind(&p5_hr_user)
+        .bind(&p5_other_user)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM appusers WHERE id IN ($1, $2)")
+        .bind(hr_id)
+        .bind(other_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE appusers SET is_working = FALSE WHERE id = $1")
+        .bind(emp_id)
         .execute(&state.pool)
         .await
         .unwrap();
