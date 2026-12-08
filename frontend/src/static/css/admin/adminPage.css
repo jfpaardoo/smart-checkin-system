@@ -140,7 +140,7 @@ html.dark .da-tab-pill-pending {
    ========================================== */
 
 .da-admin-header {
-  @apply mb-6 pb-0 flex flex-col md:flex-row justify-between items-center gap-4;
+  @apply mb-6 pb-5 flex flex-col md:flex-row justify-between items-center gap-4;
 }
 
 .da-admin-header-actions {
