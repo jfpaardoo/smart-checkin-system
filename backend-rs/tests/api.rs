@@ -2,24 +2,30 @@ use axum::{
     body::Body,
     http::{header, Method, Request, StatusCode},
 };
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use http_body_util::BodyExt;
 use serde_json::{json, Value};
 use smartcheckin_api::{
     build_router,
-    config::{AppConfig, DEFAULT_TEST_CAPTCHA_SECRET},
+    config::{AppConfig, DEFAULT_TEST_CAPTCHA_SECRET, DEFAULT_TOTP_SECRET},
     db,
     security::{crypto, password},
     AppState,
 };
-use sqlx::{PgPool, Pool, Postgres};
+use sqlx::PgPool;
 use std::{env, fs, path::PathBuf};
 use totp_rs::{Algorithm, Secret, TOTP};
 use tower::ServiceExt;
+use uuid::Uuid;
 
 const TEST_JWT_SECRET: &str = "unSecretoFalsoParaTestMuyLargo123456789";
 const TEST_ENC_SECRET: &str = "SuperSecretTestKeyFalsa1234567890";
 
 fn test_config(database_url: String) -> AppConfig {
+    let upload_dir = env::temp_dir()
+        .join(format!("sc_api_uploads_{}", Uuid::new_v4()))
+        .to_string_lossy()
+        .to_string();
     AppConfig {
         port: 8081,
         database_url,
@@ -31,6 +37,8 @@ fn test_config(database_url: String) -> AppConfig {
         captcha_secret: DEFAULT_TEST_CAPTCHA_SECRET.to_string(),
         captcha_bypass_enabled: true,
         hibp_enabled: false,
+        totp_secret: DEFAULT_TOTP_SECRET.to_string(),
+        upload_dir,
         is_prod: false,
     }
 }
@@ -164,7 +172,7 @@ fn extract_jwt_cookie(headers: &header::HeaderMap) -> Option<String> {
     None
 }
 
-async fn setup_test_app() -> Option<(Pool<Postgres>, axum::Router)> {
+async fn setup_test_app() -> Option<(AppState, axum::Router)> {
     let Ok(db_url) = env::var("TEST_DATABASE_URL") else {
         eprintln!("Skipping Rust DB integration tests: TEST_DATABASE_URL is not set");
         return None;
@@ -180,13 +188,14 @@ async fn setup_test_app() -> Option<(Pool<Postgres>, axum::Router)> {
     apply_flyway_sql_migrations(&pool).await;
     seed_test_fixtures(&pool).await;
 
-    let state = AppState::new(pool.clone(), test_config(db_url)).expect("build AppState");
-    Some((pool, build_router(state)))
+    let state = AppState::new(pool, test_config(db_url)).expect("build AppState");
+    let router = build_router(state.clone());
+    Some((state, router))
 }
 
 #[tokio::test]
 async fn phase1_end_to_end_auth_2fa_and_companies() {
-    let Some((_pool, app)) = setup_test_app().await else {
+    let Some((state, app)) = setup_test_app().await else {
         return;
     };
 
@@ -502,7 +511,9 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
         .unwrap();
     assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
 
+    run_phase3_tests(&state, &app).await;
     run_phase2_tests(app).await;
+    let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
 
 async fn signin_bearer(app: &axum::Router, username: &str, pw: &str) -> String {
@@ -1049,4 +1060,572 @@ async fn run_phase2_tests(app: axum::Router) {
         .unwrap()
         .starts_with("GDPR_DEL_"));
     assert_eq!(anon_emp["isApproved"], false);
+}
+
+fn build_formation_multipart(
+    formation_json: &Value,
+    files: &[(&str, &str, &[u8])],
+) -> (String, Vec<u8>) {
+    let boundary = "----SmartCheckinRustTestBoundary7357";
+    let mut body = Vec::new();
+
+    body.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
+    body.extend_from_slice(
+        b"Content-Disposition: form-data; name=\"formation\"\r\nContent-Type: application/json\r\n\r\n",
+    );
+    body.extend_from_slice(formation_json.to_string().as_bytes());
+    body.extend_from_slice(b"\r\n");
+
+    for (filename, content_type, data) in files {
+        body.extend_from_slice(format!("--{boundary}\r\n").as_bytes());
+        body.extend_from_slice(
+            format!(
+                "Content-Disposition: form-data; name=\"files\"; filename=\"{filename}\"\r\nContent-Type: {content_type}\r\n\r\n"
+            )
+            .as_bytes(),
+        );
+        body.extend_from_slice(data);
+        body.extend_from_slice(b"\r\n");
+    }
+
+    body.extend_from_slice(format!("--{boundary}--\r\n").as_bytes());
+    (format!("multipart/form-data; boundary={boundary}"), body)
+}
+
+fn tiny_png_data_url() -> String {
+    let mut png = vec![0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+    png.extend_from_slice(&[0x00; 12]);
+    format!("data:image/png;base64,{}", BASE64.encode(png))
+}
+
+async fn run_phase3_tests(state: &AppState, app: &axum::Router) {
+    let admin_jwt = signin_bearer(app, "rust_admin", "Password123!").await;
+
+    // Sign in rust_2fa (with 2FA code)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/signin")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "rust_2fa",
+                        "password": "Password123!",
+                        "captchaToken": "mocked-test-captcha-token"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, challenge) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let mfa_token = challenge["mfaToken"].as_str().unwrap().to_string();
+
+    let secret_bytes = Secret::Encoded("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP".to_string())
+        .to_bytes()
+        .unwrap();
+    let totp = TOTP::new_unchecked(Algorithm::SHA1, 6, 1, 30, secret_bytes);
+    let code = totp.generate_current().unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/verify-2fa")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "rust_2fa",
+                        "code": code,
+                        "mfaToken": mfa_token
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, emp_headers, emp_login) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let emp_id = emp_login["id"].as_i64().unwrap() as i32;
+    let emp_jwt = extract_jwt_cookie(&emp_headers).expect("2FA verify should set jwt cookie");
+
+    // 1. EMPLOYEE cannot create formation (403)
+    let (ctype, mp_body) = build_formation_multipart(
+        &json!({
+            "name": "Unauthorized Course",
+            "description": "desc",
+            "formationDate": "2026-12-10T09:00:00",
+            "location": "Sede Central",
+            "trainer": "Trainer A"
+        }),
+        &[],
+    );
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/formations")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, &ctype)
+                .body(Body::from(mp_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    // 2. Admin creates DRAFT formation with 2 PDF attachments (one normal, one official FOR_99)
+    let (ctype, mp_body) = build_formation_multipart(
+        &json!({
+            "name": "Seguridad Logística Rust",
+            "description": "Curso piloto Axum",
+            "formationDate": "2026-12-15T10:00:00",
+            "location": "BA VILLAFRANCA",
+            "trainer": "VICTOR PARDO",
+            "publishImmediately": false
+        }),
+        &[
+            ("guia.pdf", "application/pdf", b"%PDF-1.4\nguia"),
+            ("for_99_acta.pdf", "application/pdf", b"%PDF-1.4\nacta"),
+        ],
+    );
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/formations")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, &ctype)
+                .body(Body::from(mp_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, created) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let form_id = created["id"].as_i64().unwrap() as i32;
+    assert_eq!(created["status"], "DRAFT");
+    assert_eq!(created["documentUrls"].as_array().unwrap().len(), 2);
+
+    let docs = created["documentUrls"].as_array().unwrap();
+    let guia_doc = docs[0].as_str().unwrap().to_string();
+    let acta_doc = docs[1].as_str().unwrap().to_string();
+    let guia_item_id = guia_doc.split("||").nth(2).unwrap().to_string();
+    let acta_item_id = acta_doc.split("||").nth(2).unwrap().to_string();
+
+    // 3. DRAFT is hidden from EMPLOYEE (404), visible to ADMIN
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/formations/{form_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::NOT_FOUND);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/formations?search=Rust&page=0&size=5")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, page_res) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(page_res["totalElements"].as_i64().unwrap() >= 1);
+
+    // 4. PUT multipart update preserving both documents
+    let (ctype, mp_body) = build_formation_multipart(
+        &json!({
+            "name": "Seguridad Logística Rust v2",
+            "description": "Curso piloto Axum actualizado",
+            "formationDate": "2026-12-15T10:30:00",
+            "location": "BA VILLAFRANCA",
+            "trainer": "VICTOR PARDO",
+            "existingDocumentUrls": [guia_doc, acta_doc]
+        }),
+        &[],
+    );
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri(format!("/api/v1/formations/{form_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, &ctype)
+                .body(Body::from(mp_body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, updated) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(updated["name"], "Seguridad Logística Rust v2");
+
+    // 5. Temporary formation -> calendar.ics + delete
+    let (ctype, mp_tmp) = build_formation_multipart(
+        &json!({
+            "name": "Temp ICS Course",
+            "description": "Line1\nLine2",
+            "formationDate": "2026-12-20T08:00:00",
+            "location": "Sala A",
+            "trainer": "Trainer B"
+        }),
+        &[],
+    );
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/formations")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, &ctype)
+                .body(Body::from(mp_tmp))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (_, _, tmp_f) = read_json(res).await;
+    let tmp_id = tmp_f["id"].as_i64().unwrap() as i32;
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/formations/{tmp_id}/calendar.ics"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert!(res
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .contains("text/calendar"));
+    let ics_bytes = res.into_body().collect().await.unwrap().to_bytes();
+    let ics_text = String::from_utf8_lossy(&ics_bytes);
+    assert!(ics_text.contains("BEGIN:VCALENDAR"));
+    assert!(ics_text.contains("DTSTART:20261220T080000Z"));
+    assert!(ics_text.contains("DTEND:20261220T100000Z"));
+    assert!(ics_text.contains("SUMMARY:Temp ICS Course"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri(format!("/api/v1/formations/{tmp_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // 6. Publish + pre-assign attendee + delete guard
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/formations/{form_id}/publish"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "notifyAll": false, "targetUserIds": [emp_id] }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, published) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(published["status"], "PUBLISHED");
+
+    // Delete fails while attendance exists
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri(format!("/api/v1/formations/{form_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // Before check-in: /users/me/formations hides documents, /documents/download returns 403
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/users/me/formations")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, my_forms) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let my_entry = my_forms
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["formation"]["id"] == form_id)
+        .unwrap();
+    assert!(my_entry["formation"]["documentUrls"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/formations/{form_id}/documents/download?itemId={guia_item_id}"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    // 7. Admin check-in attendee -> EMPLOYEE now sees guia.pdf (not for_99), can download guia.pdf
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!(
+                    "/api/v1/formations/{form_id}/attendances/{emp_id}/checkin"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "withinWorkingHours": true }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, checked_in_f) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(checked_in_f["attendances"][0]["checkInDate"].is_string());
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/formations/{form_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, emp_view) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(emp_view["attendances"].as_array().unwrap().is_empty());
+    assert_eq!(emp_view["documentUrls"].as_array().unwrap().len(), 1);
+    assert!(emp_view["documentUrls"][0]
+        .as_str()
+        .unwrap()
+        .starts_with("guia.pdf"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/formations/{form_id}/documents/download?itemId={guia_item_id}"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let doc_bytes = res.into_body().collect().await.unwrap().to_bytes();
+    assert_eq!(doc_bytes.as_ref(), b"%PDF-1.4\nguia");
+
+    // Official sheet FOR_99 returns 404 for EMPLOYEE, 200 for ADMIN
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/formations/{form_id}/documents/download?itemId={acta_item_id}"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::NOT_FOUND);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/formations/{form_id}/documents/download?itemId={acta_item_id}"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // 8. Close rejected before attendee checkout; invalid QR rejected; valid QR + PNG checkout succeeds; close succeeds & locks
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/formations/{form_id}/close"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({}).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/formations/{form_id}/checkout"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "signature": tiny_png_data_url(), "token": "000000" }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    let qr_token = state.qr_totp.current_token(Some(form_id)).unwrap();
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/formations/{form_id}/checkout"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "signature": tiny_png_data_url(), "token": qr_token }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, checked_out) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let sig_file = checked_out["attendances"][0]["signature"].as_str().unwrap();
+    assert!(sig_file.ends_with(".png"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/formations/{form_id}/close"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "signature": tiny_png_data_url(),
+                        "observations": "Cerrada correctamente"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, closed) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(closed["isClosed"], true);
+    assert_eq!(closed["status"], "CLOSED");
+    assert!(closed["trainerSignature"]
+        .as_str()
+        .unwrap()
+        .ends_with(".png"));
+
+    // Closed formation rejects attendee additions & modifications
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/formations/{form_id}/attendances"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({ "userId": emp_id }).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // Clean up formation & attendance from test DB so subsequent runs stay clean
+    sqlx::query("DELETE FROM formation_attendances WHERE formation_id = $1")
+        .bind(form_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri(format!("/api/v1/formations/{form_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
 }

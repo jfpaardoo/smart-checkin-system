@@ -1,6 +1,7 @@
 use std::env;
 
 pub const DEFAULT_TEST_CAPTCHA_SECRET: &str = "1x0000000000000000000000000000000AA";
+pub const DEFAULT_TOTP_SECRET: &str = "secretoFalsoTotp";
 
 #[derive(Debug, Clone)]
 pub struct AppConfig {
@@ -14,6 +15,8 @@ pub struct AppConfig {
     pub captcha_secret: String,
     pub captcha_bypass_enabled: bool,
     pub hibp_enabled: bool,
+    pub totp_secret: String,
+    pub upload_dir: String,
     pub is_prod: bool,
 }
 
@@ -85,6 +88,16 @@ impl AppConfig {
             .map(|v| !(v.eq_ignore_ascii_case("false") || v == "0"))
             .unwrap_or(true);
 
+        let totp_secret = env::var("TOTP_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| DEFAULT_TOTP_SECRET.to_string());
+
+        let upload_dir = env::var("APP_UPLOAD_DIR")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "uploads/signatures".to_string());
+
         let env_profile = env::var("ENVIRONMENT")
             .or_else(|_| env::var("SPRING_PROFILES_ACTIVE"))
             .unwrap_or_default();
@@ -104,6 +117,8 @@ impl AppConfig {
             captcha_secret,
             captcha_bypass_enabled,
             hibp_enabled,
+            totp_secret,
+            upload_dir,
             is_prod,
         };
         cfg.validate_security_config();
@@ -120,6 +135,10 @@ impl AppConfig {
                 !self.captcha_secret.trim().is_empty()
                     && self.captcha_secret != DEFAULT_TEST_CAPTCHA_SECRET,
                 "CRÍTICO: CAPTCHA_SECRET no puede usar el secreto de prueba en producción."
+            );
+            assert!(
+                !self.totp_secret.trim().is_empty() && self.totp_secret != DEFAULT_TOTP_SECRET,
+                "CRÍTICO: TOTP_SECRET no puede usar el secreto por defecto en producción."
             );
         }
     }

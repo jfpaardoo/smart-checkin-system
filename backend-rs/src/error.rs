@@ -22,6 +22,8 @@ pub enum AppError {
     NotFound(String),
     #[error("Service unavailable: {0}")]
     ServiceUnavailable(String),
+    #[error("Bad gateway: {0}")]
+    BadGateway(String),
     #[error("Internal server error")]
     Internal(#[from] anyhow::Error),
 }
@@ -41,6 +43,7 @@ impl IntoResponse for AppError {
             Self::Forbidden(msg) => (StatusCode::FORBIDDEN, msg.clone()),
             Self::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
             Self::ServiceUnavailable(msg) => (StatusCode::SERVICE_UNAVAILABLE, msg.clone()),
+            Self::BadGateway(msg) => (StatusCode::BAD_GATEWAY, msg.clone()),
             Self::Internal(err) => {
                 tracing::error!(error = %err, "Unhandled internal error");
                 (

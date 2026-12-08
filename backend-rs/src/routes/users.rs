@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 use crate::{
     error::{AppError, MessageResponse},
-    routes::companies::CompanyDto,
+    routes::{companies::CompanyDto, formations::is_official_sheet_document},
     security::{
         auth::{hash_token_sha256, AuthUser},
         crypto, password, totp,
@@ -237,6 +237,61 @@ pub struct UserRequestDto {
     pub push_notifications_enabled: Option<bool>,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FormationSummaryForAttendanceDto {
+    pub id: i32,
+    pub name: String,
+    pub description: Option<String>,
+    pub formation_date: Option<NaiveDateTime>,
+    pub status: String,
+    pub document_urls: Vec<String>,
+    pub location: String,
+    pub trainer: String,
+    pub is_closed: bool,
+    pub observations: Option<String>,
+    pub trainer_signature: Option<String>,
+    pub closed_date: Option<NaiveDateTime>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MyFormationAttendanceDto {
+    pub id: i32,
+    pub user: UserDto,
+    pub formation: FormationSummaryForAttendanceDto,
+    pub check_in_date: Option<NaiveDateTime>,
+    pub check_out_date: Option<NaiveDateTime>,
+    pub signature: Option<String>,
+    pub within_working_hours: bool,
+}
+
+#[derive(Debug, FromRow)]
+struct MyAttendanceJoinedRow {
+    att_id: i32,
+    check_in_date: Option<NaiveDateTime>,
+    check_out_date: Option<NaiveDateTime>,
+    signature: Option<String>,
+    within_working_hours: Option<bool>,
+    form_id: i32,
+    form_name: String,
+    form_desc: Option<String>,
+    form_date: Option<NaiveDateTime>,
+    form_status: Option<String>,
+    form_location: Option<String>,
+    form_trainer: Option<String>,
+    form_is_closed: Option<bool>,
+    form_observations: Option<String>,
+    form_trainer_sig: Option<String>,
+    form_closed_date: Option<NaiveDateTime>,
+}
+
+#[derive(Debug, FromRow)]
+struct FormationDocUrlRow {
+    formation_id: i32,
+    document_url: String,
+}
+
 #[derive(Debug, FromRow)]
 struct UserCredentialsRow {
     id: i32,
@@ -257,6 +312,7 @@ pub fn router() -> Router<AppState> {
                 .put(update_my_profile)
                 .delete(delete_my_account),
         )
+        .route("/api/v1/users/me/formations", get(get_my_formations))
         .route("/api/v1/users/me/password", put(change_password))
         .route(
             "/api/v1/users/me/verify-password",
@@ -309,6 +365,105 @@ async fn update_my_profile(
         .await?
         .ok_or_else(|| AppError::NotFound("Usuario no encontrado.".to_string()))?;
     Ok(Json(dto))
+}
+
+async fn get_my_formations(
+    State(state): State<AppState>,
+    user: AuthUser,
+) -> Result<Json<Vec<MyFormationAttendanceDto>>, AppError> {
+    let current_user = fetch_user_by_username(&state.pool, &user.username)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Usuario no encontrado.".to_string()))?;
+    let is_staff = user.has_role("HR_MANAGER");
+
+    let rows = sqlx::query_as::<_, MyAttendanceJoinedRow>(
+        r"
+        SELECT fa.id AS att_id, fa.check_in_date, fa.check_out_date, fa.signature,
+               fa.within_working_hours,
+               f.id AS form_id, f.name AS form_name, f.description AS form_desc,
+               f.formation_date AS form_date, f.status AS form_status,
+               f.location AS form_location, f.trainer AS form_trainer,
+               f.is_closed AS form_is_closed, f.observations AS form_observations,
+               f.trainer_signature AS form_trainer_sig, f.closed_date AS form_closed_date
+        FROM formation_attendances fa
+        INNER JOIN formations f ON fa.formation_id = f.id
+        WHERE fa.user_id = $1
+        ORDER BY fa.id ASC
+        ",
+    )
+    .bind(current_user.id)
+    .fetch_all(&state.pool)
+    .await?;
+
+    let form_ids: Vec<i32> = rows.iter().map(|r| r.form_id).collect();
+    let mut docs_by_form: HashMap<i32, Vec<String>> = HashMap::new();
+    if !form_ids.is_empty() {
+        let doc_rows = sqlx::query_as::<_, FormationDocUrlRow>(
+            "SELECT formation_id, document_url FROM formation_documents WHERE formation_id = ANY($1)",
+        )
+        .bind(&form_ids)
+        .fetch_all(&state.pool)
+        .await?;
+        for doc in doc_rows {
+            docs_by_form
+                .entry(doc.formation_id)
+                .or_default()
+                .push(doc.document_url);
+        }
+    }
+
+    let result = rows
+        .into_iter()
+        .map(|r| {
+            let status = r.form_status.unwrap_or_else(|| "DRAFT".to_string());
+            let is_closed =
+                r.form_is_closed.unwrap_or(false) || status.eq_ignore_ascii_case("CLOSED");
+            let has_checked_in = r.check_in_date.is_some();
+
+            let raw_docs = docs_by_form.get(&r.form_id).cloned().unwrap_or_default();
+            let document_urls = if has_checked_in || is_closed {
+                raw_docs
+                    .into_iter()
+                    .filter(|url| is_staff || !is_official_sheet_document(url))
+                    .collect()
+            } else {
+                Vec::new()
+            };
+
+            let (observations, trainer_signature, closed_date) = if has_checked_in || is_closed {
+                (r.form_observations, r.form_trainer_sig, r.form_closed_date)
+            } else {
+                (None, None, None)
+            };
+
+            MyFormationAttendanceDto {
+                id: r.att_id,
+                user: current_user.clone(),
+                formation: FormationSummaryForAttendanceDto {
+                    id: r.form_id,
+                    name: r.form_name,
+                    description: r.form_desc,
+                    formation_date: r.form_date,
+                    status,
+                    document_urls,
+                    location: r
+                        .form_location
+                        .unwrap_or_else(|| "BA VILLAFRANCA".to_string()),
+                    trainer: r.form_trainer.unwrap_or_else(|| "VICTOR PARDO".to_string()),
+                    is_closed,
+                    observations,
+                    trainer_signature,
+                    closed_date,
+                },
+                check_in_date: r.check_in_date,
+                check_out_date: r.check_out_date,
+                signature: r.signature,
+                within_working_hours: r.within_working_hours.unwrap_or(true),
+            }
+        })
+        .collect();
+
+    Ok(Json(result))
 }
 
 async fn delete_my_account(
@@ -1004,7 +1159,7 @@ async fn replace_backup_codes_tx(
     Ok(())
 }
 
-async fn fetch_user_by_username(
+pub(crate) async fn fetch_user_by_username(
     pool: &PgPool,
     username: &str,
 ) -> Result<Option<UserDto>, AppError> {
@@ -1014,6 +1169,27 @@ async fn fetch_user_by_username(
         .fetch_optional(pool)
         .await?;
     Ok(row.map(UserDto::from))
+}
+
+pub(crate) async fn fetch_users_by_ids(
+    pool: &PgPool,
+    ids: &[i32],
+) -> Result<HashMap<i32, UserDto>, AppError> {
+    if ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let sql = format!("{USER_SELECT_BASE} WHERE u.id = ANY($1)");
+    let rows = sqlx::query_as::<_, UserJoinedRow>(&sql)
+        .bind(ids)
+        .fetch_all(pool)
+        .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| {
+            let dto = UserDto::from(r);
+            (dto.id, dto)
+        })
+        .collect())
 }
 
 async fn fetch_user_by_id(pool: &PgPool, id: i32) -> Result<Option<UserDto>, AppError> {

@@ -1,6 +1,6 @@
-# Migración del Backend a Rust (Axum + SQLx + Tokio) — Rama `feat/v2.0.0` (Fases 1–2)
+# Migración del Backend a Rust (Axum + SQLx + Tokio) — Rama `feat/v2.0.0` (Fases 1–3)
 
-Este documento describe la arquitectura, el alcance implementado en las **Fases 1 y 2** y la hoja de ruta para migrar progresivamente el backend de **Distribution Academy (Smart Check-in System)** desde Spring Boot 3.5 / Java 21 hacia **Rust (Axum 0.8 + SQLx 0.8 + Tokio 1)** en [backend-rs/](../../backend-rs/).
+Este documento describe la arquitectura, el alcance implementado en las **Fases 1, 2 y 3** y la hoja de ruta para migrar progresivamente el backend de **Distribution Academy (Smart Check-in System)** desde Spring Boot 3.5 / Java 21 hacia **Rust (Axum 0.8 + SQLx 0.8 + Tokio 1)** en [backend-rs/](../../backend-rs/).
 
 ---
 
@@ -38,13 +38,14 @@ Ejecutado en contenedor `rust:1-bookworm` conectado a `postgres:15` con todas la
 
 - `cargo fmt --check`: **0 diffs**.
 - `cargo clippy --all-targets -- -D warnings`: **0 warnings**.
-- **Tests unitarios + vectores Java (`jshell`):** **16 passed, 0 failed**:
+- **Tests unitarios + vectores Java (`jshell`):** **20 passed, 0 failed**:
   - Descifrado en Rust de un vector AES-256-GCM `v1:...` cifrado directamente en Java 21 (`jshell`).
   - Validación en Rust de un JWT `HS256` firmado manualmente con `javax.crypto.Mac` en Java 21 (`jshell`) + selección automática de algoritmo por longitud de clave.
   - Verificación en Rust del hash BCrypt semilla `$2a$10$...` de `admin1` en `V1__init_schema.sql` / `data-postgres.sql`.
   - Jerarquía de roles, anti-tampering AES-GCM, aislamiento de tokens `mfa_pending` y prevención de replay.
-  - HIBP k-anonimato SHA-1 (`hibp.rs`), generación Base32 sin padding y códigos de respaldo BCrypt (`totp.rs`).
-- **Tests de integración (`tests/api.rs` contra PostgreSQL 15):** **1 suite E2E passed, 0 failed** (19.17s; cubriendo Fase 1 + Fase 2: `/actuator/health`, `signin`/`logout`/`verify-2fa`/`validate`, `/companies`, `/users/me` y cambio de contraseña, sesiones activas `/users/me/sessions*`, ciclo completo `2fa/{setup,enable,backup-codes/regenerate,disable}`, CRUD + paginación/aprobación de `/users*` y anonimización RGPD `GDPR_DEL_`).
+  - HIBP k-anonimato SHA-1 (`hibp.rs`), generación Base32 sin padding, códigos de respaldo BCrypt y derivación/rotación `QrTotpService` (`totp.rs`).
+  - Validación de firmas PNG/JPEG (*magic bytes*, límite de tamaño), guardado de documentos adjuntos y bloqueo de *path traversal* (`storage.rs`).
+- **Tests de integración (`tests/api.rs` contra PostgreSQL 15):** **1 suite E2E passed, 0 failed** (20.21s; cubriendo Fases 1–3: `/actuator/health`, `signin`/`logout`/`verify-2fa`/`validate`, `/companies`, `/users/me`, `/users/me/formations`, sesiones activas `/users/me/sessions*`, ciclo completo `2fa/*`, CRUD + paginación/aprobación de `/users*`, anonimización RGPD `GDPR_DEL_`, CRUD multipart `/formations*`, publicación, check-in, checkout QR + firma PNG, descargas con control de acceso `FOR_99`, cierre y `calendar.ics`).
 
 ---
 
@@ -70,8 +71,8 @@ Nota: De los **17** archivos `*Controller.java` existentes en Spring Boot, [Exce
 | **Users** (`UserRestController`) | `GET/PUT/DELETE /api/v1/users/me`, `PUT /me/password`, `POST /me/verify-password` | **Portado** | Preferencias, cambio contraseña + HIBP + derecho al olvido `GDPR_DEL_` |
 | **Users** (`UserRestController`) | `POST /api/v1/users/2fa/{setup,enable,backup-codes/regenerate,disable}` | **Portado** | Secreto cifrado AES-GCM v1 + 8 códigos respaldo BCrypt |
 | **Users** (`UserRestController`) | `GET/POST /api/v1/users`, `GET /authorities`, `GET /pending`, `PUT /{id}/approve`, `GET/PUT/DELETE /{id}` | **Portado** | Rol `ADMIN`/`HR_MANAGER`, paginación Spring `Page` y anonimización RGPD |
-| **Users** (`UserRestController`) | `GET /api/v1/users/me/formations` | Pendiente | Fase 3 (Formations) |
-| **Formations** (`FormationRestController`) | 14 endpoints bajo `/api/v1/formations/**` (CRUD multipart, `/publish`, `/attend`, `/checkout`, documentos, `.ics`, `/close`) | Pendiente | Fase 3 |
+| **Users** (`UserRestController`) | `GET /api/v1/users/me/formations` | **Portado** | Ocultación de documentos y hojas `FOR_99` antes de check-in o cierre |
+| **Formations** (`FormationRestController`) | 14 endpoints bajo `/api/v1/formations/**` (CRUD multipart, `/publish`, `/attend`, `/checkout`, `/attendances/**`, documentos, `.ics`, `/close`) | **Portado** | `QrTotpService` (20s), `StorageService` PNG/JPEG + adjuntos locales y bloqueo `CLOSED` |
 | **Check-ins** (`CheckinRestController`) | 6 endpoints bajo `/api/v1/checkins/**` (`/my-history`, `/`, `/qr-fichaje`, `/offline-batch`, rectificaciones) | Pendiente | Fase 4 |
 | **TOTP QR** (`TotpRestController`) | `GET /api/v1/totp/current`, `POST /api/v1/totp/regenerate` | Pendiente | Fase 4 |
 | **WebSocket** (`WebSocketTicketRestController` + STOMP `/ws/**`) | `POST /api/v1/ws/ticket` y broker `/topic/**` | Pendiente | Fase 4 |
@@ -99,8 +100,8 @@ Antes de sustituir a Spring Boot en producción por `smartcheckin-api`, deberán
 ## 6. Hoja de Ruta por Fases
 
 1. **Fase 1 (Completada):** Scaffold Axum/SQLx/Tokio + Seguridad base (`JwtService`, `StringCryptoConverter`, BCrypt, Turnstile, Headers) + `/actuator/health`, `/api/v1/auth/{signin,logout,verify-2fa,validate}` y lectura de `/api/v1/companies`.
-2. **Fase 2 — Users (Completada salvo `/me/formations` y WebAuthn):** `/api/v1/users/**` (perfil, CRUD/paginación/aprobación, cambio contraseña con HIBP, ciclo completo `2fa/*` y anonimización `GDPR_DEL_`) y `/api/v1/users/me/sessions*`. WebAuthn FIDO2 queda separado en su propia subfase.
-3. **Fase 3 — Formations:** CRUD de formaciones, subida segura de documentos, asistencia y `.ics`.
+2. **Fase 2 — Users (Completada salvo WebAuthn):** `/api/v1/users/**` (perfil, `/me/formations`, CRUD/paginación/aprobación, cambio contraseña con HIBP, ciclo completo `2fa/*` y anonimización `GDPR_DEL_`) y `/api/v1/users/me/sessions*`. WebAuthn FIDO2 queda separado en su propia subfase.
+3. **Fase 3 — Formations (Completada):** CRUD multipart de formaciones, subida y descarga segura de documentos, asistencia preasignada/manual, checkout QR + firma PNG/JPEG, cierre con firma del formador, bloqueo de borrado y exportación `.ics`.
 4. **Fase 4 — Check-ins + TOTP + WebSocket:** fichaje QR efímero, sincronización offline (`offline-batch`), tickets WS y difusión en tiempo real.
 5. **Fase 5 — Exports & Certificates:** generación de PDF/Excel/CSV y almacenamiento de firmas.
 6. **Fase 6 — Audit:** cadena criptográfica `audit_logs`, firma HMAC y verificación de integridad.
