@@ -18,7 +18,7 @@ use tower_http::{
 };
 
 use config::AppConfig;
-use security::{captcha::CaptchaService, headers, jwt::JwtService};
+use security::{captcha::CaptchaService, headers, hibp::HibpService, jwt::JwtService};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -26,6 +26,7 @@ pub struct AppState {
     pub config: Arc<AppConfig>,
     pub jwt: Arc<JwtService>,
     pub captcha: Arc<CaptchaService>,
+    pub hibp: Arc<HibpService>,
 }
 
 impl AppState {
@@ -34,11 +35,13 @@ impl AppState {
         let jwt = JwtService::new(&config.jwt_secret, config.jwt_expiration_ms)?;
         let captcha =
             CaptchaService::new(config.captcha_secret.clone(), config.captcha_bypass_enabled);
+        let hibp = HibpService::new(config.hibp_enabled);
         Ok(Self {
             pool,
             config: Arc::new(config),
             jwt: Arc::new(jwt),
             captcha: Arc::new(captcha),
+            hibp: Arc::new(hibp),
         })
     }
 }
@@ -51,6 +54,8 @@ pub fn build_router(state: AppState) -> Router {
         .merge(routes::health::router())
         .merge(routes::auth::router())
         .merge(routes::companies::router())
+        .merge(routes::sessions::router())
+        .merge(routes::users::router())
         .with_state(state)
         .layer(headers::x_frame_options_layer())
         .layer(headers::x_content_type_options_layer())

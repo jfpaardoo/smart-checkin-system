@@ -13,6 +13,7 @@ pub struct AppConfig {
     pub cors_allowed_origins: Vec<String>,
     pub captcha_secret: String,
     pub captcha_bypass_enabled: bool,
+    pub hibp_enabled: bool,
     pub is_prod: bool,
 }
 
@@ -80,6 +81,10 @@ impl AppConfig {
             .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
             .unwrap_or(false);
 
+        let hibp_enabled = env::var("HIBP_ENABLED")
+            .map(|v| !(v.eq_ignore_ascii_case("false") || v == "0"))
+            .unwrap_or(true);
+
         let env_profile = env::var("ENVIRONMENT")
             .or_else(|_| env::var("SPRING_PROFILES_ACTIVE"))
             .unwrap_or_default();
@@ -98,6 +103,7 @@ impl AppConfig {
             cors_allowed_origins,
             captcha_secret,
             captcha_bypass_enabled,
+            hibp_enabled,
             is_prod,
         };
         cfg.validate_security_config();

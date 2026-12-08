@@ -10,11 +10,10 @@ use chrono::{DateTime, Duration as ChronoDuration, NaiveDateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgPool};
 use time::Duration;
-use totp_rs::{Algorithm, Secret, TOTP};
 
 use crate::{
     error::{AppError, MessageResponse},
-    security::{auth::hash_token_sha256, crypto, password},
+    security::{auth::hash_token_sha256, password, totp},
     AppState,
 };
 
@@ -197,7 +196,7 @@ async fn verify_2fa(
     check_or_clear_lockout(&state.pool, &user).await?;
 
     let totp_valid = match user.two_factor_secret.as_deref() {
-        Some(encrypted_secret) if !encrypted_secret.is_empty() => verify_encrypted_totp(
+        Some(encrypted_secret) if !encrypted_secret.is_empty() => totp::verify_encrypted_totp(
             encrypted_secret,
             &state.config.encryption_secret,
             trimmed_code,
@@ -427,22 +426,6 @@ async fn has_user_passkeys(pool: &PgPool, user_id: i32) -> Result<bool, AppError
     .fetch_one(pool)
     .await?;
     Ok(exists)
-}
-
-fn verify_encrypted_totp(encrypted_secret: &str, encryption_secret: &str, code: &str) -> bool {
-    let Ok(raw_secret) = crypto::decrypt_string(encrypted_secret, encryption_secret) else {
-        return false;
-    };
-    let clean_b32: String = raw_secret
-        .chars()
-        .filter(|c| !c.is_whitespace() && *c != '-')
-        .collect::<String>()
-        .to_ascii_uppercase();
-    let Ok(secret_bytes) = Secret::Encoded(clean_b32).to_bytes() else {
-        return false;
-    };
-    let totp = TOTP::new_unchecked(Algorithm::SHA1, 6, 1, 30, secret_bytes);
-    totp.check_current(code).unwrap_or(false)
 }
 
 async fn verify_and_consume_backup_code(

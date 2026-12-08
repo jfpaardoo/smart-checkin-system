@@ -30,6 +30,7 @@ fn test_config(database_url: String) -> AppConfig {
         cors_allowed_origins: vec!["http://localhost:3000".to_string()],
         captcha_secret: DEFAULT_TEST_CAPTCHA_SECRET.to_string(),
         captcha_bypass_enabled: true,
+        hibp_enabled: false,
         is_prod: false,
     }
 }
@@ -481,6 +482,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
 
     // Replay of consumed mfaToken must fail
     let res = app
+        .clone()
         .oneshot(
             Request::builder()
                 .method(Method::POST)
@@ -499,4 +501,552 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+
+    run_phase2_tests(app).await;
+}
+
+async fn signin_bearer(app: &axum::Router, username: &str, pw: &str) -> String {
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/signin")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": username,
+                        "password": pw,
+                        "captchaToken": "mocked-test-captcha-token"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, headers, _) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    extract_jwt_cookie(&headers).expect("signin should return jwt cookie")
+}
+
+async fn run_phase2_tests(app: axum::Router) {
+    // 1. Fresh admin login & GET/PUT /api/v1/users/me
+    let admin_jwt = signin_bearer(&app, "rust_admin", "Password123!").await;
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/users/me")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, me) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(me["username"], "rust_admin");
+    assert!(me.get("password").is_none());
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri("/api/v1/users/me")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "emailNotificationsEnabled": false, "pushNotificationsEnabled": true })
+                        .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, updated_me) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(updated_me["emailNotificationsEnabled"], false);
+
+    // 2. Admin creates an unapproved user (actually POST sets is_approved=true) + creates employee + tests paged search & authorities
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/users/authorities")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, auths) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(auths
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|a| a["authority"] == "EMPLOYEE"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/users")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "p2_emp",
+                        "email": "p2_emp@test.local",
+                        "password": "Password123456!",
+                        "firstName": "Phase",
+                        "lastName": "Two",
+                        "personalCode": "9102",
+                        "authority": { "authority": "EMPLOYEE" },
+                        "company": { "id": 1 }
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, created_emp) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let emp_id = created_emp["id"].as_i64().unwrap();
+    assert_eq!(created_emp["authority"]["authority"], "EMPLOYEE");
+
+    // Create another employee to approve/update/delete
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/users")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "p2_target",
+                        "email": "p2_target@test.local",
+                        "password": "Password123456!",
+                        "firstName": "Target",
+                        "lastName": "User",
+                        "personalCode": "9103"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, target_user) = read_json(res).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let target_id = target_user["id"].as_i64().unwrap();
+
+    // Update target to unapproved then approve via /{id}/approve
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri(format!("/api/v1/users/{target_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "p2_target",
+                        "email": "p2_target@test.local",
+                        "firstName": "Target",
+                        "lastName": "Updated",
+                        "personalCode": "9103",
+                        "isApproved": false
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/users/pending")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, pending) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(pending
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|u| u["id"] == target_id));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri(format!("/api/v1/users/{target_id}/approve"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // Paged search
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/users?page=0&size=5&search=p2_emp")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, page_body) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page_body["totalElements"], 1);
+    assert_eq!(page_body["content"][0]["username"], "p2_emp");
+
+    // 3. Employee signs in twice -> active sessions list, delete specific & delete others
+    let emp_jwt_1 = signin_bearer(&app, "p2_emp", "Password123456!").await;
+    // Wait 1.1s so jwt iat differs from emp_jwt_1
+    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+    let emp_jwt_2 = signin_bearer(&app, "p2_emp", "Password123456!").await;
+
+    // Employee forbidden from admin user endpoints
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/users")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/users/me/sessions")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, sessions) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let sess_arr = sessions.as_array().unwrap();
+    assert!(sess_arr.len() >= 2);
+    assert_eq!(
+        sess_arr.iter().filter(|s| s["isCurrent"] == true).count(),
+        1
+    );
+    let other_id = sess_arr.iter().find(|s| s["isCurrent"] == false).unwrap()["id"]
+        .as_i64()
+        .unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri(format!("/api/v1/users/me/sessions/{other_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // Revoked session 1 is now unauthorized
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/users/me")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_1}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+
+    // 4. Verify password & change password (revokes other active sessions too)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/users/me/verify-password")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "password": "Password123456!" }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::PUT)
+                .uri("/api/v1/users/me/password")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "currentPassword": "Password123456!",
+                        "newPassword": "NewStrongPass2026!",
+                        "confirmPassword": "NewStrongPass2026!"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // 5. Full 2FA lifecycle on p2_emp: setup -> enable -> backup code login -> regenerate -> disable
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/users/2fa/setup?type=APP")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, setup_body) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let b32_secret = setup_body["secret"].as_str().unwrap().to_string();
+    assert!(setup_body["qrUri"].as_str().unwrap().contains(&b32_secret));
+
+    let secret_bytes = Secret::Encoded(b32_secret).to_bytes().unwrap();
+    let totp = TOTP::new_unchecked(Algorithm::SHA1, 6, 1, 30, secret_bytes);
+    let code = totp.generate_current().unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/users/2fa/enable")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "code": code, "type": "APP" }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, enable_body) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let backup_codes = enable_body["backupCodes"].as_array().unwrap();
+    assert_eq!(backup_codes.len(), 8);
+    let first_backup = backup_codes[0].as_str().unwrap().to_string();
+
+    // Signin with new password triggers MFA challenge, complete with backup code
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/signin")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "p2_emp",
+                        "password": "NewStrongPass2026!",
+                        "captchaToken": "mocked-test-captcha-token"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, challenge) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(challenge["requiresTwoFactor"], true);
+    let p2_mfa_token = challenge["mfaToken"].as_str().unwrap().to_string();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/auth/verify-2fa")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "p2_emp",
+                        "code": first_backup,
+                        "mfaToken": p2_mfa_token
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/users/2fa/backup-codes/regenerate")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, regen_body) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(regen_body["backupCodes"].as_array().unwrap().len(), 8);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/users/2fa/disable")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "code": totp.generate_current().unwrap() }).to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // 6. Admin cannot self-delete (403); admin GDPR-deletes p2_target (200); p2_emp self-deletes (403 wrong pw -> 204 valid pw)
+    let admin_id = me["id"].as_i64().unwrap();
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri(format!("/api/v1/users/{admin_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri(format!("/api/v1/users/{target_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    // Wrong password on /users/me returns 403
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri("/api/v1/users/me")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .header("X-Confirm-Password", "WrongPass!")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::DELETE)
+                .uri("/api/v1/users/me")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .header("X-Confirm-Password", "NewStrongPass2026!")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::NO_CONTENT);
+
+    // After GDPR self-delete, sessions are revoked -> /users/me is 401 and user is absent from /users
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/users/me")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt_2}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::UNAUTHORIZED);
+
+    let res = app
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/users/{emp_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, anon_emp) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(anon_emp["username"]
+        .as_str()
+        .unwrap()
+        .starts_with("GDPR_DEL_"));
+    assert_eq!(anon_emp["isApproved"], false);
 }
