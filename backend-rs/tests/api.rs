@@ -2824,6 +2824,10 @@ async fn run_phase5_tests(state: &AppState, app: &axum::Router) {
     assert_eq!(res.status(), StatusCode::OK);
     let pdf_sheet = res.into_body().collect().await.unwrap().to_bytes();
     assert!(pdf_sheet.starts_with(b"%PDF-1.4"));
+    let pdf_sheet_ascii = String::from_utf8_lossy(&pdf_sheet);
+    assert!(pdf_sheet_ascii.contains("Sumario y Registro de presencias"));
+    assert!(pdf_sheet_ascii.contains("FOR 99 HRS 103 \\(es\\)"));
+    assert!(pdf_sheet_ascii.contains("Nombre del formando"));
 
     let res = app
         .clone()

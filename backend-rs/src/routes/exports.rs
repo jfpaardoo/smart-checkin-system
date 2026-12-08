@@ -5,8 +5,14 @@ use axum::{
     routing::get,
     Router,
 };
-use chrono::{NaiveDate, NaiveDateTime, Utc};
-use rust_xlsxwriter::{Color as XlsxColor, Format, Workbook};
+use base64::{
+    engine::general_purpose::{STANDARD as B64_STD, URL_SAFE as B64_URL},
+    Engine as _,
+};
+use chrono::{Datelike, Duration as ChronoDuration, NaiveDate, NaiveDateTime, Utc};
+use rust_xlsxwriter::{
+    Color as XlsxColor, Format, FormatAlign, FormatBorder, Image as XlsxImage, Workbook,
+};
 use serde::Deserialize;
 use serde_json::json;
 use sqlx::FromRow;
@@ -14,11 +20,13 @@ use sqlx::FromRow;
 use crate::{
     error::AppError,
     pdf::{
-        build_table_report_pdf, generate_attendance_verification_hash, generate_audit_log_hash,
-        generate_detail_hash, AttendanceHashInput,
+        build_official_for99_pdf, build_table_report_pdf, generate_attendance_verification_hash,
+        generate_audit_log_hash, generate_detail_hash, trim_signature_png, AttendanceHashInput,
+        OfficialFor99Attendee, OfficialFor99Data,
     },
     routes::{checkins::CheckinDto, users::fetch_user_by_username},
     security::auth::AuthUser,
+    storage::StorageService,
     AppState,
 };
 
@@ -90,22 +98,22 @@ struct ExportFilterQuery {
 #[derive(Debug, FromRow)]
 struct FormationHeaderRow {
     name: String,
+    description: Option<String>,
     formation_date: Option<NaiveDateTime>,
-    status: Option<String>,
     location: Option<String>,
     trainer: Option<String>,
     observations: Option<String>,
+    trainer_signature: Option<String>,
 }
 
 #[derive(Debug, FromRow)]
 struct OfficialAttendeeRow {
+    user_id: i32,
     personal_code: Option<String>,
     first_name: Option<String>,
     last_name: Option<String>,
     username: String,
-    company_name: Option<String>,
-    check_in_date: Option<NaiveDateTime>,
-    check_out_date: Option<NaiveDateTime>,
+    is_working: Option<bool>,
     signature: Option<String>,
     within_working_hours: Option<bool>,
 }
@@ -226,7 +234,7 @@ async fn export_official_sheet(
     };
 
     let formation = sqlx::query_as::<_, FormationHeaderRow>(
-        "SELECT name, formation_date, status, location, trainer, observations FROM formations WHERE id = $1",
+        "SELECT name, description, formation_date, location, trainer, observations, trainer_signature FROM formations WHERE id = $1",
     )
     .bind(id)
     .fetch_optional(&state.pool)
@@ -235,12 +243,10 @@ async fn export_official_sheet(
 
     let attendees = sqlx::query_as::<_, OfficialAttendeeRow>(
         r"
-        SELECT u.personal_code, u.first_name, u.last_name, u.username,
-               c.name AS company_name,
-               fa.check_in_date, fa.check_out_date, fa.signature, fa.within_working_hours
+        SELECT u.id AS user_id, u.personal_code, u.first_name, u.last_name, u.username,
+               u.is_working, fa.signature, fa.within_working_hours
         FROM formation_attendances fa
         INNER JOIN appusers u ON fa.user_id = u.id
-        LEFT JOIN companies c ON u.company_id = c.id
         WHERE fa.formation_id = $1
         ORDER BY fa.id ASC
         ",
@@ -249,68 +255,80 @@ async fn export_official_sheet(
     .fetch_all(&state.pool)
     .await?;
 
-    let headers = [
-        "#",
-        "Código",
-        "Alumno",
-        "Empresa",
-        "Entrada",
-        "Salida",
-        "Duración",
-        "Horario",
-        "Firma",
-    ];
-    let rows: Vec<Vec<String>> = attendees
-        .into_iter()
-        .enumerate()
-        .map(|(idx, att)| {
-            let full_name = format_full_name(
-                att.first_name.as_deref(),
-                att.last_name.as_deref(),
-                &att.username,
-            );
-            let mins = duration_minutes(att.check_in_date, att.check_out_date);
-            let horario = if att.within_working_hours.unwrap_or(true) {
-                "DENTRO"
-            } else {
-                "FUERA"
-            };
-            let signed = if att
-                .signature
-                .as_deref()
-                .is_some_and(|s| !s.trim().is_empty())
-            {
-                "SI"
-            } else {
-                "NO"
-            };
-            vec![
-                (idx + 1).to_string(),
-                att.personal_code
-                    .unwrap_or_else(|| NOT_AVAILABLE.to_string()),
-                full_name,
-                att.company_name
-                    .unwrap_or_else(|| NOT_AVAILABLE.to_string()),
-                format_dt(att.check_in_date),
-                format_dt(att.check_out_date),
-                format_duration_hours_minutes(mins),
-                horario.to_string(),
-                signed.to_string(),
-            ]
-        })
-        .collect();
+    let mut for99_attendees = Vec::with_capacity(attendees.len());
+    for (idx, att) in attendees.into_iter().enumerate() {
+        let pos = idx + 1;
+        let combined = format!(
+            "{} {}",
+            att.first_name.as_deref().unwrap_or(""),
+            att.last_name.as_deref().unwrap_or("")
+        )
+        .trim()
+        .to_string();
+        let full_name = if !combined.is_empty() {
+            combined
+        } else if !att.username.trim().is_empty() {
+            att.username
+        } else {
+            format!("Asistente {pos}")
+        };
+        let personal_code = att
+            .personal_code
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| att.user_id.to_string());
+        let within_working_hours = att
+            .within_working_hours
+            .unwrap_or_else(|| att.is_working != Some(false));
+        let signature_bytes = load_signature_bytes(&state.storage, att.signature.as_deref()).await;
 
-    let title = format!("FOR 99 - {}", formation.name);
-    let subtitle = format!(
-        "Centro: {} | Formador: {} | Fecha: {} | Estado: {} | Obs: {}",
-        formation.location.as_deref().unwrap_or("BA VILLAFRANCA"),
-        formation.trainer.as_deref().unwrap_or("VICTOR PARDO"),
-        format_dt(formation.formation_date),
-        formation.status.as_deref().unwrap_or("PUBLISHED"),
-        formation.observations.as_deref().unwrap_or("-")
-    );
+        for99_attendees.push(OfficialFor99Attendee {
+            full_name,
+            personal_code,
+            within_working_hours,
+            signature_bytes,
+        });
+    }
 
-    let data = render_table_bytes(fmt, &title, &subtitle, &headers, &rows)?;
+    let trainer_signature =
+        load_signature_bytes(&state.storage, formation.trainer_signature.as_deref()).await;
+
+    let (date_label, start_time, end_time) = match formation.formation_date {
+        Some(dt) => {
+            let end_dt = dt + ChronoDuration::hours(1);
+            (
+                format_spanish_for99_date(dt),
+                dt.format("%H:%M").to_string(),
+                end_dt.format("%H:%M").to_string(),
+            )
+        }
+        None => (String::new(), String::new(), String::new()),
+    };
+
+    let for99_data = OfficialFor99Data {
+        course_name: formation.name.clone(),
+        date_label,
+        start_time,
+        end_time,
+        location: formation
+            .location
+            .clone()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "BA VILLAFRANCA".to_string()),
+        trainer: formation
+            .trainer
+            .clone()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "VICTOR PARDO".to_string()),
+        summary: formation.description.clone().unwrap_or_default(),
+        observations: formation.observations.clone().unwrap_or_default(),
+        trainer_signature,
+        attendees: for99_attendees,
+    };
+
+    let data = match fmt {
+        ExportFormat::Pdf => build_official_for99_pdf(&for99_data),
+        ExportFormat::Excel | ExportFormat::Csv => render_official_for99_excel(&for99_data)?,
+    };
     let download_name = build_official_sheet_filename(&formation, &params, fmt);
 
     Ok(attachment_response(
@@ -1359,6 +1377,241 @@ fn build_xlsx_bytes(
     workbook
         .save_to_buffer()
         .map_err(|e| AppError::Internal(anyhow::anyhow!("Error generando archivo Excel: {e}")))
+}
+
+async fn load_signature_bytes(storage: &StorageService, raw: Option<&str>) -> Option<Vec<u8>> {
+    let sig = raw.map(str::trim).filter(|s| !s.is_empty())?;
+    if sig == "ADMIN_MANUAL_CHECKOUT" {
+        return None;
+    }
+    if sig.starts_with("data:image") {
+        let (_, b64) = sig.split_once(',')?;
+        let cleaned: String = b64.chars().filter(|c| !c.is_whitespace()).collect();
+        return B64_STD
+            .decode(&cleaned)
+            .or_else(|_| B64_URL.decode(&cleaned))
+            .ok();
+    }
+    if let Ok(Some(bytes)) = storage.load_signature(sig).await {
+        if !bytes.is_empty() {
+            return Some(bytes);
+        }
+    }
+    B64_STD
+        .decode(sig)
+        .or_else(|_| B64_URL.decode(sig))
+        .ok()
+        .filter(|b| !b.is_empty())
+}
+
+fn format_spanish_for99_date(dt: NaiveDateTime) -> String {
+    let month_es = match dt.month() {
+        1 => "ene",
+        2 => "feb",
+        3 => "mar",
+        4 => "abr",
+        5 => "may",
+        6 => "jun",
+        7 => "jul",
+        8 => "ago",
+        9 => "sep",
+        10 => "oct",
+        11 => "nov",
+        _ => "dic",
+    };
+    format!("{:02}-{}-{:02}", dt.day(), month_es, dt.year() % 100)
+}
+
+fn render_official_for99_excel(data: &OfficialFor99Data) -> Result<Vec<u8>, AppError> {
+    let mut wb = Workbook::new();
+    let title_fmt = Format::new()
+        .set_bold()
+        .set_font_size(14.0)
+        .set_align(FormatAlign::Center)
+        .set_align(FormatAlign::VerticalCenter)
+        .set_border(FormatBorder::Medium);
+    let sec_fmt = Format::new().set_bold().set_font_size(10.0);
+    let box_lbl_fmt = Format::new()
+        .set_font_size(9.0)
+        .set_border(FormatBorder::Thin);
+    let box_val_fmt = Format::new()
+        .set_bold()
+        .set_font_size(9.0)
+        .set_border(FormatBorder::Thin);
+    let th_fmt = Format::new()
+        .set_bold()
+        .set_font_size(9.0)
+        .set_align(FormatAlign::Center)
+        .set_align(FormatAlign::VerticalCenter)
+        .set_text_wrap()
+        .set_border(FormatBorder::Thin);
+    let td_center_fmt = Format::new()
+        .set_font_size(9.0)
+        .set_align(FormatAlign::Center)
+        .set_align(FormatAlign::VerticalCenter)
+        .set_border(FormatBorder::Thin);
+    let td_name_fmt = Format::new()
+        .set_bold()
+        .set_font_size(9.0)
+        .set_align(FormatAlign::VerticalCenter)
+        .set_border(FormatBorder::Thin);
+
+    let total_pages = data.attendees.len().div_ceil(21).max(1);
+    for page_idx in 0..total_pages {
+        let ws = wb.add_worksheet();
+        let sheet_name = if total_pages == 1 {
+            "FOR99".to_string()
+        } else {
+            format!("FOR99 ({})", page_idx + 1)
+        };
+        ws.set_name(&sheet_name)
+            .map_err(|e| AppError::Internal(e.into()))?;
+
+        let _ = ws.set_column_width(0, 6.0);
+        let _ = ws.set_column_width(1, 38.0);
+        let _ = ws.set_column_width(2, 12.0);
+        let _ = ws.set_column_width(3, 24.0);
+        let _ = ws.set_column_width(4, 14.0);
+        let _ = ws.set_column_width(5, 14.0);
+
+        let _ = ws.set_row_height(0, 34.0);
+        let _ = ws.write_string_with_format(0, 0, "BA", &title_fmt);
+        let _ = ws.merge_range(0, 1, 0, 5, "Sumario y Registro de presencias", &title_fmt);
+
+        let _ = ws.write_string_with_format(2, 0, "Identificación Curso", &sec_fmt);
+        let _ = ws.merge_range(
+            3,
+            0,
+            3,
+            3,
+            &format!("Curso: {}", data.course_name.to_uppercase()),
+            &box_val_fmt,
+        );
+        let _ = ws.merge_range(3, 4, 3, 5, "Registro:", &box_lbl_fmt);
+
+        let _ =
+            ws.write_string_with_format(4, 0, format!("Fecha: {}", data.date_label), &box_lbl_fmt);
+        let _ = ws.write_string_with_format(
+            4,
+            1,
+            format!("De las: {} hasta las {}", data.start_time, data.end_time),
+            &box_lbl_fmt,
+        );
+        let _ = ws.merge_range(
+            4,
+            2,
+            4,
+            3,
+            &format!("Lugar: {}", data.location.to_uppercase()),
+            &box_lbl_fmt,
+        );
+        let _ = ws.merge_range(4, 4, 4, 5, "Duración: 1 H.", &box_lbl_fmt);
+
+        let _ = ws.write_string_with_format(5, 0, "N.º Acción:", &box_lbl_fmt);
+        let _ = ws.merge_range(
+            5,
+            1,
+            5,
+            3,
+            &format!("Formador: {}", data.trainer.to_uppercase()),
+            &box_lbl_fmt,
+        );
+        let _ = ws.merge_range(5, 4, 5, 5, "Duración Total: 1 H.", &box_lbl_fmt);
+
+        let _ = ws.write_string_with_format(7, 0, "Sumario", &sec_fmt);
+        let _ = ws.set_row_height(8, 30.0);
+        let _ = ws.merge_range(8, 0, 8, 5, &data.summary, &box_lbl_fmt);
+
+        let _ = ws.write_string_with_format(10, 0, "Formandos", &sec_fmt);
+        let _ = ws.set_row_height(11, 18.0);
+        let _ = ws.set_row_height(12, 26.0);
+        let _ = ws.merge_range(11, 0, 12, 0, "Pos.", &th_fmt);
+        let _ = ws.merge_range(11, 1, 12, 1, "Nombre del formando", &th_fmt);
+        let _ = ws.merge_range(11, 2, 12, 2, "Número", &th_fmt);
+        let _ = ws.merge_range(11, 3, 12, 3, "Firma del formando", &th_fmt);
+        let _ = ws.merge_range(
+            11,
+            4,
+            11,
+            5,
+            "En este momento, estoy (márquelo con una cruz):",
+            &th_fmt,
+        );
+        let _ = ws.write_string_with_format(12, 4, "Dentro del horario de trabajo", &th_fmt);
+        let _ = ws.write_string_with_format(12, 5, "Fuera del horario de trabajo", &th_fmt);
+
+        let start_idx = page_idx * 21;
+        for row_i in 0..21 {
+            let r = 13 + row_i as u32;
+            let _ = ws.set_row_height(r, 20.0);
+            let pos = start_idx + row_i + 1;
+            let _ = ws.write_string_with_format(r, 0, pos.to_string(), &td_center_fmt);
+            let att_idx = start_idx + row_i;
+            if let Some(att) = data.attendees.get(att_idx) {
+                let _ =
+                    ws.write_string_with_format(r, 1, att.full_name.to_uppercase(), &td_name_fmt);
+                let _ = ws.write_string_with_format(r, 2, &att.personal_code, &td_center_fmt);
+                let _ = ws.write_string_with_format(r, 3, "", &td_center_fmt);
+                if let Some(raw_sig) = att.signature_bytes.as_deref() {
+                    let trimmed = trim_signature_png(raw_sig);
+                    let sig_buf = trimmed.as_deref().unwrap_or(raw_sig);
+                    if let Ok(img) = XlsxImage::new_from_buffer(sig_buf) {
+                        let _ = ws.insert_image_fit_to_cell(r, 3, &img, true);
+                    }
+                }
+                let _ = ws.write_string_with_format(
+                    r,
+                    4,
+                    if att.within_working_hours { "X" } else { "" },
+                    &td_center_fmt,
+                );
+                let _ = ws.write_string_with_format(
+                    r,
+                    5,
+                    if !att.within_working_hours { "X" } else { "" },
+                    &td_center_fmt,
+                );
+            } else {
+                for c in 1..6 {
+                    let _ = ws.write_string_with_format(r, c, "", &td_center_fmt);
+                }
+            }
+        }
+
+        let _ =
+            ws.write_string_with_format(35, 0, "Observaciones / Registro de incidencias", &sec_fmt);
+        let _ = ws.set_row_height(36, 30.0);
+        let _ = ws.merge_range(36, 0, 36, 5, &data.observations, &box_lbl_fmt);
+
+        let _ = ws.set_row_height(38, 28.0);
+        let _ = ws.merge_range(
+            38,
+            0,
+            38,
+            1,
+            &format!("Fecha: {}", data.date_label),
+            &box_val_fmt,
+        );
+        let _ = ws.merge_range(
+            38,
+            2,
+            38,
+            5,
+            &format!("Formador: {}", data.trainer.to_uppercase()),
+            &box_val_fmt,
+        );
+        if let Some(raw_tsig) = data.trainer_signature.as_deref() {
+            let trimmed = trim_signature_png(raw_tsig);
+            let sig_buf = trimmed.as_deref().unwrap_or(raw_tsig);
+            if let Ok(img) = XlsxImage::new_from_buffer(sig_buf) {
+                let _ = ws.insert_image_fit_to_cell(38, 4, &img, true);
+            }
+        }
+        let _ = ws.write_string_with_format(40, 0, "FOR 99 HRS 103 (es)", &sec_fmt);
+    }
+
+    wb.save_to_buffer()
+        .map_err(|e| AppError::Internal(e.into()))
 }
 
 fn build_official_sheet_filename(
