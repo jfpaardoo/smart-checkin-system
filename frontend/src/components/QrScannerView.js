@@ -43,7 +43,7 @@ export default function QrScannerView({
           onError?.(err);
         }}
         sound={false}
-        scanDelay={500}
+        scanDelay={250}
         components={{ finder: true, torch: true, zoom: false }}
         styles={{
           container: { width: '100%', height: '100%' },
