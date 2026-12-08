@@ -1,6 +1,6 @@
-# Migración del Backend a Rust (Axum + SQLx + Tokio) — Rama `feat/v2.0.0` (Fases 1–8)
+# Migración del Backend a Rust (Axum + SQLx + Tokio) — Rama `feat/v2.0.0` (Fases 1–9: Paridad Completa de API)
 
-Este documento describe la arquitectura, el alcance implementado en las **Fases 1–8** y la hoja de ruta para migrar progresivamente el backend de **Distribution Academy (Smart Check-in System)** desde Spring Boot 3.5 / Java 21 hacia **Rust (Axum 0.8 + SQLx 0.8 + Tokio 1)** en [backend-rs/](../../backend-rs/).
+Este documento describe la arquitectura, el alcance implementado en las **Fases 1–9** (**100 % de paridad** de los 17 `*Controller.java` + Actuator + STOMP WebSocket) y la lista de comprobación previa al corte en producción desde Spring Boot 3.5 / Java 21 hacia **Rust (Axum 0.8 + SQLx 0.8 + Tokio 1)** en [backend-rs/](../../backend-rs/).
 
 ---
 
@@ -38,7 +38,7 @@ Ejecutado en contenedor `rust:1-bookworm` conectado a `postgres:15` con todas la
 
 - `cargo fmt --check`: **0 diffs**.
 - `cargo clippy --all-targets -- -D warnings`: **0 warnings**.
-- **Tests unitarios + vectores Java (`jshell`):** **41 passed, 0 failed**:
+- **Tests unitarios + vectores Java (`jshell`):** **43 passed, 0 failed**:
   - Descifrado en Rust de un vector AES-256-GCM `v1:...` cifrado directamente en Java 21 (`jshell`).
   - Validación en Rust de un JWT `HS256` firmado manualmente con `javax.crypto.Mac` en Java 21 (`jshell`) + selección automática de algoritmo por longitud de clave.
   - Verificación en Rust del hash BCrypt semilla `$2a$10$...` de `admin1` en `V1__init_schema.sql` / `data-postgres.sql`.
@@ -51,7 +51,8 @@ Ejecutado en contenedor `rust:1-bookworm` conectado a `postgres:15` con todas la
   - Detección de configuración/placeholders para correo transaccional HTTPS vía Brevo (`mail.rs`).
   - Estado OAuth2 de un solo uso con protección *open-redirect* (SEC-04), escritura PKZIP con CRC-32 y cifrado `urlencoding` (`routes::cloud_settings`).
   - Verificación criptográfica WebAuthn FIDO2/Passkey con `p256` (claves SPKI DER, SEC1 y COSE_Key CBOR, hashes RP ID, flags UP/UV, firmas DER y P1363 IEEE y desafíos de un solo uso) (`routes::webauthn`).
-- **Tests de integración (`tests/api.rs` contra PostgreSQL 15):** **1 suite E2E passed, 0 failed** (31.93s; cubriendo Fases 1–8: `/actuator/health`, `signin`/`signup`/`logout`/`verify-2fa`/`validate`/`captcha-config`/`forgot-password`/`reset-password`, `/companies` CRUD completo, `/users/me`, `/users/me/formations`, sesiones activas `/users/me/sessions*`, ciclo completo `2fa/*`, CRUD + paginación/aprobación de `/users*`, anonimización RGPD `GDPR_DEL_`, CRUD multipart `/formations*`, publicación, check-in, checkout QR + firma PNG, descargas `FOR_99`, cierre, `calendar.ics`, `/totp/{current,regenerate}`, `/checkins/**`, `/ws/ticket`, `/signatures/{fileName}`, `/certificates/attendance/{id}`, `/exports/**`, `/audit/{,verify-integrity,csv}`, `/push/{vapid-key,subscribe,unsubscribe}`, `/cloud-settings/**` con cifrado AES-GCM v1 + enmascarado + estado OAuth de un solo uso, y `/auth/webauthn/**` con registro/login criptográfico real ECDSA P-256 + anti-clonado `signCount`).
+  - Agregaciones de jornada con rectificación de salida y redondeo/acotación de tasas de asistencia (`routes::analytics`).
+- **Tests de integración (`tests/api.rs` contra PostgreSQL 15):** **1 suite E2E passed, 0 failed** (34.94s; cubriendo Fases 1–9: `/actuator/health`, `signin`/`signup`/`logout`/`verify-2fa`/`validate`/`captcha-config`/`forgot-password`/`reset-password`, `/companies` CRUD completo, `/users/me`, `/users/me/formations`, sesiones activas `/users/me/sessions*`, ciclo completo `2fa/*`, CRUD + paginación/aprobación de `/users*`, anonimización RGPD `GDPR_DEL_`, CRUD multipart `/formations*`, publicación, check-in, checkout QR + firma PNG, descargas `FOR_99`, cierre, `calendar.ics`, `/totp/{current,regenerate}`, `/checkins/**`, `/ws/ticket`, `/signatures/{fileName}`, `/certificates/attendance/{id}`, `/exports/**`, `/audit/{,verify-integrity,csv}`, `/push/{vapid-key,subscribe,unsubscribe}`, `/cloud-settings/**` con cifrado AES-GCM v1 + enmascarado + estado OAuth de un solo uso + verificación del snapshot `build_backup_json` contra PostgreSQL 15, `/auth/webauthn/**` con registro/login criptográfico real ECDSA P-256 + anti-clonado `signCount`, y `/analytics/**`).
 
 ---
 
@@ -87,7 +88,7 @@ Nota: De los **17** archivos `*Controller.java` existentes en Spring Boot, [Exce
 | **Audit** (`AuditController`) | `GET /api/v1/audit`, `/verify-integrity`, `/csv` | **Portado** | Cadena SHA-256 + HMAC (`AUDIT_HMAC_SECRET`), `pg_advisory_xact_lock`, difusión WS y escape CSV CWE-1236 |
 | **Push** (`PushNotificationController`) | `GET /api/v1/push/vapid-key`, `POST /subscribe`, `/unsubscribe` | **Portado** | Clave pública VAPID, transferencia y deduplicación por `endpoint` |
 | **Cloud Settings** (`CloudSettingsRestController`) | 6 endpoints `/api/v1/cloud-settings/**` (`GET`/`POST`, `/backup`, `/oauth/authorize-url`, `/oauth/callback`, `/disconnect`) | **Portado** | Cifrado AES-GCM v1 en secretos/tokens, enmascarado `********`/`CONNECTED`, estado OAuth un solo uso SEC-04 y backup ZIP hacia OneDrive |
-| **Analytics** (`AnalyticsRestController`) | 4 endpoints `/api/v1/analytics/**` | Pendiente | Fase 9 |
+| **Analytics** (`AnalyticsRestController`) | 4 endpoints `/api/v1/analytics/**` (`/`, `/users`, `/users/{userId}`, `/formations`) | **Portado** | Estadísticas diarias (últimos 30 días + síntesis de hoy), métricas batch de usuarios sin N+1, detalles de asistencia y tasas de formación |
 
 ---
 
@@ -97,9 +98,9 @@ Antes de sustituir a Spring Boot en producción por `smartcheckin-api`, deberán
 
 - **V2 / V3 Autenticación y Gestión de Sesiones (portado en Fases 1, 2, 7 y 8):** WebAuthn FIDO2/Passkeys con verificación ECDSA P-256, listado/revocación de sesiones de usuario y verificación HaveIBeenPwned (k-anonimato SHA-1) en registro y cambio de contraseña.
 - **V4 / V13 Control de Acceso y Rate Limiting:** añadir capa de rate limiting por IP (`tower-governor` o equivalente) equivalente a `RateLimitFilter.java` en endpoints sensibles (`/signin`, `/verify-2fa`, `/qr-fichaje`).
-- **V8 / RGPD Privacidad y Derecho al Olvido:** portar anonimización `GDPR_DEL_` (`DELETE /api/v1/users/me`), exportación portable RGPD (`GET /api/v1/exports/me/export`), y retención/purga automática de tokens expirados y logs.
-- **V10 / Trazabilidad Criptográfica (portado en Fase 6):** cadena de hashes SHA-256 + firma HMAC-SHA256 en `audit_logs` con bloqueo transaccional y separación de dominios `AUDIT_HMAC_SECRET != JWT_SECRET`, pendiente de completar detección de anomalías y retención programada.
-- **Seguridad HTTP y Cookies (ya implementado en Fase 1):** cabeceras `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` condicional, cookies `HttpOnly` + `SameSite=Lax`. Nota: la protección CSRF doble cookie (`XSRF-TOKEN`) para clientes cookie en rutas de mutación deberá activarse al portar los endpoints de escritura.
+- **V8 / RGPD Privacidad y Derecho al Olvido (portado en Fases 2 y 5):** anonimización `GDPR_DEL_` (`DELETE /api/v1/users/me`), exportación portable RGPD (`GET /api/v1/exports/me/export`); queda pendiente programar tareas periódicas (*background cleanup*) de retención y purga de tokens expirados/logs fuera del ciclo Java.
+- **V10 / Trazabilidad Criptográfica (portado en Fase 6):** cadena de hashes SHA-256 + firma HMAC-SHA256 en `audit_logs` con bloqueo transaccional y separación de dominios `AUDIT_HMAC_SECRET != JWT_SECRET`, pendiente de completar detección de anomalías automatizada en background y retención programada.
+- **Seguridad HTTP y Cookies (portado en Fase 1):** cabeceras `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` condicional, cookies `HttpOnly` + `SameSite=Lax`. Nota antes del corte en producción: activar protección CSRF doble cookie (`XSRF-TOKEN`) en rutas de mutación autenticadas por cookie y completar la re-certificación formal de [OWASP_ASVS_v4_Matrix.md](../OWASP_ASVS_v4_Matrix.md) y [DPIA_RGPD_Assessment.md](../DPIA_RGPD_Assessment.md) antes de cambiar el *upstream* en Nginx (`:8080` → `:8081`).
 
 ---
 
@@ -113,4 +114,4 @@ Antes de sustituir a Spring Boot en producción por `smartcheckin-api`, deberán
 6. **Fase 6 — Audit (Completada):** cadena criptográfica `audit_logs` (SHA-256 + HMAC-SHA256 compatible con Java), `GET /api/v1/audit` (listado/paginado/filtros), `/verify-integrity`, `/csv` (CWE-1236), difusión WS en `/topic/audit` y ganchos transversales en `auth`, `users`, `formations` y `checkins`.
 7. **Fase 7 — Push, Auth completo & Companies CRUD (Completada):** `/api/v1/push/{vapid-key,subscribe,unsubscribe}`, registro `/signup` con aprobación y HIBP, `/captcha-config`, recuperación `/forgot-password` + `/reset-password` vía Brevo HTTPS (`mail.rs`) y CRUD completo de `/api/v1/companies/**`.
 8. **Fase 8 — Cloud Settings & WebAuthn Passkeys (Completada):** configuración OneDrive con cifrado AES-GCM v1 y enmascarado, flujo OAuth2 SEC-04, backups ZIP a OneDrive, y autenticación biométrica WebAuthn/Passkeys FIDO2 con verificación criptográfica P-256 y anti-clonado `signCount`.
-9. **Fase 9 — Analytics & Retirada de Spring Boot:** agregaciones analíticas, pruebas E2E completas, actualización de matrices [OWASP_ASVS_v4_Matrix.md](../OWASP_ASVS_v4_Matrix.md) y [DPIA_RGPD_Assessment.md](../DPIA_RGPD_Assessment.md), y corte de tráfico en Nginx.
+9. **Fase 9 — Analytics y Paridad API Completa (Completada):** los 4 endpoints de `/api/v1/analytics/**`, corrección del esquema de respaldo JSON en `cloud_settings`, paridad completa de variables de entorno para el perfil `rust` en [docker-compose.yml](../../docker-compose.yml) y verificación E2E de todos los controladores REST. Pendiente únicamente el endurecimiento operativo final antes del corte de Nginx (rate limiting con `tower-governor`, CSRF doble cookie para clientes navegador, tareas programadas de limpieza/estadísticas diarias y actualización formal de [OWASP_ASVS_v4_Matrix.md](../OWASP_ASVS_v4_Matrix.md) y [DPIA_RGPD_Assessment.md](../DPIA_RGPD_Assessment.md)).

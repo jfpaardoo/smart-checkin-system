@@ -98,6 +98,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(routes::push::router())
         .merge(routes::cloud_settings::router())
         .merge(routes::webauthn::router())
+        .merge(routes::analytics::router())
         .merge(ws::router())
         .with_state(state)
         .layer(headers::x_frame_options_layer())

@@ -6,7 +6,7 @@ use axum::{
     Json, Router,
 };
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
-use chrono::{NaiveDate, NaiveDateTime, Utc};
+use chrono::{NaiveDateTime, Utc};
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -647,9 +647,9 @@ struct BackupCompanyRow {
 struct BackupUserRow {
     id: i32,
     username: String,
-    email: String,
-    first_name: String,
-    last_name: String,
+    email: Option<String>,
+    first_name: Option<String>,
+    last_name: Option<String>,
     personal_code: Option<String>,
     authority: Option<i32>,
     company_id: Option<i32>,
@@ -660,12 +660,12 @@ struct BackupUserRow {
 #[serde(rename_all = "camelCase")]
 struct BackupFormationRow {
     id: i32,
-    title: String,
+    name: String,
     description: Option<String>,
-    date: NaiveDate,
+    formation_date: Option<NaiveDateTime>,
     trainer: Option<String>,
-    status: String,
-    is_published: Option<bool>,
+    status: Option<String>,
+    is_closed: Option<bool>,
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -674,16 +674,15 @@ struct BackupAttendanceRow {
     id: i32,
     formation_id: i32,
     user_id: i32,
-    attended: bool,
-    status: Option<String>,
-    check_in_time: Option<NaiveDateTime>,
-    check_out_time: Option<NaiveDateTime>,
+    check_in_date: Option<NaiveDateTime>,
+    check_out_date: Option<NaiveDateTime>,
+    signature: Option<String>,
 }
 
 #[derive(Debug, Serialize, FromRow)]
 #[serde(rename_all = "camelCase")]
 struct BackupAuditRow {
-    id: i64,
+    id: i32,
     action: String,
     username: String,
     details: Option<String>,
@@ -697,15 +696,13 @@ struct BackupAuditRow {
 struct BackupCheckinRow {
     id: i32,
     user_id: i32,
-    #[sqlx(rename = "type")]
-    #[serde(rename = "type")]
-    checkin_type: String,
-    timestamp: NaiveDateTime,
-    status: Option<String>,
-    formation_id: Option<i32>,
+    check_in_type: String,
+    check_in_date: Option<NaiveDateTime>,
+    is_auto_checkout: Option<bool>,
+    is_rectified: Option<bool>,
 }
 
-async fn build_backup_json(pool: &PgPool) -> Result<String, anyhow::Error> {
+pub async fn build_backup_json(pool: &PgPool) -> Result<String, anyhow::Error> {
     let companies = sqlx::query_as::<_, BackupCompanyRow>(
         "SELECT id, name, description, address, latitude, longitude, radius_meters FROM companies ORDER BY id ASC",
     )
@@ -717,12 +714,12 @@ async fn build_backup_json(pool: &PgPool) -> Result<String, anyhow::Error> {
     .fetch_all(pool)
     .await?;
     let formations = sqlx::query_as::<_, BackupFormationRow>(
-        "SELECT id, title, description, date, trainer, status, is_published FROM formations ORDER BY id ASC",
+        "SELECT id, name, description, formation_date, trainer, status, is_closed FROM formations ORDER BY id ASC",
     )
     .fetch_all(pool)
     .await?;
     let attendances = sqlx::query_as::<_, BackupAttendanceRow>(
-        "SELECT id, formation_id, user_id, attended, status, check_in_time, check_out_time FROM formation_attendances ORDER BY id ASC",
+        "SELECT id, formation_id, user_id, check_in_date, check_out_date, signature FROM formation_attendances ORDER BY id ASC",
     )
     .fetch_all(pool)
     .await?;
@@ -732,7 +729,7 @@ async fn build_backup_json(pool: &PgPool) -> Result<String, anyhow::Error> {
     .fetch_all(pool)
     .await?;
     let checkins = sqlx::query_as::<_, BackupCheckinRow>(
-        "SELECT id, user_id, type, timestamp, status, formation_id FROM checkins ORDER BY id ASC",
+        "SELECT id, user_id, check_in_type, check_in_date, is_auto_checkout, is_rectified FROM checkins ORDER BY id ASC",
     )
     .fetch_all(pool)
     .await?;

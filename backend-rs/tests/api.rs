@@ -540,6 +540,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
     run_phase6_tests(&state, &app).await;
     run_phase7_tests(&state, &app).await;
     run_phase8_tests(&state, &app).await;
+    run_phase9_tests(&state, &app).await;
     run_phase2_tests(app).await;
     let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
@@ -4296,6 +4297,344 @@ async fn run_phase8_tests(state: &AppState, app: &axum::Router) {
         .await
         .unwrap();
     sqlx::query("DELETE FROM user_passkeys")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM audit_logs")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+}
+
+async fn run_phase9_tests(state: &AppState, app: &axum::Router) {
+    let admin_jwt = signin_bearer(app, "rust_admin", "Password123!").await;
+    let (_emp2fa_id, emp_jwt) = signin_rust_2fa_cookie(app).await;
+
+    // 1. RBAC: EMPLOYEE cannot access any /api/v1/analytics endpoint
+    for uri in [
+        "/api/v1/analytics",
+        "/api/v1/analytics/users",
+        "/api/v1/analytics/users/1",
+        "/api/v1/analytics/formations",
+    ] {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(uri)
+                    .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::FORBIDDEN);
+    }
+
+    // 2. GET /api/v1/analytics (default + historical date range + today synthesized + invalid date 400)
+    let today = chrono::Utc::now().date_naive();
+    let d1 = today - chrono::Duration::days(5);
+    let d2 = today - chrono::Duration::days(2);
+    sqlx::query("DELETE FROM platform_statistics WHERE date IN ($1, $2)")
+        .bind(d1)
+        .bind(d2)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO platform_statistics (date, total_users, total_checkins, active_formations, average_hours_per_employee, formation_attendance_rate) VALUES ($1, 10, 42, 3, 7.5, 85.0), ($2, 12, 55, 4, 8.0, 92.5)",
+    )
+    .bind(d1)
+    .bind(d2)
+    .execute(&state.pool)
+    .await
+    .unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/analytics")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, default_stats) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let default_arr = default_stats.as_array().unwrap();
+    assert!(!default_arr.is_empty());
+    assert_eq!(default_arr[0]["date"], today.to_string());
+    assert_eq!(default_arr[0]["activeFormations"], 4);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/analytics?startDate={d1}&endDate={d2}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, range_stats) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let range_arr = range_stats.as_array().unwrap();
+    assert_eq!(range_arr.len(), 3);
+    assert_eq!(range_arr[1]["date"], d1.to_string());
+    assert_eq!(range_arr[1]["totalCheckins"], 42);
+    assert_eq!(range_arr[2]["date"], d2.to_string());
+    assert_eq!(range_arr[2]["totalCheckins"], 55);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/analytics?startDate=not-a-date&endDate=2026-01-01")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // 3. GET /api/v1/analytics/users, /users/{id}, and /formations
+    let emp_auth_id: i32 =
+        sqlx::query_scalar("SELECT id FROM authorities WHERE authority = 'EMPLOYEE'")
+            .fetch_one(&state.pool)
+            .await
+            .unwrap();
+    let comp_id: i32 = sqlx::query_scalar("SELECT id FROM companies ORDER BY id ASC LIMIT 1")
+        .fetch_one(&state.pool)
+        .await
+        .unwrap();
+
+    let pw_hash = password::hash_password("Password123!").unwrap();
+    let p9_user = format!("phase9_emp_{}", Uuid::new_v4().simple());
+    let p9_email = format!("{p9_user}@test.local");
+    let p9_uid: i32 = sqlx::query_scalar(
+        "INSERT INTO appusers (username, email, password, authority, personal_code, first_name, last_name, is_working, is_approved, failed_login_attempts, company_id, locator) VALUES ($1, $2, $3, $4, '9909', 'Carlos', 'Analytics', TRUE, TRUE, 0, $5, 'ALMACEN_SUR') RETURNING id",
+    )
+    .bind(&p9_user)
+    .bind(&p9_email)
+    .bind(&pw_hash)
+    .bind(emp_auth_id)
+    .bind(comp_id)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+
+    let dt_in = chrono::NaiveDate::from_ymd_opt(2026, 6, 1)
+        .unwrap()
+        .and_hms_opt(8, 0, 0)
+        .unwrap();
+    let dt_out_orig = chrono::NaiveDate::from_ymd_opt(2026, 6, 1)
+        .unwrap()
+        .and_hms_opt(12, 0, 0)
+        .unwrap();
+    let dt_out_rect = chrono::NaiveDate::from_ymd_opt(2026, 6, 1)
+        .unwrap()
+        .and_hms_opt(12, 30, 0)
+        .unwrap();
+
+    sqlx::query(
+        "INSERT INTO checkins (user_id, check_in_date, check_in_type, is_auto_checkout, is_rectified) VALUES ($1, $2, 'ENTRADA', FALSE, FALSE)",
+    )
+    .bind(p9_uid)
+    .bind(dt_in)
+    .execute(&state.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO checkins (user_id, check_in_date, check_in_type, is_auto_checkout, is_rectified, rectified_checkout_date) VALUES ($1, $2, 'SALIDA', TRUE, TRUE, $3)",
+    )
+    .bind(p9_uid)
+    .bind(dt_out_orig)
+    .bind(dt_out_rect)
+    .execute(&state.pool)
+    .await
+    .unwrap();
+
+    let f1_id: i32 = sqlx::query_scalar(
+        "INSERT INTO formations (name, description, formation_date, trainer, status, is_closed, created_at, updated_at) VALUES ('Seguridad PRL 9', 'Desc 1', $1, 'Trainer A', 'ACTIVE', FALSE, NOW(), NOW()) RETURNING id",
+    )
+    .bind(dt_in)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    let f2_id: i32 = sqlx::query_scalar(
+        "INSERT INTO formations (name, description, formation_date, trainer, status, is_closed, created_at, updated_at) VALUES ('Calidad ISO 9', 'Desc 2', $1, 'Trainer B', 'ACTIVE', FALSE, NOW(), NOW()) RETURNING id",
+    )
+    .bind(dt_out_orig)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+
+    let f1_out = chrono::NaiveDate::from_ymd_opt(2026, 6, 1)
+        .unwrap()
+        .and_hms_opt(9, 30, 0)
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO formation_attendances (formation_id, user_id, check_in_date, check_out_date, signature, within_working_hours) VALUES ($1, $2, $3, $4, 'sig_p9.png', TRUE)",
+    )
+    .bind(f1_id)
+    .bind(p9_uid)
+    .bind(dt_in)
+    .bind(f1_out)
+    .execute(&state.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO formation_attendances (formation_id, user_id, check_in_date, within_working_hours) VALUES ($1, $2, $3, TRUE)",
+    )
+    .bind(f2_id)
+    .bind(p9_uid)
+    .bind(dt_in)
+    .execute(&state.pool)
+    .await
+    .unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/analytics/users?search={p9_user}&companyId={comp_id}"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, users_analytics) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let ua_arr = users_analytics.as_array().unwrap();
+    assert_eq!(ua_arr.len(), 1);
+    assert_eq!(ua_arr[0]["userId"], p9_uid);
+    assert_eq!(ua_arr[0]["totalCheckins"], 2);
+    assert_eq!(ua_arr[0]["totalWorkMinutes"], 270);
+    assert_eq!(ua_arr[0]["formationsAssigned"], 2);
+    assert_eq!(ua_arr[0]["formationsAttended"], 2);
+    assert_eq!(ua_arr[0]["formationsCompleted"], 1);
+    assert_eq!(ua_arr[0]["attendancePercentage"], 100.0);
+    assert_eq!(ua_arr[0]["totalFormationMinutes"], 90);
+
+    // Verify ADMIN is excluded from /analytics/users
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/analytics/users?search=rust_admin")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, admin_excluded) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(admin_excluded.as_array().unwrap().is_empty());
+
+    // Single user detail + 404 check
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/analytics/users/{p9_uid}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, user_detail) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(user_detail["totalWorkMinutes"], 270);
+    let details = user_detail["formationDetails"].as_array().unwrap();
+    assert_eq!(details.len(), 2);
+    assert!(details.iter().any(|d| d["formationId"] == f1_id
+        && d["status"] == "COMPLETED"
+        && d["durationMinutes"] == 90
+        && d["hasSignature"] == true));
+    assert!(details.iter().any(|d| d["formationId"] == f2_id
+        && d["status"] == "IN_PROGRESS"
+        && d["hasSignature"] == false));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/analytics/users/999999")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::NOT_FOUND);
+
+    // Formation analytics endpoint
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/analytics/formations")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let (status, _, form_analytics) = read_json(res).await;
+    assert_eq!(status, StatusCode::OK);
+    let f_arr = form_analytics.as_array().unwrap();
+    let f1_entry = f_arr.iter().find(|f| f["formationId"] == f1_id).unwrap();
+    assert_eq!(f1_entry["totalAttended"], 1);
+    assert!(f1_entry["totalExpected"].as_i64().unwrap() >= 1);
+    assert!(f1_entry["attendancePercentage"].as_f64().unwrap() <= 100.0);
+
+    // 4. Verify cloud_settings::build_backup_json executes cleanly against PostgreSQL 15
+    let backup_str = smartcheckin_api::routes::cloud_settings::build_backup_json(&state.pool)
+        .await
+        .expect("build_backup_json should query live schema cleanly");
+    let backup_val: Value = serde_json::from_str(&backup_str).unwrap();
+    assert!(backup_val["companies"].is_array());
+    assert!(backup_val["users"].is_array());
+    assert!(backup_val["formations"].is_array());
+    assert!(backup_val["attendances"].is_array());
+    assert!(backup_val["auditLogs"].is_array());
+    assert!(backup_val["checkins"].is_array());
+
+    // Cleanup Phase 9 fixtures before Phase 2 tests run
+    sqlx::query("DELETE FROM formation_attendances WHERE formation_id IN ($1, $2)")
+        .bind(f1_id)
+        .bind(f2_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM formations WHERE id IN ($1, $2)")
+        .bind(f1_id)
+        .bind(f2_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM checkins WHERE user_id = $1")
+        .bind(p9_uid)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM appusers WHERE id = $1")
+        .bind(p9_uid)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM platform_statistics WHERE date IN ($1, $2)")
+        .bind(d1)
+        .bind(d2)
         .execute(&state.pool)
         .await
         .unwrap();
