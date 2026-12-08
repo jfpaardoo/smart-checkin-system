@@ -4,6 +4,7 @@ import preact from '@preact/preset-vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 
 const isAnalyze = process.env.ANALYZE === 'true';
+const apiTarget = process.env.VITE_API_TARGET || 'http://localhost:8080';
 
 export default defineConfig(({ mode }) => {
   const isTest = mode === 'test';
@@ -92,20 +93,20 @@ export default defineConfig(({ mode }) => {
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: apiTarget,
         changeOrigin: true,
       },
       '/ws': {
-        target: 'http://localhost:8080',
+        target: apiTarget,
         ws: true,
         changeOrigin: true,
       },
       '/swagger-ui': {
-        target: 'http://localhost:8080',
+        target: apiTarget,
         changeOrigin: true,
       },
       '/v3': {
-        target: 'http://localhost:8080',
+        target: apiTarget,
         changeOrigin: true,
       },
     },

@@ -123,9 +123,14 @@ impl AppConfig {
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "defaultPublicKey".to_string());
 
-        let captcha_site_key = env::var("CAPTCHA_SITE_KEY")
+        let captcha_site_key = env::var("REACT_APP_CAPTCHA_SITE_KEY")
             .ok()
             .filter(|s| !s.trim().is_empty())
+            .or_else(|| {
+                env::var("CAPTCHA_SITE_KEY")
+                    .ok()
+                    .filter(|s| !s.trim().is_empty())
+            })
             .unwrap_or_else(|| "1x00000000000000000000AA".to_string());
 
         let frontend_url = env::var("FRONTEND_URL")
