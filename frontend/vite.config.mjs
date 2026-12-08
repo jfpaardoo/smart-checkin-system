@@ -1,11 +1,13 @@
 import { defineConfig } from 'vitest/config';
 import { transformWithEsbuild } from 'vite';
-import react from '@vitejs/plugin-react';
+import preact from '@preact/preset-vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 
 const isAnalyze = process.env.ANALYZE === 'true';
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const isTest = mode === 'test';
+  return {
   plugins: [
     {
       name: 'treat-js-files-as-jsx',
@@ -20,7 +22,7 @@ export default defineConfig(({ mode }) => ({
         });
       },
     },
-    react(),
+    preact({ reactAliasesEnabled: !isTest }),
     ...(isAnalyze
       ? [
           visualizer({
@@ -32,8 +34,24 @@ export default defineConfig(({ mode }) => ({
         ]
       : []),
   ],
+  resolve: {
+    dedupe: ['preact', 'preact/hooks', 'preact/compat', 'preact/jsx-runtime', 'preact/test-utils'],
+    ...(isTest ? { conditions: ['import', 'module', 'default'] } : {}),
+    alias: isTest
+      ? [
+          { find: /^@testing-library\/react$/, replacement: '@testing-library/preact' },
+          { find: /^use-sync-external-store\/shim$/, replacement: 'preact/compat' },
+        ]
+      : {
+          react: 'preact/compat',
+          'react-dom/client': 'preact/compat/client',
+          'react-dom': 'preact/compat',
+          'react/jsx-runtime': 'preact/jsx-runtime',
+          'react/jsx-dev-runtime': 'preact/jsx-runtime',
+        },
+  },
   envPrefix: ['VITE_', 'REACT_APP_'],
-  define: mode === 'test' ? undefined : {
+  define: isTest ? undefined : {
     global: 'globalThis',
   },
   optimizeDeps: {
@@ -53,6 +71,7 @@ export default defineConfig(({ mode }) => ({
           if (!id.includes('node_modules')) return;
           if (id.includes('/react/') || id.includes('\\react\\')
               || id.includes('/react-dom/') || id.includes('\\react-dom\\')
+              || id.includes('/preact/') || id.includes('\\preact\\')
               || id.includes('/react-router-dom/') || id.includes('\\react-router-dom\\')
               || id.includes('/react-router/') || id.includes('\\react-router\\')
               || id.includes('/scheduler/') || id.includes('\\scheduler\\')) {
@@ -98,5 +117,11 @@ export default defineConfig(({ mode }) => ({
     include: ['src/**/*.{test,spec}.{js,jsx,ts,tsx}'],
     exclude: ['node_modules/**', 'e2e/**', 'build/**'],
     css: true,
+    server: {
+      deps: {
+        inline: [/swr/, /use-sync-external-store/],
+      },
+    },
   },
-}));
+  };
+});
