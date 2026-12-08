@@ -39,7 +39,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "autoprefixer": "^10.5.4",
     "jsdom": "^26.1.0",
-    "msw": "^1.2.1",
+    "msw": "^3.0.9",
     "postcss": "^8.5.25",
     "prettier": "^3.4.2",
     "rollup-plugin-visualizer": "^7.3.0",
