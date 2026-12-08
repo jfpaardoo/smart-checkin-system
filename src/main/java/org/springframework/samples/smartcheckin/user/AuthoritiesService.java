@@ -24,10 +24,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@SuppressWarnings("null")
 public class AuthoritiesService {
 
-	private AuthoritiesRepository authoritiesRepository;
+	private final AuthoritiesRepository authoritiesRepository;
 
 	@Autowired
 	public AuthoritiesService(AuthoritiesRepository authoritiesRepository) {

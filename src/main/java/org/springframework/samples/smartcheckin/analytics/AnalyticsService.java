@@ -24,7 +24,6 @@ import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 @Service
-@SuppressWarnings("null")
 public class AnalyticsService {
 
     private final UserRepository userRepository;

@@ -37,7 +37,6 @@ import org.springframework.util.StopWatch;
  */
 @ManagedResource("smartcheckin:type=CallMonitor")
 @Aspect
-@SuppressWarnings("null")
 public class CallMonitoringAspect {
 
 	private boolean enabled = true;

@@ -18,7 +18,6 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.samples.smartcheckin.metrics.AppMetricsService;
 
 @ExtendWith(MockitoExtension.class)
-@SuppressWarnings("null")
 class AuditServiceTests {
 
     @Mock

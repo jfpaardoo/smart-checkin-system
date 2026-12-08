@@ -14,7 +14,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/push")
 @Slf4j
-@SuppressWarnings("null")
 public class PushNotificationController {
 
     private final PushSubscriptionRepository subscriptionRepository;

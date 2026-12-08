@@ -50,7 +50,7 @@ import io.qameta.allure.Owner;
 @Epic("Users & Admin Module")
 @Feature("Users Management")
 @Owner("DP1-tutors")
-@SuppressWarnings({"null", "java:S1075", "java:S6813", "java:S2068"})
+@SuppressWarnings({"java:S1075", "java:S6813", "java:S2068"})
 @WebMvcTest(controllers = UserRestController.class, excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = WebSecurityConfigurer.class), excludeAutoConfiguration = SecurityConfiguration.class)
 class UserControllerTests {
 

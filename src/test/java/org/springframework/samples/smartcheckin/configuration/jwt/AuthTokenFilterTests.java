@@ -10,12 +10,13 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.samples.smartcheckin.auth.session.UserSessionService;
 import org.springframework.samples.smartcheckin.configuration.services.UserDetailsServiceImpl;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 
-@SuppressWarnings("null")
 class AuthTokenFilterTests {
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
@@ -143,21 +144,24 @@ class AuthTokenFilterTests {
         verify(filterChain, times(1)).doFilter(request, response);
     }
 
-    @Test
-    void testShouldNotFilterAllPaths() {
-        assertFalse(authTokenFilter.shouldNotFilter(createRequestWithPath(null)));
-        assertTrue(authTokenFilter.shouldNotFilter(createRequestWithPath("/api/v1/auth/signin")));
-        assertTrue(authTokenFilter.shouldNotFilter(createRequestWithPath("/api/v1/auth/signup")));
-        assertTrue(authTokenFilter.shouldNotFilter(createRequestWithPath("/api/v1/auth/verify-2fa")));
-        assertTrue(authTokenFilter.shouldNotFilter(createRequestWithPath("/api/v1/auth/forgot-password")));
-        assertTrue(authTokenFilter.shouldNotFilter(createRequestWithPath("/api/v1/auth/reset-password")));
-        assertTrue(authTokenFilter.shouldNotFilter(createRequestWithPath("/api/v1/auth/webauthn/login/options")));
-        assertTrue(authTokenFilter.shouldNotFilter(createRequestWithPath("/actuator/health")));
-        assertTrue(authTokenFilter.shouldNotFilter(createRequestWithPath("/actuator/health/readiness")));
-        assertFalse(authTokenFilter.shouldNotFilter(createRequestWithPath("/actuator/prometheus")));
-        assertTrue(authTokenFilter.shouldNotFilter(createRequestWithPath("/ws/tracker")));
-        assertFalse(authTokenFilter.shouldNotFilter(createRequestWithPath("/api/v1/users")));
-        assertFalse(authTokenFilter.shouldNotFilter(createRequestWithPath("/api/v1/auth/webauthn/credentials")));
+    @ParameterizedTest
+    @CsvSource(nullValues = "NULL", value = {
+        "NULL, false",
+        "/api/v1/auth/signin, true",
+        "/api/v1/auth/signup, true",
+        "/api/v1/auth/verify-2fa, true",
+        "/api/v1/auth/forgot-password, true",
+        "/api/v1/auth/reset-password, true",
+        "/api/v1/auth/webauthn/login/options, true",
+        "/actuator/health, true",
+        "/actuator/health/readiness, true",
+        "/actuator/prometheus, false",
+        "/ws/tracker, true",
+        "/api/v1/users, false",
+        "/api/v1/auth/webauthn/credentials, false"
+    })
+    void testShouldNotFilterAllPaths(String path, boolean expected) {
+        assertEquals(expected, authTokenFilter.shouldNotFilter(createRequestWithPath(path)));
     }
 
     @Test

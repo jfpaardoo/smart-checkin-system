@@ -9,7 +9,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.context.request.WebRequest;
 
-@SuppressWarnings("null")
 class ExceptionHandlerControllerTests {
 
 	private ExceptionHandlerController controller;

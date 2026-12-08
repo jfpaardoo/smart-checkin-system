@@ -30,7 +30,6 @@ import org.springframework.samples.smartcheckin.notification.WebhookIntegrationS
 import org.springframework.samples.smartcheckin.totp.TotpService;
 
 @Service
-@SuppressWarnings("null")
 public class FormationService {
 
     private final FormationRepository formationRepository;

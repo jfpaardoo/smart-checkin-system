@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 
 @RestControllerAdvice
-@SuppressWarnings("null")
 public class ExceptionHandlerController {
 
 	private static final Logger logger = LoggerFactory.getLogger(ExceptionHandlerController.class);
@@ -27,13 +26,16 @@ public class ExceptionHandlerController {
 	@ExceptionHandler(Exception.class)
 	@ResponseStatus(value = HttpStatus.INTERNAL_SERVER_ERROR)
 	public ResponseEntity<ErrorMessage> globalExceptionHandler(Exception ex, WebRequest request) {
-		logger.error("Unhandled internal server error occurred for request [{}]: {}", request.getDescription(false), ex.getMessage(), ex);
+		String description = request.getDescription(false);
+		if (logger.isErrorEnabled()) {
+			logger.error("Unhandled internal server error occurred for request [{}]: {}", description, ex.getMessage(), ex);
+		}
 
 		ErrorMessage message = new ErrorMessage(
 				HttpStatus.INTERNAL_SERVER_ERROR.value(), 
 				LocalDateTime.now(ZoneId.systemDefault()), 
 				"Ha ocurrido un error interno en el servidor.",
-				request.getDescription(false));
+				description);
 
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
 				.contentType(MediaType.APPLICATION_JSON)

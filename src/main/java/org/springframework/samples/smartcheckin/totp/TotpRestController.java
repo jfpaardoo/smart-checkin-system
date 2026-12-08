@@ -22,7 +22,6 @@ import java.util.Optional;
 @RequestMapping("/api/v1/totp")
 @Tag(name = "TOTP", description = "The TOTP dynamic QR token API")
 @SecurityRequirement(name = "bearerAuth")
-@SuppressWarnings("null")
 public class TotpRestController {
 
     private final TotpService totpService;

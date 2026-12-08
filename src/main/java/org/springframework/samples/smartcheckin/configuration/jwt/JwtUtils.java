@@ -39,7 +39,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
 @Component
-@SuppressWarnings({ "java:S6466", "java:S2143", "java:S3077", "java:S1168", "null" })
+@SuppressWarnings({ "java:S6466", "java:S2143", "java:S3077", "java:S1168" })
 public class JwtUtils {
     private static final Logger logger = LoggerFactory.getLogger(JwtUtils.class);
 

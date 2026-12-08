@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.format.FormatterRegistry;
 
-@SuppressWarnings("null")
 class WebConfigTests {
 
 	@Test

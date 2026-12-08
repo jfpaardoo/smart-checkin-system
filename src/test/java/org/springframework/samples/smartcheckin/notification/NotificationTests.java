@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.samples.smartcheckin.exports.EmailService;
 
-@SuppressWarnings("null")
 class NotificationTests {
 
     private EmailService emailService;

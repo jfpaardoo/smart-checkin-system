@@ -2,13 +2,14 @@ package org.springframework.samples.smartcheckin.settings;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SuppressWarnings("null")
 class OAuthStateServiceTests {
 
     private OAuthStateService oAuthStateService;
@@ -44,32 +45,17 @@ class OAuthStateServiceTests {
         assertTrue(oAuthStateService.validateAndConsumeState("non-existent-state").isEmpty());
     }
 
-    @Test
-    void testOpenRedirectPreventionUsesCanonicalFallback() {
-        // Untrusted attacker origin
-        String state = oAuthStateService.generateState("adminUser", "https://evil-attacker.com");
-        Optional<OAuthStateService.OAuthStateItem> itemOpt = oAuthStateService.validateAndConsumeState(state);
-        
-        assertTrue(itemOpt.isPresent());
-        // Must fallback to configured frontend URL, NOT redirect to evil-attacker.com
-        assertEquals("http://localhost:3000/admin/cloud-settings", itemOpt.get().targetFrontendUrl());
-    }
-
-    @Test
-    void testAllowedOriginIsAccepted() {
-        String state = oAuthStateService.generateState("adminUser", "https://smart-checkin-system.onrender.com");
-        Optional<OAuthStateService.OAuthStateItem> itemOpt = oAuthStateService.validateAndConsumeState(state);
-        
-        assertTrue(itemOpt.isPresent());
-        assertEquals("https://smart-checkin-system.onrender.com/admin/cloud-settings", itemOpt.get().targetFrontendUrl());
-    }
-
-    @Test
-    void testWildcardPortOriginIsAccepted() {
-        String state = oAuthStateService.generateState("adminUser", "http://localhost:54112");
+    @ParameterizedTest
+    @CsvSource({
+        "https://evil-attacker.com, http://localhost:3000/admin/cloud-settings",
+        "https://smart-checkin-system.onrender.com, https://smart-checkin-system.onrender.com/admin/cloud-settings",
+        "http://localhost:54112, http://localhost:54112/admin/cloud-settings"
+    })
+    void testOriginValidationAndRedirectTarget(String requestedOrigin, String expectedTargetUrl) {
+        String state = oAuthStateService.generateState("adminUser", requestedOrigin);
         Optional<OAuthStateService.OAuthStateItem> itemOpt = oAuthStateService.validateAndConsumeState(state);
 
         assertTrue(itemOpt.isPresent());
-        assertEquals("http://localhost:54112/admin/cloud-settings", itemOpt.get().targetFrontendUrl());
+        assertEquals(expectedTargetUrl, itemOpt.get().targetFrontendUrl());
     }
 }

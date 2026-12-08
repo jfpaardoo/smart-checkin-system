@@ -20,7 +20,6 @@ import org.springframework.samples.smartcheckin.storage.SignatureStorageService;
 import org.springframework.samples.smartcheckin.totp.TotpService;
 import org.springframework.context.ApplicationEventPublisher;
 
-@SuppressWarnings("null")
 class FormationServiceTests {
 
     private FormationRepository formationRepository;

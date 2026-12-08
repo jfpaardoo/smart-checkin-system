@@ -14,7 +14,6 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
-@SuppressWarnings("null")
 public class EmailService {
 
     private static final Logger logger = LoggerFactory.getLogger(EmailService.class);

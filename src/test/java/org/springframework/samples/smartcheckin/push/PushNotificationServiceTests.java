@@ -28,7 +28,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import nl.martijndwars.webpush.PushService;
 
-@SuppressWarnings("null")
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class PushNotificationServiceTests {

@@ -13,7 +13,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-@SuppressWarnings("null")
 @ExtendWith(MockitoExtension.class)
 class DepartmentServiceTests {
 

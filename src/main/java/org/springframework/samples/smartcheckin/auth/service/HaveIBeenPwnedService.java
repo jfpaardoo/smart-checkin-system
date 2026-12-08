@@ -23,7 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * Uses k-Anonymity (only the first 5 characters of the SHA-1 hash are sent to the API).
  */
 @Service
-@SuppressWarnings({ "null", "java:S2638", "java:S4790" })
+@SuppressWarnings({ "java:S2638", "java:S4790" })
 public class HaveIBeenPwnedService {
 
     private static final Logger logger = LoggerFactory.getLogger(HaveIBeenPwnedService.class);

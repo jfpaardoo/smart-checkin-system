@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 @Service
-@SuppressWarnings("null")
 public class WebhookIntegrationService {
 
     private static final Logger logger = LoggerFactory.getLogger(WebhookIntegrationService.class);

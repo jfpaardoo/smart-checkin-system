@@ -27,7 +27,7 @@ import java.util.Arrays;
 
 @Configuration
 @EnableWebSocketMessageBroker
-@SuppressWarnings({ "null", "java:S2638" })
+@SuppressWarnings({ "java:S2638" })
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Value("${app.cors.allowed-origins:http://localhost:3000}")

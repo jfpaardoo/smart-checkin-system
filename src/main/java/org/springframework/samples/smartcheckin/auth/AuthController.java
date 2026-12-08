@@ -80,7 +80,7 @@ import org.springframework.web.client.RestTemplate;
 @RestController
 @RequestMapping("/api/v1/auth")
 @Tag(name = "Authentication", description = "The Authentication API based on JWT")
-@SuppressWarnings({"null", "java:S107"})
+@SuppressWarnings({"java:S107"})
 public class AuthController {
 
     private static final Logger logger = LoggerFactory.getLogger(AuthController.class);

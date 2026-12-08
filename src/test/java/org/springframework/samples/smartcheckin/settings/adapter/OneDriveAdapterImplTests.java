@@ -21,7 +21,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
-@SuppressWarnings("null")
 class OneDriveAdapterImplTests {
 
     private static final String TEST_TXT = "test.txt";

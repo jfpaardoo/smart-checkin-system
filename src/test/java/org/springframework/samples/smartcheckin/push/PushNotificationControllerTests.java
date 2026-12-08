@@ -23,7 +23,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-@SuppressWarnings("null")
 @WebMvcTest(PushNotificationController.class)
 class PushNotificationControllerTests {
 

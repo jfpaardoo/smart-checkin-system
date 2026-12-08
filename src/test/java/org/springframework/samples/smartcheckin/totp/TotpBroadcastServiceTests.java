@@ -1,5 +1,6 @@
 package org.springframework.samples.smartcheckin.totp;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -12,7 +13,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Map;
 
-@SuppressWarnings("null")
 class TotpBroadcastServiceTests {
 
     private static final String LAST_TOKEN_FIELD = "lastBroadcastedToken";
@@ -53,7 +53,7 @@ class TotpBroadcastServiceTests {
         when(totpService.getCurrentToken()).thenReturn("TOKEN456");
         totpBroadcastService.broadcastTokenIfChanged();
         verify(messagingTemplate, times(1)).convertAndSend(eq("/topic/totp"), any(Map.class));
-        assert "TOKEN456".equals(ReflectionTestUtils.getField(totpBroadcastService, LAST_TOKEN_FIELD));
+        assertEquals("TOKEN456", ReflectionTestUtils.getField(totpBroadcastService, LAST_TOKEN_FIELD));
     }
 
     @Test

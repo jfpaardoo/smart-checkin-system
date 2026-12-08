@@ -16,7 +16,7 @@ import org.springframework.samples.smartcheckin.model.BaseEntity;
 import org.springframework.stereotype.Component;
 
 @Component
-@SuppressWarnings({"null", "java:S2638", "java:S2637"})
+@SuppressWarnings({"java:S2638", "java:S2637"})
 public final class GenericIdToEntityConverter implements ConditionalGenericConverter {
     private static final Logger log = LoggerFactory.getLogger(GenericIdToEntityConverter.class);
 

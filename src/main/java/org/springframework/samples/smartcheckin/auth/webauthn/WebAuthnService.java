@@ -22,7 +22,6 @@ import java.util.*;
 
 @Slf4j
 @Service
-@SuppressWarnings("null")
 public class WebAuthnService {
 
     private static final String PUBLIC_KEY_TYPE = "public-key";
