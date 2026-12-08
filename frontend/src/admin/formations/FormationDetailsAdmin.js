@@ -1,15 +1,10 @@
 import React, { useState } from "react";
-import { ArrowLeft, CheckCheck, ChevronDown, ChevronUp, Download, FileSpreadsheet, FileText, Loader2, Lock, Pencil, QrCode, Rocket, Share2, Trash2 } from 'lucide-react';
-import DynamicIcon from '../../components/DynamicIcon';
-import { Link } from "react-router-dom";
+import { Rocket } from 'lucide-react';
 import { useTranslation } from "react-i18next";
-import dayjs from "dayjs";
 import getIdFromUrl from "../../util/getIdFromUrl";
 import { CardGhostLoader } from "../../components/GhostLoader";
-import { getCleanFileInfo } from "../../util/fileUtils";
 import api from "../../services/api";
 import { saveBlobFile, shareBlobFile } from "../../util/downloadExportFile";
-import SecureImage from "../../components/SecureImage";
 import { useToast } from "../../components/ToastProvider";
 import GlassButton from "../../components/GlassButton";
 import StatusBadge from "../../components/StatusBadge";
@@ -18,7 +13,6 @@ import { useFormationDetails } from "./hooks/useFormationDetails";
 import FormationAttendeesTable from "./components/FormationAttendeesTable";
 import { DocumentPreviewModal, AttendanceDetailsModal, CloseFormationModal, AdminCheckoutModal } from "./components/FormationModals";
 import PublishFormationModal from "./components/PublishFormationModal";
-import CalendarSyncDropdown from "../../components/CalendarSyncDropdown";
 
 import FormationDetailsHeader from "./components/FormationDetailsHeader";
 import FormationInfoCard from "./components/FormationInfoCard";

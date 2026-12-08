@@ -64,7 +64,7 @@ export function useLoginAuth(toast, t) {
       setShowPasskeyPrompt(true);
     } else {
       toast.success(t('login.success', 'Sesión iniciada con éxito'));
-      setTimeout(() => { navigate("/"); }, 1000);
+      setTimeout(() => { void navigate("/"); }, 1000);
     }
   }
 
@@ -77,7 +77,7 @@ export function useLoginAuth(toast, t) {
       }
       toast.success(t('passkeys.promptSuccess', '¡Llave de acceso configurada con éxito! La próxima vez podrás entrar con un solo toque.'));
       setShowPasskeyPrompt(false);
-      setTimeout(() => { navigate("/"); }, 800);
+      setTimeout(() => { void navigate("/"); }, 800);
     } catch (error) {
       console.warn('Passkey prompt registration cancelled or failed:', error);
       if (error.name === 'NotAllowedError' || error.message?.includes('cancelled')) {
@@ -86,7 +86,7 @@ export function useLoginAuth(toast, t) {
         toast.error(error.message || t('passkeys.registerError', 'Error al vincular la llave de acceso.'));
       }
       setShowPasskeyPrompt(false);
-      setTimeout(() => { navigate("/"); }, 800);
+      setTimeout(() => { void navigate("/"); }, 800);
     } finally {
       setPromptLoading(false);
     }
@@ -98,7 +98,7 @@ export function useLoginAuth(toast, t) {
     }
     setShowPasskeyPrompt(false);
     toast.success(t('login.success', 'Sesión iniciada con éxito'));
-    navigate("/");
+    void navigate("/");
   }
 
   async function handleVerifyPasskeyChallenge(targetUser) {
@@ -109,7 +109,7 @@ export function useLoginAuth(toast, t) {
       if (data?.id) markPasskeyOnDevice(data.id);
       toast.success(t('login.passkeySuccess', '¡Acceso biométrico verificado con éxito!'));
       tokenService.setUser(data);
-      setTimeout(() => { navigate("/"); }, 800);
+      setTimeout(() => { void navigate("/"); }, 800);
     } catch (error) {
       console.warn("Passkey challenge verification cancelled or failed:", error);
       if (error.name !== 'NotAllowedError' && !error.message?.includes('cancelled')) {
@@ -126,6 +126,35 @@ export function useLoginAuth(toast, t) {
 
   async function handlePasskeyLogin() {
     await handleVerifyPasskeyChallenge(username.trim() || null);
+  }
+
+  async function handleSignInResponseData(data) {
+    if (data.mfaToken) mfaTokenRef.current = data.mfaToken;
+    if (data.requiresPasskey) {
+      setRequiresPasskey(true);
+      setPasskeyUsername(data.username);
+      setCanFallbackTo2FA(Boolean(data.requiresTwoFactor));
+      toast.info(t('login.passkeyRequiredNotice', "Tu cuenta requiere verificación con Llave de Acceso (Passkey)."));
+      await handleVerifyPasskeyChallenge(data.username);
+      return;
+    }
+    if (data.requiresTwoFactor) {
+      setRequires2FA(true);
+      setUsername2FA(data.username);
+      toast.info(t('login.2faInfo', "Introduce el código de tu aplicación de autenticación (2FA)."));
+      return;
+    }
+    await processSuccessfulLogin(data);
+  }
+
+  function buildSignInError(data) {
+    if (data.message === "Bad Credentials!") {
+      return new Error(t('login.badCredentials', 'Usuario o contraseña incorrectos'));
+    }
+    if (data.message?.includes("Account is locked")) {
+      return new Error(t('login.accountLocked', 'La cuenta está bloqueada por demasiados intentos. Inténtalo más tarde.'));
+    }
+    return new Error(data.message || t('login.error', 'Error al iniciar sesión'));
   }
 
   async function handleSubmit(e) {
@@ -146,30 +175,11 @@ export function useLoginAuth(toast, t) {
       const data = await response.json();
 
       if (response.status === 200) {
-        if (data.mfaToken) mfaTokenRef.current = data.mfaToken;
-        if (data.requiresPasskey) {
-          setRequiresPasskey(true);
-          setPasskeyUsername(data.username);
-          setCanFallbackTo2FA(Boolean(data.requiresTwoFactor));
-          toast.info(t('login.passkeyRequiredNotice', "Tu cuenta requiere verificación con Llave de Acceso (Passkey)."));
-          await handleVerifyPasskeyChallenge(data.username);
-        } else if (data.requiresTwoFactor) {
-          setRequires2FA(true);
-          setUsername2FA(data.username);
-          toast.info(t('login.2faInfo', "Introduce el código de tu aplicación de autenticación (2FA)."));
-        } else {
-          await processSuccessfulLogin(data);
-        }
+        await handleSignInResponseData(data);
       } else {
         setCaptchaToken(null);
         setCaptchaKey((k) => k + 1);
-        if (data.message === "Bad Credentials!") {
-          throw new Error(t('login.badCredentials', 'Usuario o contraseña incorrectos'));
-        }
-        if (data.message?.includes("Account is locked")) {
-          throw new Error(t('login.accountLocked', 'La cuenta está bloqueada por demasiados intentos. Inténtalo más tarde.'));
-        }
-        throw new Error(data.message || t('login.error', 'Error al iniciar sesión'));
+        throw buildSignInError(data);
       }
     } catch (error) {
       const isFetchFail = error?.message === 'Failed to fetch' || error?.name === 'TypeError';

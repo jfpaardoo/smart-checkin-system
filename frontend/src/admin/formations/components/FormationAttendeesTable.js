@@ -341,7 +341,7 @@ function RosterHeaderPanel({
             onSearch={onSearch}
           />
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('formationDetails.filterStatus', 'Filtrar estado')}>
+        <fieldset className="flex flex-wrap gap-1.5 border-0 p-0 m-0" aria-label={t('formationDetails.filterStatus', 'Filtrar estado')}>
           {filterPills.map((pill) => {
             const active = statusFilter === pill.key;
             return (
@@ -362,7 +362,7 @@ function RosterHeaderPanel({
               </button>
             );
           })}
-        </div>
+        </fieldset>
       </div>
     </div>
   );

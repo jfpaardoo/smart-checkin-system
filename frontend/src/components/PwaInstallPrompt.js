@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { RefreshCw, X } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isAppStandalone, getDevicePlatform, getDeferredPrompt, promptDirectInstall } from '../util/pwaHelper';
 import { IosInstallCard, AndroidInstallCard, DesktopInstallCard } from './PwaInstallModals';

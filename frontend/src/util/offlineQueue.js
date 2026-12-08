@@ -7,6 +7,18 @@ const DB_NAME = 'SmartCheckinOfflineDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'pending_checkins';
 
+function generateOfflineUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return `offline-${Date.now()}`;
+}
+
 function openDB() {
   return new Promise((resolve, reject) => {
     if (typeof window === 'undefined' || !window.indexedDB) {
@@ -33,17 +45,10 @@ export async function saveOfflineCheckin(checkinPayload) {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
-      const generateUuid = () => {
-        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-          return crypto.randomUUID();
-        }
-        return 'offline-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9);
-      };
-
       const entry = {
         ...checkinPayload,
         // Generate a stable UUID at queue time for server-side idempotency on retry
-        offlineEventId: checkinPayload.offlineEventId || generateUuid(),
+        offlineEventId: checkinPayload.offlineEventId || generateOfflineUuid(),
         queuedAt: new Date().toISOString()
       };
       const req = store.add(entry);
@@ -158,7 +163,7 @@ async function syncBatchCheckins(api, pending, toast, t) {
 
     // Ensure each item has a stable offlineEventId for server-side idempotency.
     // We store it in IndexedDB when first queuing so retries send the same UUID.
-    const offlineEventId = item.offlineEventId || (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : 'offline-' + Date.now() + '-' + Math.random().toString(36).substring(2, 9));
+    const offlineEventId = item.offlineEventId || generateOfflineUuid();
 
     return {
       userLat: item.userLat != null ? item.userLat : 0.0,

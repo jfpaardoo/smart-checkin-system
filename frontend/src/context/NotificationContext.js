@@ -31,9 +31,7 @@ function triggerNativeNotification(text) {
 
   if ('serviceWorker' in navigator && navigator.serviceWorker) {
     navigator.serviceWorker.ready
-      .then(reg => {
-        reg.showNotification(notifTitle, options);
-      })
+      .then(reg => reg.showNotification(notifTitle, options))
       .catch(() => {
         try {
           new Notification(notifTitle, options);
@@ -116,7 +114,7 @@ export function NotificationProvider({ children }) {
   const isLoggedIn = !!user?.username;
   useEffect(() => {
     if (isLoggedIn) {
-      registerPushNotifications();
+      void registerPushNotifications();
     }
   }, [isLoggedIn]);
 

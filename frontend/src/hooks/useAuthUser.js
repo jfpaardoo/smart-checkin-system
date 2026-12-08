@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import tokenService from '../services/token.service';
 
-let cachedSerializedUser = undefined;
+let cachedSerializedUser;
 let cachedParsedUser = null;
 
 function subscribeToAuthUser(callback) {
