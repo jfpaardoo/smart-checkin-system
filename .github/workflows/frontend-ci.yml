@@ -35,13 +35,19 @@ jobs:
       - name: Check i18n Locales Parity
         run: npm run i18n:check
 
-      - name: Run React Unit Tests
+      - name: Run Frontend Unit Tests (Vitest / Preact)
         env:
           CI: "true"
         run: npm test
 
-      - name: Build React Application
+      - name: Build Frontend Application (Vite / Preact)
         env:
           CI: "false"
         run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run QR & Checkout E2E Regression Suite
+        run: npx playwright test e2e/qr-code-checkout-flows.spec.js --reporter=list
 
