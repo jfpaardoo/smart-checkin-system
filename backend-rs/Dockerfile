@@ -28,4 +28,7 @@ EXPOSE 8081
 
 USER nonroot:nonroot
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["/usr/local/bin/smartcheckin-api", "--healthcheck"]
+
 ENTRYPOINT ["/usr/local/bin/smartcheckin-api"]

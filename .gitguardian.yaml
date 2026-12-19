@@ -5,3 +5,4 @@ secret:
     - "**/locales/**"
     - "**/translation.json"
     - "frontend/build/**"
+    - "backend-rs/tests/**"

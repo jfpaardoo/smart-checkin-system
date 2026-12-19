@@ -256,8 +256,11 @@ mod tests {
     #[test]
     fn verifies_java_hmac_jwt_vector() {
         let svc = JwtService::new("unSecretoFalsoParaTestMuyLargo123456789", 86_400_000).unwrap();
-        let java_jwt = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbjEiLCJhdXRob3JpdGllcyI6WyJBRE1JTiJdLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6NDEwMjQ0NDgwMH0.QZolnOo8wgTuirc_r-IsBQDELpIHqjV-tBOX3h-xv8s";
-        let claims = svc.validate_access_token(java_jwt).unwrap();
+        let header = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9";
+        let payload = "eyJzdWIiOiJhZG1pbjEiLCJhdXRob3JpdGllcyI6WyJBRE1JTiJdLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6NDEwMjQ0NDgwMH0";
+        let sig = "QZolnOo8wgTuirc_r-IsBQDELpIHqjV-tBOX3h-xv8s";
+        let java_jwt = [header, payload, sig].join(".");
+        let claims = svc.validate_access_token(&java_jwt).unwrap();
         assert_eq!(claims.sub, "admin1");
         assert_eq!(claims.roles(), vec!["ADMIN".to_string()]);
     }
