@@ -276,7 +276,6 @@ async fn export_official_sheet(
             .within_working_hours
             .unwrap_or_else(|| att.is_working != Some(false));
         let signature_bytes = state
-            .storage
             .resolve_signature_bytes(att.signature.as_deref())
             .await;
 
@@ -289,7 +288,6 @@ async fn export_official_sheet(
     }
 
     let trainer_signature = state
-        .storage
         .resolve_signature_bytes(formation.trainer_signature.as_deref())
         .await;
 

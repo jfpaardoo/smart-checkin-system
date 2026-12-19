@@ -120,11 +120,9 @@ async fn download_certificate(
     });
 
     let student_signature = state
-        .storage
         .resolve_signature_bytes(row.signature.as_deref())
         .await;
     let trainer_signature = state
-        .storage
         .resolve_signature_bytes(row.trainer_signature.as_deref())
         .await;
 

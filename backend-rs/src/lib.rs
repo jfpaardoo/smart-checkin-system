@@ -95,6 +95,26 @@ impl AppState {
             rate_limiter: Arc::new(rate_limiter),
         })
     }
+
+    /// Resolves raw signature bytes from local storage / data URI / Base64 first,
+    /// falling back to OneDrive Graph for remote `itemId` references.
+    pub async fn resolve_signature_bytes(&self, raw: Option<&str>) -> Option<Vec<u8>> {
+        if let Some(bytes) = self.storage.resolve_signature_bytes(raw).await {
+            return Some(bytes);
+        }
+        let sig = raw.map(str::trim).filter(|s| !s.is_empty())?;
+        if sig == "ADMIN_MANUAL_CHECKOUT"
+            || sig.starts_with("data:image")
+            || !cloud::is_valid_item_id(sig)
+        {
+            return None;
+        }
+        self.onedrive
+            .download_file(&self.pool, &self.config.encryption_secret, sig)
+            .await
+            .ok()
+            .filter(|b| !b.is_empty())
+    }
 }
 
 pub fn build_router(state: AppState) -> Router {

@@ -98,12 +98,21 @@ async fn get_signature(
         }
     }
 
-    let bytes = state
+    let bytes = match state
         .storage
         .load_signature(&safe_name)
         .await?
         .filter(|b| !b.is_empty())
-        .ok_or_else(|| AppError::NotFound("Firma no encontrada.".to_string()))?;
+    {
+        Some(local_bytes) => local_bytes,
+        None => state
+            .onedrive
+            .download_file(&state.pool, &state.config.encryption_secret, &safe_name)
+            .await
+            .ok()
+            .filter(|b| !b.is_empty())
+            .ok_or_else(|| AppError::NotFound("Firma no encontrada.".to_string()))?,
+    };
 
     let content_type = if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
         "image/jpeg"
