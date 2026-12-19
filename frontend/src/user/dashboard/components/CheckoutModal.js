@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { Camera, Keyboard, QrCode, RefreshCw } from 'lucide-react';
 import DynamicIcon from '../../../components/DynamicIcon';
 import GlassModal from '../../../components/GlassModal';
@@ -17,12 +17,26 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
   const [step, setStep] = useState(initialStep);
   const [isManualCheckout, setIsManualCheckout] = useState(false);
   const validatedTokenRef = useRef('');
+  const scannerErrorShownRef = useRef(false);
 
   React.useEffect(() => {
     if (isOpen) {
       setStep(initialStep);
+      scannerErrorShownRef.current = false;
     }
   }, [isOpen, initialStep]);
+
+  const handleScannerError = useCallback((err) => {
+    if (scannerErrorShownRef.current) return;
+    scannerErrorShownRef.current = true;
+    const detail = typeof err === 'string' ? err : err?.message;
+    toast.error(
+      t(
+        'checkin.scannerError',
+        'No se pudo inicializar el escáner QR. Verifica los permisos de cámara o usa el código manual.'
+      ) + (detail ? ` (${detail})` : '')
+    );
+  }, [toast, t]);
 
   const {
     cameras,
@@ -37,6 +51,7 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
     resetScannerState,
     stopScannerSafely
   } = useQrScanner('checkout-qr-reader', isOpen && step === 'scan' && !isManualCheckout, (decodedText) => {
+    let extractedToken = '';
     try {
       const parsed = JSON.parse(decodedText);
       if (parsed?.formationId && selectedAtt?.formation?.id && String(parsed.formationId) !== String(selectedAtt.formation.id)) {
@@ -44,14 +59,24 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
         resumeScanning();
         return;
       }
-      validatedTokenRef.current = parsed?.token ?? decodedText;
+      extractedToken = String(parsed?.token ?? decodedText).trim();
     } catch (e) {
       console.debug("QR text is not JSON, using raw string:", e);
-      validatedTokenRef.current = decodedText;
+      extractedToken = String(decodedText).trim();
     }
+    if (!/^\d{6}$/.test(extractedToken)) {
+      toast.error(t('checkin.invalidOrExpiredQr', 'Código QR no válido o expirado'));
+      resumeScanning();
+      return;
+    }
+    validatedTokenRef.current = extractedToken;
     setStep('sign');
     toast.success(t('dashboard.qrValidated'));
   });
+
+  React.useEffect(() => {
+    scannerErrorShownRef.current = false;
+  }, [scannerKey]);
 
   const handleClose = () => {
     const el = document.getElementById('checkout-qr-reader');
@@ -60,6 +85,7 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
     setStep(initialStep);
     setIsManualCheckout(false);
     validatedTokenRef.current = '';
+    scannerErrorShownRef.current = false;
     resetScannerState();
     onClose();
   };
@@ -141,6 +167,7 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
                 facingMode={facingMode}
                 scanKey={scannerKey}
                 onScan={handleDecodedScan}
+                onError={handleScannerError}
               />
             </div>
           </div>
@@ -183,6 +210,11 @@ export default function CheckoutModal({ isOpen, onClose, selectedAtt, onSubmitCh
               const ok = await onSubmitCheckout(signatureBase64, validatedTokenRef.current);
               if (ok !== false) {
                 handleClose();
+              } else {
+                validatedTokenRef.current = '';
+                scannerErrorShownRef.current = false;
+                setStep('scan');
+                resumeScanning();
               }
             } catch (err) {
               console.error('Error al procesar checkout de formación:', err);

@@ -581,7 +581,7 @@ async fn checkout_attendance(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        if !state.qr_totp.verify_token(token, Some(id)) {
+        if !state.qr_totp.verify_checkout_token(token, Some(id)) {
             let other_ids =
                 sqlx::query_scalar::<_, i32>("SELECT id FROM formations WHERE id <> $1")
                     .bind(id)
@@ -589,7 +589,7 @@ async fn checkout_attendance(
                     .await?;
             let is_other_formation = other_ids
                 .into_iter()
-                .any(|other_id| state.qr_totp.verify_token(token, Some(other_id)));
+                .any(|other_id| state.qr_totp.verify_checkout_token(token, Some(other_id)));
             if is_other_formation {
                 return Err(AppError::BadRequest(
                     "El código o QR introducido pertenece a otra formación diferente.".to_string(),

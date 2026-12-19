@@ -321,7 +321,9 @@ async fn qr_checkin(
         .ok_or_else(|| AppError::NotFound("Usuario no encontrado.".to_string()))?;
 
     let explicit_form_id = parse_formation_id_value(req.formation_id.as_ref());
-    let target_formation = resolve_target_formation(&state, &token, explicit_form_id).await?;
+    let has_signature = !is_signature_missing(req.signature.as_deref());
+    let target_formation =
+        resolve_target_formation(&state, &token, explicit_form_id, has_signature).await?;
 
     if let Some(formation) = target_formation {
         let key = formation.id.to_string();
@@ -341,9 +343,18 @@ async fn resolve_target_formation(
     state: &AppState,
     token: &str,
     explicit_id: Option<i32>,
+    allow_checkout_grace: bool,
 ) -> Result<Option<TargetFormationRow>, AppError> {
+    let matches = |fid: i32| {
+        if allow_checkout_grace {
+            state.qr_totp.verify_checkout_token(token, Some(fid))
+        } else {
+            state.qr_totp.verify_token(token, Some(fid))
+        }
+    };
+
     if let Some(id) = explicit_id {
-        if !state.qr_totp.verify_token(token, Some(id)) {
+        if !matches(id) {
             return Ok(None);
         }
         return fetch_target_formation_row(&state.pool, id).await;
@@ -361,7 +372,7 @@ async fn resolve_target_formation(
     .await?;
 
     for f in candidates {
-        if state.qr_totp.verify_token(token, Some(f.id)) {
+        if matches(f.id) {
             return Ok(Some(f));
         }
     }

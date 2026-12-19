@@ -11,6 +11,8 @@ use crate::security::{crypto, password};
 const QR_PERIOD_SECS: u64 = 20;
 const QR_DIGITS: usize = 6;
 const QR_SKEW: u8 = 1;
+// Margen ampliado (9 x 20s = 3 min) para dar tiempo a firmar el checkout tras escanear el QR
+const QR_CHECKOUT_SKEW: u8 = 9;
 const CONSUMED_TOKEN_TTL: Duration = Duration::from_secs(60);
 const MAX_CONSUMED_TOKENS: usize = 50_000;
 
@@ -40,6 +42,10 @@ impl QrTotpService {
     }
 
     fn derive_totp(&self, key: &str, rotation: u32) -> TOTP {
+        self.derive_totp_with_skew(key, rotation, QR_SKEW)
+    }
+
+    fn derive_totp_with_skew(&self, key: &str, rotation: u32, skew: u8) -> TOTP {
         let mut base = if key == "GLOBAL" {
             self.secret.clone()
         } else {
@@ -49,7 +55,7 @@ impl QrTotpService {
             base.push_str(&format!("_ROTATION_{rotation}"));
         }
         let hash = Sha256::digest(base.as_bytes()).to_vec();
-        TOTP::new_unchecked(Algorithm::SHA1, QR_DIGITS, QR_SKEW, QR_PERIOD_SECS, hash)
+        TOTP::new_unchecked(Algorithm::SHA1, QR_DIGITS, skew, QR_PERIOD_SECS, hash)
     }
 
     fn current_rotation(&self, key: &str) -> u32 {
@@ -100,6 +106,19 @@ impl QrTotpService {
     }
 
     pub fn verify_token_for_key(&self, token: &str, formation_id: Option<&str>) -> bool {
+        self.verify_with_skew(token, formation_id, QR_SKEW)
+    }
+
+    pub fn verify_checkout_token(&self, token: &str, formation_id: Option<i32>) -> bool {
+        let id_str = formation_id.map(|id| id.to_string());
+        self.verify_checkout_token_for_key(token, id_str.as_deref())
+    }
+
+    pub fn verify_checkout_token_for_key(&self, token: &str, formation_id: Option<&str>) -> bool {
+        self.verify_with_skew(token, formation_id, QR_CHECKOUT_SKEW)
+    }
+
+    fn verify_with_skew(&self, token: &str, formation_id: Option<&str>, skew: u8) -> bool {
         let trimmed = token.trim();
         if trimmed.len() != QR_DIGITS || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
             return false;
@@ -107,7 +126,7 @@ impl QrTotpService {
         let key = Self::normalize_formation_key(formation_id);
         let rot = self.current_rotation(&key);
         if self
-            .derive_totp(&key, rot)
+            .derive_totp_with_skew(&key, rot, skew)
             .check_current(trimmed)
             .unwrap_or(false)
         {
@@ -115,7 +134,7 @@ impl QrTotpService {
         }
         if rot > 0 {
             return self
-                .derive_totp(&key, rot - 1)
+                .derive_totp_with_skew(&key, rot - 1, skew)
                 .check_current(trimmed)
                 .unwrap_or(false);
         }
@@ -299,5 +318,21 @@ mod tests {
         svc.mark_token_consumed_for_user("123456", 7);
         assert!(svc.is_token_consumed_for_user("123456", 7));
         assert!(!svc.is_token_consumed_for_user("123456", 8));
+    }
+
+    #[test]
+    fn verify_checkout_token_allows_signing_grace_window_and_rejects_invalid() {
+        let svc = QrTotpService::new("test-qr-secret-key".to_string());
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let old_code = svc
+            .derive_totp_with_skew("42", 0, QR_SKEW)
+            .generate(now.saturating_sub(60));
+
+        assert!(!svc.verify_token(&old_code, Some(42)));
+        assert!(svc.verify_checkout_token(&old_code, Some(42)));
+        assert!(!svc.verify_checkout_token("abcdef", Some(42)));
     }
 }
