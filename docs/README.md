@@ -97,6 +97,8 @@ docs/
   Manual operativo con Docker Compose para el backend Java (`:8080`) y el perfil v2.0 en Rust (`:8081`), volumen persistente `./uploads`, requisitos TLS para cámara móvil y consideraciones para Cloud Run / AWS.
 
 ### 8. Migración v2.0 (Rust + Preact)
+* **[Informe Comparativo Java + Render vs Rust + Render (`docs/v2/RENDER_JAVA_VS_RUST_COMPARISON.md`)](v2/RENDER_JAVA_VS_RUST_COMPARISON.md)**:
+  Comparativa real medida para `v2.0.0` (imagen de `784 MB` → `56.5 MB`, RAM `387.4 MiB` → `4.65–5.02 MiB`, cold-start `453 ms`, optimizaciones `[profile.release]`/`SIGTERM`/`DB_MAX_POOL_SIZE` y checklist de Render).
 * **[Migración del Backend a Rust (`docs/v2/RUST_BACKEND_MIGRATION.md`)](v2/RUST_BACKEND_MIGRATION.md)**:
   Arquitectura *Strangler Fig* sobre Axum 0.8 + SQLx 0.8 + Tokio 1, matriz de paridad de endpoints, comparativa Docker/RAM, métricas verificadas y guía rápida de comandos PowerShell.
 * **[Migración del Frontend a Preact (`docs/v2/PREACT_MIGRATION.md`)](v2/PREACT_MIGRATION.md)**:
