@@ -8,6 +8,7 @@ pub const DEFAULT_AUDIT_HMAC_SECRET: &str = "auditHmacSecretKeyDefaultDevLocal12
 pub struct AppConfig {
     pub port: u16,
     pub database_url: String,
+    pub db_max_pool_size: u32,
     pub jwt_secret: String,
     pub jwt_expiration_ms: i64,
     pub jwt_cookie_secure: bool,
@@ -71,6 +72,12 @@ impl AppConfig {
             let password = env::var("POSTGRES_PASSWORD").unwrap_or_default();
             format!("postgres://{user}:{password}@{host}:{pg_port}/{db}")
         };
+
+        let db_max_pool_size = env::var("DB_MAX_POOL_SIZE")
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .filter(|v| *v >= 1)
+            .unwrap_or(10);
 
         let jwt_secret = env::var("JWT_SECRET").unwrap_or_else(|_| {
             panic!("CRÍTICO: JWT_SECRET debe estar definido y tener al menos 32 caracteres.")
@@ -214,6 +221,7 @@ impl AppConfig {
         let cfg = Self {
             port,
             database_url,
+            db_max_pool_size,
             jwt_secret,
             jwt_expiration_ms,
             jwt_cookie_secure,

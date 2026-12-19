@@ -39,6 +39,7 @@ fn test_config(database_url: String) -> AppConfig {
     AppConfig {
         port: 8081,
         database_url,
+        db_max_pool_size: 10,
         jwt_secret: TEST_JWT_SECRET.to_string(),
         jwt_expiration_ms: 86_400_000,
         jwt_cookie_secure: false,
@@ -211,7 +212,7 @@ async fn setup_test_app() -> Option<(AppState, axum::Router)> {
         return None;
     }
 
-    let pool = db::create_pool(&db_url)
+    let pool = db::create_pool(&db_url, 10)
         .await
         .expect("connect to test postgres");
     apply_flyway_sql_migrations(&pool).await;

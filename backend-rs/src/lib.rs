@@ -294,6 +294,7 @@ mod tests {
         AppConfig {
             port: 8080,
             database_url: "postgres://postgres:test@127.0.0.1:5432/smartcheckin".to_string(),
+            db_max_pool_size: 10,
             jwt_secret: "unSecretoFalsoParaTestMuyLargo123456789".to_string(),
             jwt_expiration_ms: 86_400_000,
             jwt_cookie_secure: false,
