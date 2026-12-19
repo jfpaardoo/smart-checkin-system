@@ -318,7 +318,7 @@ pub fn normalize_jdbc_postgres_url(
     username: Option<&str>,
     password: Option<&str>,
 ) -> String {
-    let trimmed = raw_url.trim();
+    let trimmed = raw_url.trim().trim_matches('"').trim_matches('\'').trim();
     let stripped = if trimmed.len() >= 5 && trimmed[..5].eq_ignore_ascii_case("jdbc:") {
         &trimmed[5..]
     } else {
@@ -336,13 +336,18 @@ pub fn normalize_jdbc_postgres_url(
         return stripped.to_string();
     }
 
-    let user = username.map(str::trim).unwrap_or("");
+    let user = username
+        .map(|s| s.trim().trim_matches('"').trim_matches('\'').trim())
+        .unwrap_or("");
     if user.is_empty() {
         return stripped.to_string();
     }
 
     let encoded_user = percent_encode_userinfo(user);
-    let userinfo = match password.filter(|p| !p.is_empty()) {
+    let userinfo = match password
+        .map(|s| s.trim_matches('"').trim_matches('\''))
+        .filter(|p| !p.is_empty())
+    {
         Some(pass) => format!("{encoded_user}:{}", percent_encode_userinfo(pass)),
         None => encoded_user,
     };
