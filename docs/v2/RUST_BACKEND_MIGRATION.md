@@ -37,8 +37,8 @@ Mediciones tomadas en el entorno local tras ejecutar `docker compose --profile r
 Ejecutado en contenedor `rust:1-bookworm` conectado a `postgres:15` con todas las migraciones `V1`–`V18` aplicadas:
 
 - `cargo fmt --check`: **0 diffs**.
-- `cargo clippy --all-targets -- -D warnings`: **0 warnings** (`0.60s`).
-- **Tests unitarios + vectores Java (`jshell`):** **55 passed, 0 failed** (`9.55s`):
+- `cargo clippy --all-targets -- -D warnings`: **0 warnings** (`0.74s`).
+- **Tests unitarios + vectores Java (`jshell`):** **57 passed, 0 failed** (`9.83s`):
   - Descifrado en Rust de un vector AES-256-GCM `v1:...` cifrado directamente en Java 21 (`jshell`).
   - Validación en Rust de un JWT `HS256` firmado manualmente con `javax.crypto.Mac` en Java 21 (`jshell`) + selección automática de algoritmo por longitud de clave.
   - Verificación en Rust del hash BCrypt semilla `$2a$10$...` de `admin1` en `V1__init_schema.sql` / `data-postgres.sql`.
@@ -53,8 +53,8 @@ Ejecutado en contenedor `rust:1-bookworm` conectado a `postgres:15` con todas la
   - Verificación criptográfica WebAuthn FIDO2/Passkey con `p256` (claves SPKI DER, SEC1 y COSE_Key CBOR, hashes RP ID, flags UP/UV, firmas DER y P1363 IEEE y desafíos de un solo uso) (`routes::webauthn`).
   - Agregaciones de jornada con rectificación de salida y redondeo/acotación de tasas de asistencia (`routes::analytics`).
   - *Rate limiting* Token Bucket por tiers (10 / 30 / 200 req/min), protección CSRF doble cookie `XSRF-TOKEN` con comparación en tiempo constante y cabeceras COOP/CORP (`security::rate_limit`, `security::csrf`, `security::headers`).
-  - Diploma ejecutivo PDF con firmas PNG/JPEG recortadas incrustadas y sello digital (`pdf.rs`), informes ejecutivos con tarjetas KPI/dossier/sello SHA-256 (`pdf.rs`), hoja oficial `FOR 99 HRS 103 (es)` (`pdf.rs`), adaptador OneDrive (`cloud.rs`), cifrado RFC 8291 `aes128gcm` + JWT ES256 VAPID (`push_sender.rs`) y especificación OpenAPI 3.0.3 válida (`routes::openapi`).
-- **Tests de integración (`tests/api.rs` contra PostgreSQL 15):** **1 suite E2E passed, 0 failed** (`35.39s`; cubriendo Fases 1–9 + endurecimiento pre-corte + paridad final: `/actuator/health`, `signin`/`signup`/`logout`/`verify-2fa`/`validate`/`captcha-config`/`forgot-password`/`reset-password`, `/companies` CRUD completo, `/users/me`, `/users/me/formations`, sesiones activas `/users/me/sessions*`, ciclo completo `2fa/*`, CRUD + paginación/aprobación de `/users*`, anonimización RGPD `GDPR_DEL_`, CRUD multipart `/formations*`, publicación, check-in, checkout QR + firma PNG, descargas `FOR_99`, cierre, `calendar.ics`, `/totp/{current,regenerate}`, `/checkins/**`, `/ws/ticket`, `/signatures/{fileName}`, `/certificates/attendance/{id}` con firmas PNG reales y sello digital, `/exports/**` con tarjetas KPI/dossier/sello SHA-256, `/audit/{,verify-integrity,csv}`, `/push/{vapid-key,subscribe,unsubscribe}`, `/cloud-settings/**` con cifrado AES-GCM v1 + enmascarado + estado OAuth de un solo uso + verificación del snapshot `build_backup_json` contra PostgreSQL 15, `/auth/webauthn/**` con registro/login criptográfico real ECDSA P-256 + anti-clonado `signCount`, `/analytics/**`, `/v3/api-docs` y `/swagger-ui` (RBAC `ADMIN`), validación viva de cabeceras V14, rechazo CSRF `403`/`200`, bloqueo *rate limit* `429 Retry-After: 60`, auto-checkout `process_auto_checkouts` + rectificaciones pendientes y ejecución del *scheduler* de retención RGPD y estadísticas diarias).
+  - Diploma ejecutivo PDF con firmas PNG/JPEG recortadas incrustadas y sello digital (`pdf.rs`), informes ejecutivos con tarjetas KPI/dossier/sello SHA-256 (`pdf.rs`), hoja oficial `FOR 99 HRS 103 (es)` (`pdf.rs`), adaptador OneDrive + validación segura de `itemId` (`cloud.rs`), margen de gracia de 3 min para checkout firmado (`totp.rs`), cifrado RFC 8291 `aes128gcm` + JWT ES256 VAPID (`push_sender.rs`) y especificación OpenAPI 3.0.3 válida (`routes::openapi`).
+- **Tests de integración (`tests/api.rs` contra PostgreSQL 15):** **1 suite E2E passed, 0 failed** (`40.39s`; cubriendo Fases 1–9 + endurecimiento pre-corte + paridad final + regresión QR/checkout: `/actuator/health` con CSP `'wasm-unsafe-eval'`, `signin`/`signup`/`logout`/`verify-2fa`/`validate`/`captcha-config`/`forgot-password`/`reset-password`, `/companies` CRUD completo, `/users/me`, `/users/me/formations`, sesiones activas `/users/me/sessions*`, ciclo completo `2fa/*`, CRUD + paginación/aprobación de `/users*`, anonimización RGPD `GDPR_DEL_`, CRUD multipart `/formations*`, publicación, check-in, checkout QR + firma PNG, descargas `FOR_99`, cierre, `calendar.ics`, `/totp/{current,regenerate}`, `/checkins/**`, `/ws/ticket`, `/signatures/{fileName}`, `/certificates/attendance/{id}` con firmas PNG reales y sello digital, `/exports/**` con tarjetas KPI/dossier/sello SHA-256, `/audit/{,verify-integrity,csv}`, `/push/{vapid-key,subscribe,unsubscribe}`, `/cloud-settings/**` con cifrado AES-GCM v1 + enmascarado + estado OAuth de un solo uso + verificación del snapshot `build_backup_json` contra PostgreSQL 15, `/auth/webauthn/**` con registro/login criptográfico real ECDSA P-256 + anti-clonado `signCount`, `/analytics/**`, `/v3/api-docs` y `/swagger-ui` (RBAC `ADMIN`), validación viva de cabeceras V14, rechazo CSRF `403`/`200`, bloqueo *rate limit* `429 Retry-After: 60`, auto-checkout `process_auto_checkouts` + rectificaciones pendientes, `run_qr_checkout_regression_tests` y ejecución del *scheduler* de retención RGPD y estadísticas diarias).
 
 ---
 
@@ -131,6 +131,12 @@ Controles verificados en `smartcheckin-api` y documentados formalmente en [OWASP
       - `storage.rs`: unificada la carga de firmas en `resolve_signature_bytes` (compartida entre `certificates.rs` y `exports.rs`).
       - `security/jwt.rs`: eliminado `.expect(...)` por envenenamiento de mutex (`unwrap_or_else(|e| e.into_inner())`).
       - `security/captcha.rs`: añadido timeout de 10 s en `reqwest::Client`.
+      - **Estabilización QR / Checkout / OneDrive / Firmas (commits `28b93b6`, `0f636f2`, `f9ce1e3`, `e48b1fe`, `ceb8a5b`):**
+        - CSP con `'wasm-unsafe-eval'` (`security/headers.rs`) para compilar `/wasm/zxing_reader.wasm` servido en local.
+        - Margen de gracia de **3 min** (`QR_CHECKOUT_SKEW = 9`) para checkouts firmados en `security/totp.rs`, `routes/formations.rs` y `routes/checkins.rs`.
+        - Descarga/subida/borrado real de documentos OneDrive en `cloud.rs` (`is_valid_item_id`, reintento en `401`) y `routes/formations.rs`.
+        - Volumen persistente `./uploads:/app/uploads` en `docker-compose.yml` y fallback automático a OneDrive en `AppState::resolve_signature_bytes` y `/api/v1/signatures/{fileName}`.
+        - Nueva suite E2E `run_qr_checkout_regression_tests` en `tests/api.rs` (+ suite Playwright `e2e/qr-code-checkout-flows.spec.js`).
       - Listo para conmutar el *upstream* de Nginx a `:8081`.
 
 ---

@@ -48,7 +48,7 @@ Medición generada con [bundle-size-report.js](../../frontend/scripts/bundle-siz
 - **Build de producción (`npm.cmd run build`):** compilado sin errores en `11.76s` (`3339` módulos).
 - **React Doctor (`npx.cmd --yes react-doctor@latest .`):** **`100 / 100 Great`**, `0` issues (`193` archivos analizados).
 - **Smoke test en navegador (`vite preview` + Microsoft Edge headless vía Playwright):** carga correcta de `/login`, `/register` y `/terms-and-conditions`, envío de formulario y comprobación de `errs: []` (0 errores de runtime JS o hooks).
-- **Playwright E2E completo (`npm run test:e2e`):** no ejecutado en esta fase porque [playwright.config.js](../../frontend/playwright.config.js) apunta a `http://localhost:3000` junto al backend completo levantado.
+- **Playwright E2E (`frontend/e2e/qr-code-checkout-flows.spec.js`):** **6** tests E2E aprobados (`25.6s`) sobre Preact 10 + Vite 6 (entrada manual *"Fuera de horario"*, recuperación `400`, checkout completo con firma, retorno al paso de código en `CheckoutModal`, proyección QR `Espacio`/`F`/`Esc` y entrega local de `/wasm/zxing_reader.wasm`).
 
 ---
 

@@ -8,6 +8,11 @@ La suite de pruebas End-to-End (E2E) del proyecto **Smart Check-in System** est�
 2. **Configuración y Verificación TOTP / 2FA** (`2fa-flow.spec.js`)
 3. **Flujo de Aprobación por Administrador** (`admin-approval.spec.js`)
 4. **Fichaje Manual con Código y Firma Digital en Canvas** (`checkin-signature-flow.spec.js`)
+5. **Gestión de Formaciones (Admin)** (`admin-formations-flow.spec.js`)
+6. **Recuperación de Contraseña** (`forgot-password-flow.spec.js`)
+7. **Eliminación / Anonimización RGPD** (`gdpr-deletion-flow.spec.js`)
+8. **Proyección de QR Dinámico** (`qr-generator-flow.spec.js`)
+9. **Regresión Integral QR, Código Manual, Checkout con Firma y WASM** (`qr-code-checkout-flows.spec.js`) — **6/6 passed (`25.6s`)**
 
 Recientemente se resolvió un bloqueo crítico que afectaba a `2fa-flow.spec.js` y `admin-approval.spec.js`, causado por la superposición de **dos bugs independientes en la capa de autenticación (`PrivateRoute`)**. Este documento analiza en detalle la arquitectura global de pruebas, cada uno de los 4 ficheros de prueba, la infraestructura de ejecución de Playwright y el desglose post-mortem del proceso de debugging.
 
@@ -323,6 +328,40 @@ await page.route('**/api/v1/auth/validate**', async (route) => {
 | `2fa-flow.spec.js` | `EMPLOYEE` | `/profile` (Pestaña Seguridad) | Route mocks + `addInitScript` JWT | Menú desplegable Navbar, generación de QR/secreto TOTP, activación con código de 6 dígitos. |
 | `admin-approval.spec.js` | `ADMIN` | `/users` (Pestaña Pendientes) | Route mocks + `addInitScript` Admin JWT | Control de acceso por rol, filtrado de solicitudes pendientes, acción de aprobación. |
 | `checkin-signature-flow.spec.js` | `EMPLOYEE` | `/checkin` | Route mocks (handling 202 vs 200) | Entrada manual TOTP, modal de firma digital, trazado sobre `<canvas>` con ratón, confirmación de fichaje `SALIDA`. |
+
+---
+
+## Actualización v2.0: Suite de Regresión QR, Código Manual, Checkout y WASM
+
+Para cubrir los flujos más sensibles a regresiones (lectura/proyección QR, códigos de 6 dígitos, caducidad y firma digital en salida), se añadieron **dos suites complementarias**:
+
+### 1. Playwright (`frontend/e2e/qr-code-checkout-flows.spec.js`) — **6 passed (`25.6s`)**
+
+| # | Escenario Verificado | Tiempo | Resultado |
+|---|---|---|---|
+| 1 | Entrada manual por código de 6 dígitos con selector *"Fuera de horario"* (`withinWorkingHours: false`) | `2.9s` | Passed |
+| 2 | Recuperación ante código expirado/inválido (`400`) en `/checkin` y reintento exitoso | `2.8s` | Passed |
+| 3 | Checkout completo desde `/dashboard` (`CheckoutModal`) con código manual + dibujo en `canvas.sigCanvas` | `7.1s` | Passed |
+| 4 | Regresión de token rechazado (`400`) en `CheckoutModal`: oculta firma, vuelve al paso de código y permite reintentar (`['111222', '999888']`) | `10.7s` | Passed |
+| 5 | Proyección QR (`QRGeneratorAdmin`): canvas visible, PIN, regeneración con `Espacio` (`force=true`) y pantalla completa (`F` / `Esc`) | `1.2s` | Passed |
+| 6 | Entrega local del decodificador WebAssembly `GET /wasm/zxing_reader.wasm` (`200 OK`, >100 KB) | `113ms` | Passed |
+
+> *Bug real detectado por el test 5:* se corrigió una condición de carrera en `usePresenterShortcuts.js` (el listener de `Escape` leía un *closure* antiguo de `isFullscreen` en Preact) y se añadió `fullscreenchange` + `document.exitFullscreen()` en `QRGeneratorAdmin.js`.
+> *Nota:* los specs antiguos `checkin-signature-flow.spec.js` y `qr-generator-flow.spec.js` requieren actualizar sus mocks de `/api/v1/ws/ticket` y `jwt` para ejecutarse junto a esta suite.
+
+### 2. Backend Rust (`run_qr_checkout_regression_tests` en `backend-rs/tests/api.rs`) — **Passed (`40.39s` suite completa contra PostgreSQL 15)**
+- Valida cabecera `Content-Security-Policy` con `'wasm-unsafe-eval'` en `/actuator/health`.
+- Genera TOTP real (`GET /api/v1/totp/current?formationId=...&lat=...&lng=...`), registra `ENTRADA` con `withinWorkingHours: false` (`201 Created`) y verifica persistencia en BD.
+- Confirma bloqueo anti-replay del mismo token (`400 Bad Request`).
+- Regenera token (`POST /api/v1/totp/regenerate`), verifica `202 Accepted` (`needsSignature: true`) sin firma.
+- Valida rechazo de token perteneciente a **otra formación** (`400`, `"pertenece a otra formación diferente"`).
+- Completa checkout con firma PNG real (`200 OK`) y descarga posterior en `GET /api/v1/signatures/{file}` (`200 OK`, `image/png`, bytes mágicos `\x89PNG`).
+
+### Comandos de Ejecución
+```powershell
+cd frontend
+npx playwright test e2e/qr-code-checkout-flows.spec.js --reporter=list
+```
 
 ---
 
