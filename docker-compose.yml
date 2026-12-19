@@ -1,6 +1,6 @@
 services:
   # ============================================================================
-  # 1. Main Spring Boot + React Application Service
+  # 1. Main Rust (Axum + SQLx + Tokio) + Preact/Vite Application Service
   # ============================================================================
   app:
     build:
@@ -8,40 +8,41 @@ services:
       dockerfile: Dockerfile
     container_name: smart-checkin-app
     restart: always
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
     environment:
-      - SPRING_PROFILES_ACTIVE=prod
+      - PORT=8080
+      - STATIC_DIR=/app/static
+      - APP_UPLOAD_DIR=/app/uploads/signatures
+      - RUST_LOG=info
+      - ENVIRONMENT=${ENVIRONMENT:-prod}
       - CAPTCHA_BYPASS_ENABLED=false
-      - APP_CAPTCHA_BYPASS_ENABLED=false
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/${POSTGRES_DB}
-      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER}
-      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD}
-      - SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
       - JWT_SECRET=${JWT_SECRET}
       - JWT_COOKIE_SECURE=${JWT_COOKIE_SECURE:-true}
       - TOTP_SECRET=${TOTP_SECRET}
-      - SMARTCHECKIN_APP_TOTPSECRET=${TOTP_SECRET}
       - ENCRYPTION_SECRET=${ENCRYPTION_SECRET}
-      - APP_ENCRYPTION_SECRET=${ENCRYPTION_SECRET}
       - CAPTCHA_SECRET=${CAPTCHA_SECRET}
-      - APP_CAPTCHA_SECRET=${CAPTCHA_SECRET}
+      - CAPTCHA_SITE_KEY=${REACT_APP_CAPTCHA_SITE_KEY:-${CAPTCHA_SITE_KEY:-}}
       - AUDIT_HMAC_SECRET=${AUDIT_HMAC_SECRET}
-      - SMARTCHECKIN_SECURITY_AUDIT_HMAC_SECRET=${AUDIT_HMAC_SECRET}
-      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
-      - WEBAUTHN_RPID=${WEBAUTHN_RPID:-localhost}
-      - WEBAUTHN_ORIGIN=${WEBAUTHN_ORIGIN:-http://localhost:3000}
-      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
-      - ADMIN_USERNAME=${ADMIN_USERNAME}
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
-      - MAIL_HOST=${MAIL_HOST}
-      - MAIL_PORT=${MAIL_PORT}
-      - MAIL_USERNAME=${MAIL_USERNAME}
-      - MAIL_PASSWORD=${MAIL_PASSWORD}
-      - MAIL_FROM=${MAIL_FROM}
-      - MAIL_HR_REPORT=${MAIL_HR_REPORT}
-      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
-      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
-      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
-      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:8080}
+      - BACKEND_URL=${BACKEND_URL:-http://localhost:8080}
+      - WEBAUTHN_RP_ID=${WEBAUTHN_RPID:-localhost}
+      - WEBAUTHN_RP_NAME=${WEBAUTHN_RP_NAME:-Distribution Academy}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:8080}
+      - BREVO_API_KEY=${BREVO_API_KEY:-}
+      - MAIL_FROM=${MAIL_FROM:-}
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
+      - VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:admin@example.com}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID:-}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET:-}
+    volumes:
+      - ./uploads:/app/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -49,7 +50,7 @@ services:
       - checkin-network
 
   # ============================================================================
-  # 2. Rust (Axum + SQLx + Tokio) Strangler Backend (v2.0 Profile)
+  # 2. Rust API-Only Backend (Hot-Reload Vite Dev on :3000 -> :8081)
   # ============================================================================
   backend-rs:
     profiles: ["rust"]
@@ -99,7 +100,57 @@ services:
       - checkin-network
 
   # ============================================================================
-  # 3. PostgreSQL Production Database
+  # 3. Legacy Java / Spring Boot Application (Optional Comparison Profile)
+  # ============================================================================
+  app-java:
+    profiles: ["java"]
+    build:
+      context: .
+      dockerfile: Dockerfile.java
+    container_name: smart-checkin-app-java
+    restart: unless-stopped
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - CAPTCHA_BYPASS_ENABLED=false
+      - APP_CAPTCHA_BYPASS_ENABLED=false
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/${POSTGRES_DB}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD}
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_COOKIE_SECURE=${JWT_COOKIE_SECURE:-true}
+      - TOTP_SECRET=${TOTP_SECRET}
+      - SMARTCHECKIN_APP_TOTPSECRET=${TOTP_SECRET}
+      - ENCRYPTION_SECRET=${ENCRYPTION_SECRET}
+      - APP_ENCRYPTION_SECRET=${ENCRYPTION_SECRET}
+      - CAPTCHA_SECRET=${CAPTCHA_SECRET}
+      - APP_CAPTCHA_SECRET=${CAPTCHA_SECRET}
+      - AUDIT_HMAC_SECRET=${AUDIT_HMAC_SECRET}
+      - SMARTCHECKIN_SECURITY_AUDIT_HMAC_SECRET=${AUDIT_HMAC_SECRET}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
+      - WEBAUTHN_RPID=${WEBAUTHN_RPID:-localhost}
+      - WEBAUTHN_ORIGIN=${WEBAUTHN_ORIGIN:-http://localhost:3000}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      - ADMIN_USERNAME=${ADMIN_USERNAME}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_PORT=${MAIL_PORT}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - MAIL_FROM=${MAIL_FROM}
+      - MAIL_HR_REPORT=${MAIL_HR_REPORT}
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - checkin-network
+
+  # ============================================================================
+  # 4. PostgreSQL Production Database
   # ============================================================================
   db:
     image: postgres:16-alpine

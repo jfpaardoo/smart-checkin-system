@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - "backend-rs/**"
+      - "Dockerfile"
+      - "src/main/resources/db/migration/**"
       - ".github/workflows/rust-backend.yml"
   pull_request:
     paths:
       - "backend-rs/**"
+      - "Dockerfile"
+      - "src/main/resources/db/migration/**"
       - ".github/workflows/rust-backend.yml"
 
 concurrency:
