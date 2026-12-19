@@ -557,7 +557,8 @@
     "signatureStatus": "Semnătură",
     "entry": "INTRARE",
     "exit": "IEȘIRE",
-    "manualCheckinOrOut": "Înregistrare Manuală (Intrare / Ieșire)"
+    "manualCheckinOrOut": "Înregistrare Manuală (Intrare / Ieșire)",
+    "scannerError": "Nu s-a putut inițializa scanerul QR. Verifică permisiunile camerei sau folosește codul manual."
   },
   "common": {
     "clear": "Șterge",

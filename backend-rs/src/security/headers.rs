@@ -1,7 +1,7 @@
 use axum::http::{header::HeaderName, HeaderValue};
 use tower_http::set_header::SetResponseHeaderLayer;
 
-pub const CSP_POLICY: &str = "default-src 'self' https: data: blob:; script-src 'self' https://challenges.cloudflare.com 'unsafe-inline'; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https: wss:; frame-src 'self' https: https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self';";
+pub const CSP_POLICY: &str = "default-src 'self' https: data: blob:; script-src 'self' https://challenges.cloudflare.com 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' https: 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https: wss:; frame-src 'self' https: https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self';";
 
 pub fn x_frame_options_layer() -> SetResponseHeaderLayer<HeaderValue> {
     SetResponseHeaderLayer::overriding(

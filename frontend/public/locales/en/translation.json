@@ -579,7 +579,8 @@
     "signatureStatus": "Signature",
     "entry": "ENTRY",
     "exit": "EXIT",
-    "manualCheckinOrOut": "Manual Entry (Check-in / Check-out)"
+    "manualCheckinOrOut": "Manual Entry (Check-in / Check-out)",
+    "scannerError": "Could not initialize the QR scanner. Check camera permissions or use the manual code."
   },
   "common": {
     "clear": "Clear",

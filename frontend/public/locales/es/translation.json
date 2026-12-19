@@ -579,7 +579,8 @@
     "signatureStatus": "Firma",
     "entry": "ENTRADA",
     "exit": "SALIDA",
-    "manualCheckinOrOut": "Registro Manual (Entrada / Salida)"
+    "manualCheckinOrOut": "Registro Manual (Entrada / Salida)",
+    "scannerError": "No se pudo inicializar el escáner QR. Verifica los permisos de cámara o usa el código manual."
   },
   "common": {
     "clear": "Limpiar",

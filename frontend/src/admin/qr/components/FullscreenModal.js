@@ -94,7 +94,7 @@ const FullscreenQrCard = ({ isFlashlightMode, selectedFormationId, fadeStyle, qr
                     size={280} 
                     style={{ width: '100%', height: '100%', maxWidth: '270px', maxHeight: '270px' }}
                     level="M" 
-                    marginSize={1}
+                    marginSize={3}
                     bgColor="#FFFFFF"
                     fgColor="#000000"
                 />

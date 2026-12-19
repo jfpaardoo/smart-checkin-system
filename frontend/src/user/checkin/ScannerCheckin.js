@@ -43,6 +43,7 @@ function QrCameraScannerSection({
   isScannerReady,
   scannerKey,
   handleDecodedScan,
+  onScannerError,
   onManualInput,
   t
 }) {
@@ -123,6 +124,7 @@ function QrCameraScannerSection({
               facingMode={facingMode}
               scanKey={scannerKey}
               onScan={handleDecodedScan}
+              onError={onScannerError}
             />
           </div>
         </div>
@@ -216,6 +218,7 @@ export default function ScannerCheckin() {
   const [needsSignature, setNeedsSignature] = useState(false);
   const pendingTokenRef = useRef('');
   const pendingFormationIdRef = useRef(null);
+  const scannerErrorShownRef = useRef(false);
 
   const [withinWorkingHours, setWithinWorkingHours] = useState(true);
 
@@ -304,10 +307,27 @@ export default function ScannerCheckin() {
     }
   );
 
+  const handleScannerError = useCallback((err) => {
+    if (scannerErrorShownRef.current) return;
+    scannerErrorShownRef.current = true;
+    const detail = typeof err === 'string' ? err : err?.message;
+    toast.error(
+      t(
+        'checkin.scannerError',
+        'No se pudo inicializar el escáner QR. Verifica los permisos de cámara o usa el código manual.'
+      ) + (detail ? ` (${detail})` : '')
+    );
+  }, [toast, t]);
+
+  useEffect(() => {
+    scannerErrorShownRef.current = false;
+  }, [scannerKey]);
+
   const resetScanner = () => {
     setNeedsSignature(false);
     pendingTokenRef.current = '';
     pendingFormationIdRef.current = null;
+    scannerErrorShownRef.current = false;
     setIsManualInput(false);
     resumeScanning();
   };
@@ -455,6 +475,7 @@ export default function ScannerCheckin() {
           isScannerReady={isScannerReady}
           scannerKey={scannerKey}
           handleDecodedScan={handleDecodedScan}
+          onScannerError={handleScannerError}
           onManualInput={() => setIsManualInput(true)}
           t={t}
         />

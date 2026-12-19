@@ -132,3 +132,65 @@ Controles verificados en `smartcheckin-api` y documentados formalmente en [OWASP
       - `security/jwt.rs`: eliminado `.expect(...)` por envenenamiento de mutex (`unwrap_or_else(|e| e.into_inner())`).
       - `security/captcha.rs`: añadido timeout de 10 s en `reqwest::Client`.
       - Listo para conmutar el *upstream* de Nginx a `:8081`.
+
+---
+
+## 7. Guía Rápida de Comandos (Ejecución y Pruebas)
+
+Todos los comandos están pensados para **Windows PowerShell 5.1** desde la raíz del repositorio (`c:\Proyectos\smart-checkin-system`).
+
+### 7.1 Arrancar PostgreSQL y Backend Rust (`:8081`)
+```powershell
+docker compose --profile rust up -d --build db backend-rs
+Invoke-RestMethod -Uri http://127.0.0.1:8081/actuator/health
+```
+
+### 7.2 Arrancar Frontend (Vite + Preact) apuntando a Rust
+```powershell
+$env:VITE_API_TARGET = "http://127.0.0.1:8081"
+cd frontend
+npm start
+```
+
+### 7.3 Verificación completa del Backend Rust en Docker (`fmt`, `clippy`, unit tests y E2E)
+```powershell
+docker network create sc-rs 2>$null
+docker rm -f sc-rs-pg 2>$null
+docker run -d --rm --name sc-rs-pg --network sc-rs -e POSTGRES_PASSWORD=test -e POSTGRES_DB=smartcheckin postgres:15
+if ($LASTEXITCODE -eq 0) {
+  for ($i = 0; $i -lt 30; $i++) {
+    docker exec sc-rs-pg pg_isready -U postgres 2>$null
+    if ($LASTEXITCODE -eq 0) { break }
+    Start-Sleep -Seconds 1
+  }
+  docker run --rm --network sc-rs `
+    -e TEST_DATABASE_URL=postgres://postgres:test@sc-rs-pg:5432/smartcheckin `
+    -v "${PWD}\backend-rs:/app" `
+    -v "${PWD}\src\main\resources\db\migration:/migrations:ro" `
+    -v sc-cargo-registry:/usr/local/cargo/registry `
+    -v sc-rs-target:/app/target `
+    -w /app rust:1-bookworm `
+    sh -c "rustup component add clippy rustfmt >/dev/null && cargo fmt && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test -- --nocapture"
+}
+docker stop sc-rs-pg 2>$null | Out-Null
+```
+
+### 7.4 Pruebas, i18n y build del Frontend
+```powershell
+cd frontend
+npm test
+npm run i18n:check
+npm run build
+npm run test:e2e
+```
+
+### 7.5 Detener servicios
+```powershell
+docker compose --profile rust down
+```
+
+### 7.6 Notas sobre escaneo QR multi-dispositivo (tablet + móviles)
+- El decodificador QR (`@yudiel/react-qr-scanner` / `zxing-wasm`) se sirve en local desde [`frontend/public/wasm/zxing_reader.wasm`](../../frontend/public/wasm/zxing_reader.wasm) (sin depender de `fastly.jsdelivr.net`), y la cabecera CSP del backend Rust incluye `'wasm-unsafe-eval'` en `script-src` ([`headers.rs`](../../backend-rs/src/security/headers.rs)).
+- El área de silencio (`marginSize={3}`) y la opacidad mínima del QR (`0.75`) se reforzaron en [`QRDisplayArea.js`](../../frontend/src/admin/qr/components/QRDisplayArea.js), [`FullscreenModal.js`](../../frontend/src/admin/qr/components/FullscreenModal.js) y [`QRGeneratorAdmin.js`](../../frontend/src/admin/qr/QRGeneratorAdmin.js).
+- **Importante para pruebas por red local (LAN):** los navegadores móviles (iOS Safari / Android Chrome) **bloquean el acceso a la cámara (`getUserMedia`) sobre HTTP no-`localhost`**. Para probar entre tablet y móviles reales debes servir la app por **HTTPS** (reverse proxy TLS o túnel seguro).
+- **Si sigues usando el backend Java en producción:** recuerda añadir igualmente `'wasm-unsafe-eval'` en el `script-src` de `contentSecurityPolicy` en [`SecurityConfiguration.java`](../../src/main/java/org/springframework/samples/smartcheckin/configuration/SecurityConfiguration.java).

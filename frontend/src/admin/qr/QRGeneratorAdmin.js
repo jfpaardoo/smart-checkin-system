@@ -119,7 +119,7 @@ export default function QRGeneratorAdmin() {
     const qrPayload = createQrPayload(totpToken, selectedFormationId, adminCoords);
 
     const isEnding = progress <= (3 / 20) * 100;
-    const qrOpacity = isEnding ? Math.max(0.2, progress / ((3 / 20) * 100)) : 1;
+    const qrOpacity = isEnding ? Math.max(0.75, progress / ((3 / 20) * 100)) : 1;
     const fadeStyle = {
         opacity: isRefreshingFeedback ? 0.35 : qrOpacity,
         transform: isRefreshingFeedback ? 'scale(0.95)' : 'scale(1)',
