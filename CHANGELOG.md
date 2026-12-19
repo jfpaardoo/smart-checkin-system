@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto sigue [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [2.0.0](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v2.0.0) - 2026-12-19
 
 ### Añadido
 - **Backend v2.0 en Rust (`backend-rs/`, perfil `rust` en `docker-compose.yml`)**:
@@ -24,6 +24,8 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ### Cambiado
 - **Frontend migrado a Preact 10 (`preact/compat`) + Vite 6**: sustitución del runtime React 18 por alias npm hacia `preact/compat`, reduciendo `vendor-react` en **-60.3 %** (`58.94 kB` → `23.41 kB` gzip) y la carga inicial en **-14.6 %** (`247.41 kB` → `211.40 kB` gzip).
 - **Proxy de desarrollo configurable (`frontend/vite.config.mjs`)**: soporte de variable `VITE_API_TARGET` para apuntar fácilmente a Java (`:8080`) o Rust (`:8081`).
+- **Optimizaciones de producción en Rust y Render (`Cargo.toml`, `db.rs`, `main.rs`, `Dockerfile`)**:
+  - Perfil `[profile.release]` ajustado para hosting de 512 MB (`opt-level = "s"`, `lto = "thin"`, `codegen-units = 1`, `strip = true`, `panic = "abort"`), recorte de features de `tokio` (`full` → `rt-multi-thread`, `macros`, `net`, `time`, `sync`, `signal`, `fs`), `npm ci --no-audit --no-fund` en el stage frontend, drenado limpio de conexiones ante `SIGTERM` en Render (`shutdown_signal`) y pool PostgreSQL configurable con `DB_MAX_POOL_SIZE` (`min_connections = 1`).
 - **Tolerancia de firma en checkout (`backend-rs/src/security/totp.rs`)**: ampliado el margen de gracia a **3 minutos** (`QR_CHECKOUT_SKEW = 9`) exclusivamente para checkouts firmados (`verify_checkout_token`), manteniendo `QR_SKEW = 1` estricto en entradas (`ENTRADA`).
 - **Optimizaciones de auditoría en Rust**: consultas del backup JSON paralelizadas con `tokio::try_join!` en `cloud_settings.rs`, unificación de `resolve_signature_bytes` en `AppState`/`storage.rs`, eliminación de `.expect(...)` por envenenamiento de mutex en `jwt.rs` y timeout de 10 s en `captcha.rs`.
 
@@ -43,7 +45,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Actualización de `docs/OWASP_ASVS_v4_Matrix.md` y `docs/DPIA_RGPD_Assessment.md` para cubrir el backend Rust v2.0.
 
 ### Pruebas
-- **Backend Rust (`tests/api.rs` + unitarios en Docker)**: `cargo fmt --check` limpio, `cargo clippy --all-targets -- -D warnings` con **0 warnings**, **57 unit tests passed** y suite E2E completa contra PostgreSQL 15 (`V1`–`V18`) incluyendo `run_final_parity_tests` y `run_qr_checkout_regression_tests`.
+- **Backend Rust (`tests/api.rs` + unitarios en Docker)**: `cargo fmt --check` limpio, `cargo clippy --all-targets -- -D warnings` con **0 warnings**, **64 unit tests passed** y suite E2E completa contra PostgreSQL 15 (`V1`–`V18`) incluyendo `run_final_parity_tests`, `run_qr_checkout_regression_tests`, normalización JDBC y servicio SPA/WASM.
 - **Frontend E2E Playwright (`frontend/e2e/qr-code-checkout-flows.spec.js`)**: nueva suite de regresión de **6 tests** (entrada manual *"Fuera de horario"*, recuperación `400`, checkout completo con firma, retorno al paso de código en `CheckoutModal`, proyección QR `Espacio`/`F`/`Esc` y entrega local de `/wasm/zxing_reader.wasm`).
 - **Frontend Unit (Vitest)**: **13 archivos / 66 tests passed** y `i18n:check` con **1349 claves** en paridad en los 8 idiomas.
 
