@@ -49,6 +49,7 @@ fn test_config(database_url: String) -> AppConfig {
         hibp_enabled: false,
         totp_secret: DEFAULT_TOTP_SECRET.to_string(),
         upload_dir,
+        static_dir: None,
         audit_hmac_secret: DEFAULT_AUDIT_HMAC_SECRET.to_string(),
         vapid_public_key: "BTestVapidPublicKeyForRustUnitAndE2E".to_string(),
         vapid_private_key: String::new(),

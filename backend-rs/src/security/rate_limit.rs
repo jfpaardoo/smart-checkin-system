@@ -125,6 +125,16 @@ impl RateLimiter {
     }
 }
 
+fn is_static_asset_path(path: &str) -> bool {
+    path.starts_with("/static/")
+        || path.starts_with("/locales/")
+        || path.starts_with("/wasm/")
+        || path == "/manifest.json"
+        || path == "/sw.js"
+        || path == "/favicon.ico"
+        || path.starts_with("/logo")
+}
+
 fn is_strict_path(uri: &str) -> bool {
     uri.starts_with("/api/v1/auth/signin")
         || uri.starts_with("/api/v1/auth/signup")
@@ -155,6 +165,9 @@ pub async fn rate_limit_middleware(
     }
 
     let path = req.uri().path().to_string();
+    if is_static_asset_path(&path) {
+        return next.run(req).await;
+    }
     let ip = extract_ip(&req);
 
     let allowed = if path.starts_with("/api/v1/checkins/qr-fichaje") {
@@ -212,6 +225,20 @@ mod tests {
             assert!(limiter.check_qr_fichaje("user:emp1"));
         }
         assert!(!limiter.check_qr_fichaje("user:emp1"));
+    }
+
+    #[test]
+    fn static_assets_are_exempt_from_rate_limit() {
+        assert!(is_static_asset_path("/static/vendor-react.js"));
+        assert!(is_static_asset_path("/locales/es/translation.json"));
+        assert!(is_static_asset_path("/wasm/zxing_reader.wasm"));
+        assert!(is_static_asset_path("/manifest.json"));
+        assert!(is_static_asset_path("/sw.js"));
+        assert!(is_static_asset_path("/favicon.ico"));
+        assert!(is_static_asset_path("/logo192.png"));
+
+        assert!(!is_static_asset_path("/api/v1/users/me"));
+        assert!(!is_static_asset_path("/api/v1/auth/signin"));
     }
 
     #[test]

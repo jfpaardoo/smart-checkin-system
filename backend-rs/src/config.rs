@@ -18,6 +18,7 @@ pub struct AppConfig {
     pub hibp_enabled: bool,
     pub totp_secret: String,
     pub upload_dir: String,
+    pub static_dir: Option<String>,
     pub audit_hmac_secret: String,
     pub vapid_public_key: String,
     pub vapid_private_key: String,
@@ -48,16 +49,27 @@ impl AppConfig {
             .and_then(|v| v.parse::<u16>().ok())
             .unwrap_or(8081);
 
-        let database_url = match env::var("DATABASE_URL") {
-            Ok(url) if !url.trim().is_empty() => url,
-            _ => {
-                let host = env::var("POSTGRES_HOST").unwrap_or_else(|_| "localhost".to_string());
-                let pg_port = env::var("POSTGRES_PORT").unwrap_or_else(|_| "15432".to_string());
-                let db = env::var("POSTGRES_DB").unwrap_or_else(|_| "smartcheckin".to_string());
-                let user = env::var("POSTGRES_USER").unwrap_or_else(|_| "checkin_user".to_string());
-                let password = env::var("POSTGRES_PASSWORD").unwrap_or_default();
-                format!("postgres://{user}:{password}@{host}:{pg_port}/{db}")
-            }
+        let env_profile = env::var("ENVIRONMENT")
+            .or_else(|_| env::var("SPRING_PROFILES_ACTIVE"))
+            .unwrap_or_default();
+        let is_prod = env_profile
+            .split(',')
+            .map(str::trim)
+            .any(|p| p.eq_ignore_ascii_case("prod") || p.eq_ignore_ascii_case("production"));
+
+        let database_url = if let Some(url) = first_non_empty_env(&["DATABASE_URL"]) {
+            normalize_jdbc_postgres_url(&url, None, None)
+        } else if let Some(url) = first_non_empty_env(&["SPRING_DATASOURCE_URL"]) {
+            let user = env::var("SPRING_DATASOURCE_USERNAME").ok();
+            let password = env::var("SPRING_DATASOURCE_PASSWORD").ok();
+            normalize_jdbc_postgres_url(&url, user.as_deref(), password.as_deref())
+        } else {
+            let host = env::var("POSTGRES_HOST").unwrap_or_else(|_| "localhost".to_string());
+            let pg_port = env::var("POSTGRES_PORT").unwrap_or_else(|_| "15432".to_string());
+            let db = env::var("POSTGRES_DB").unwrap_or_else(|_| "smartcheckin".to_string());
+            let user = env::var("POSTGRES_USER").unwrap_or_else(|_| "checkin_user".to_string());
+            let password = env::var("POSTGRES_PASSWORD").unwrap_or_default();
+            format!("postgres://{user}:{password}@{host}:{pg_port}/{db}")
         };
 
         let jwt_secret = env::var("JWT_SECRET").unwrap_or_else(|_| {
@@ -75,9 +87,13 @@ impl AppConfig {
 
         let jwt_cookie_secure = env::var("JWT_COOKIE_SECURE")
             .map(|v| v.eq_ignore_ascii_case("true") || v == "1")
-            .unwrap_or(false);
+            .unwrap_or(is_prod);
 
-        let encryption_secret = env::var("ENCRYPTION_SECRET").unwrap_or_else(|_| {
+        let encryption_secret = first_non_empty_env(&[
+            "ENCRYPTION_SECRET",
+            "APP_ENCRYPTION_SECRET",
+        ])
+        .unwrap_or_else(|| {
             panic!("CRÍTICO: ENCRYPTION_SECRET debe estar definido y tener al menos 16 caracteres.")
         });
         assert!(
@@ -85,18 +101,29 @@ impl AppConfig {
             "CRÍTICO: ENCRYPTION_SECRET debe tener al menos 16 caracteres."
         );
 
+        let frontend_url = env::var("FRONTEND_URL")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "http://localhost:3000".to_string());
+
         let cors_raw = env::var("CORS_ALLOWED_ORIGINS").unwrap_or_else(|_| {
-            "http://localhost:3000,http://localhost:*,http://127.0.0.1:*".to_string()
+            "http://localhost:3000,http://localhost:*,http://127.0.0.1:*,https://smart-checkin-system.onrender.com".to_string()
         });
-        let cors_allowed_origins = cors_raw
+        let mut cors_allowed_origins: Vec<String> = cors_raw
             .split(',')
             .map(|s| s.trim().to_string())
             .filter(|s| !s.is_empty())
             .collect();
+        let frontend_origin = frontend_url.trim().trim_end_matches('/');
+        if !frontend_origin.is_empty()
+            && !cors_allowed_origins
+                .iter()
+                .any(|o| o.eq_ignore_ascii_case(frontend_origin))
+        {
+            cors_allowed_origins.push(frontend_origin.to_string());
+        }
 
-        let captcha_secret = env::var("CAPTCHA_SECRET")
-            .ok()
-            .filter(|s| !s.trim().is_empty())
+        let captcha_secret = first_non_empty_env(&["CAPTCHA_SECRET", "APP_CAPTCHA_SECRET"])
             .unwrap_or_else(|| DEFAULT_TEST_CAPTCHA_SECRET.to_string());
 
         let captcha_bypass_enabled = env::var("CAPTCHA_BYPASS_ENABLED")
@@ -107,9 +134,7 @@ impl AppConfig {
             .map(|v| !(v.eq_ignore_ascii_case("false") || v == "0"))
             .unwrap_or(true);
 
-        let totp_secret = env::var("TOTP_SECRET")
-            .ok()
-            .filter(|s| !s.trim().is_empty())
+        let totp_secret = first_non_empty_env(&["TOTP_SECRET", "SMARTCHECKIN_APP_TOTPSECRET"])
             .unwrap_or_else(|| DEFAULT_TOTP_SECRET.to_string());
 
         let upload_dir = env::var("APP_UPLOAD_DIR")
@@ -117,10 +142,13 @@ impl AppConfig {
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "uploads/signatures".to_string());
 
-        let audit_hmac_secret = env::var("AUDIT_HMAC_SECRET")
-            .ok()
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| DEFAULT_AUDIT_HMAC_SECRET.to_string());
+        let static_dir = first_non_empty_env(&["STATIC_DIR"]);
+
+        let audit_hmac_secret = first_non_empty_env(&[
+            "AUDIT_HMAC_SECRET",
+            "SMARTCHECKIN_SECURITY_AUDIT_HMAC_SECRET",
+        ])
+        .unwrap_or_else(|| DEFAULT_AUDIT_HMAC_SECRET.to_string());
 
         let vapid_public_key = env::var("VAPID_PUBLIC_KEY")
             .ok()
@@ -152,11 +180,6 @@ impl AppConfig {
             })
             .unwrap_or_else(|| "1x00000000000000000000AA".to_string());
 
-        let frontend_url = env::var("FRONTEND_URL")
-            .ok()
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| "http://localhost:3000".to_string());
-
         let brevo_api_key = env::var("BREVO_API_KEY").unwrap_or_default();
         let mail_from = env::var("MAIL_FROM").unwrap_or_default();
 
@@ -180,25 +203,13 @@ impl AppConfig {
             .ok()
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "/admin/cloud-settings".to_string());
-        let webauthn_rp_name = env::var("WEBAUTHN_RP_NAME")
-            .ok()
-            .filter(|s| !s.trim().is_empty())
+        let webauthn_rp_name = first_non_empty_env(&["WEBAUTHN_RP_NAME", "WEBAUTHN_RPNAME"])
             .unwrap_or_else(|| "Distribution Academy".to_string());
-        let webauthn_rp_id = env::var("WEBAUTHN_RP_ID")
-            .ok()
-            .filter(|s| !s.trim().is_empty())
+        let webauthn_rp_id = first_non_empty_env(&["WEBAUTHN_RP_ID", "WEBAUTHN_RPID"])
             .unwrap_or_else(|| "localhost".to_string());
         let rate_limit_enabled = env::var("RATE_LIMIT_ENABLED")
             .map(|v| !(v.eq_ignore_ascii_case("false") || v == "0"))
             .unwrap_or(true);
-
-        let env_profile = env::var("ENVIRONMENT")
-            .or_else(|_| env::var("SPRING_PROFILES_ACTIVE"))
-            .unwrap_or_default();
-        let is_prod = env_profile
-            .split(',')
-            .map(str::trim)
-            .any(|p| p.eq_ignore_ascii_case("prod") || p.eq_ignore_ascii_case("production"));
 
         let cfg = Self {
             port,
@@ -213,6 +224,7 @@ impl AppConfig {
             hibp_enabled,
             totp_secret,
             upload_dir,
+            static_dir,
             audit_hmac_secret,
             vapid_public_key,
             vapid_private_key,
@@ -268,5 +280,112 @@ impl AppConfig {
                 "CRÍTICO: Violación de separación de dominios criptográficos. AUDIT_HMAC_SECRET no puede coincidir con JWT_SECRET."
             );
         }
+    }
+}
+
+fn first_non_empty_env(keys: &[&str]) -> Option<String> {
+    keys.iter()
+        .find_map(|k| env::var(k).ok().filter(|s| !s.trim().is_empty()))
+}
+
+fn percent_encode_userinfo(s: &str) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if matches!(
+            b,
+            b'%' | b'@' | b':' | b'/' | b'?' | b'#' | b'&' | b'=' | b'+' | b' '
+        ) || !b.is_ascii()
+        {
+            let _ = write!(out, "%{b:02X}");
+        } else {
+            out.push(b as char);
+        }
+    }
+    out
+}
+
+pub fn normalize_jdbc_postgres_url(
+    raw_url: &str,
+    username: Option<&str>,
+    password: Option<&str>,
+) -> String {
+    let trimmed = raw_url.trim();
+    let stripped = if trimmed.len() >= 5 && trimmed[..5].eq_ignore_ascii_case("jdbc:") {
+        &trimmed[5..]
+    } else {
+        trimmed
+    };
+
+    let Some((scheme, rest)) = stripped.split_once("://") else {
+        return stripped.to_string();
+    };
+
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (authority, tail) = rest.split_at(authority_end);
+
+    if authority.contains('@') {
+        return stripped.to_string();
+    }
+
+    let user = username.map(str::trim).unwrap_or("");
+    if user.is_empty() {
+        return stripped.to_string();
+    }
+
+    let encoded_user = percent_encode_userinfo(user);
+    let userinfo = match password.filter(|p| !p.is_empty()) {
+        Some(pass) => format!("{encoded_user}:{}", percent_encode_userinfo(pass)),
+        None => encoded_user,
+    };
+
+    format!("{scheme}://{userinfo}@{authority}{tail}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_plain_postgres_url() {
+        let url = "postgres://user:pass@db.render.com:5432/smartcheckin";
+        assert_eq!(normalize_jdbc_postgres_url(url, None, None), url);
+    }
+
+    #[test]
+    fn normalize_jdbc_url_with_separate_credentials() {
+        let url = "jdbc:postgresql://db:5432/smartcheckin";
+        assert_eq!(
+            normalize_jdbc_postgres_url(url, Some("checkin_user"), Some("secret")),
+            "postgresql://checkin_user:secret@db:5432/smartcheckin"
+        );
+    }
+
+    #[test]
+    fn normalize_jdbc_url_percent_encodes_special_chars() {
+        let url = "jdbc:postgresql://db:5432/smartcheckin";
+        assert_eq!(
+            normalize_jdbc_postgres_url(url, Some("user@corp"), Some("p@ss:w/rd?x#1&y=2+3 4%")),
+            "postgresql://user%40corp:p%40ss%3Aw%2Frd%3Fx%231%26y%3D2%2B3%204%25@db:5432/smartcheckin"
+        );
+    }
+
+    #[test]
+    fn normalize_jdbc_url_keeps_existing_credentials() {
+        let url = "jdbc:postgresql://already:there@db:5432/smartcheckin";
+        assert_eq!(
+            normalize_jdbc_postgres_url(url, Some("other"), Some("ignored")),
+            "postgresql://already:there@db:5432/smartcheckin"
+        );
+    }
+
+    #[test]
+    fn normalize_jdbc_url_preserves_query_params() {
+        let url =
+            "jdbc:postgresql://ep-cool.neon.tech:5432/neondb?sslmode=require&connectTimeout=10";
+        assert_eq!(
+            normalize_jdbc_postgres_url(url, Some("app"), Some("pw")),
+            "postgresql://app:pw@ep-cool.neon.tech:5432/neondb?sslmode=require&connectTimeout=10"
+        );
     }
 }
