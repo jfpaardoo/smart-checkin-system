@@ -4,6 +4,45 @@ Todos los cambios notables de este proyecto se documentan en este archivo.
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y este proyecto sigue [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Añadido
+- **Backend v2.0 en Rust (`backend-rs/`, perfil `rust` en `docker-compose.yml`)**:
+  - Migración completa en arquitectura *Strangler Fig* sobre **Axum 0.8 + SQLx 0.8 + Tokio 1** manteniendo compatibilidad total de API, base de datos PostgreSQL (`V1`–`V18`), JWT (`HS256`/`HS384`/`HS512`), cifrado AES-256-GCM `v1:...` y BCrypt con Spring Boot 3.5.16.
+  - Imagen Docker distroless (`gcr.io/distroless/cc-debian12:nonroot`) de **56.5 MB** en disco (**15 MB** de contenido, **-92.8 %** frente a 784 MB en Java) y consumo de RAM en reposo de **~3.0 MiB** (**-99.2 %** frente a 387.4 MiB en Java).
+  - Paridad de los 17 controladores Java: autenticación/2FA/WebAuthn Passkeys P-256, sesiones activas, empresas CRUD, usuarios + anonimización RGPD `GDPR_DEL_`, formaciones multipart + `.ics`, fichajes manual/QR/offline atómico, TOTP QR (20 s), broker WebSocket STOMP 1.2 nativo (`/ws`), firmas SEC-03, auditoría SHA-256 + HMAC, analíticas batch sin N+1, configuración OneDrive cifrada y OpenAPI 3.0.3 / Swagger UI (`ADMIN`).
+  - Generador PDF 1.4 puro en Rust: **diploma ejecutivo** con triple marco, doble círculo de marca de agua, firmas PNG/JPEG recortadas reales de alumno y formador y sello digital oficial; **informes ejecutivos con tarjetas KPI**, dossier individual y auditoría con sello SHA-256; y hoja oficial **`FOR 99 HRS 103 (es)`** en PDF y Excel (`.xlsx`).
+  - **Adaptador OneDrive (`cloud.rs`)** con pool HTTP, caché de token e invalidación en `401`, enlace `scope: "organization"` (SEC-09), archivado en segundo plano de hojas `FOR 99`, y subida/descarga/borrado de documentos adjuntos de formaciones.
+  - **Web Push saliente (`push_sender.rs`)** puro en Rust con VAPID ES256 (RFC 8292), cifrado `aes128gcm` (RFC 8291) y limpieza automática de suscripciones `404`/`410`.
+  - **Scheduler automático (`scheduler.rs`)**: purga de tokens expirados, retención RGPD (1 año `audit_logs`, 4 años `checkins`/`formation_attendances`), estadísticas diarias en `platform_statistics` y **auto-checkout** transaccional (`DISTINCT ON (c.user_id)`) con despacho push post-commit.
+- **Documentación v2.0**: añadidos `docs/v2/RUST_BACKEND_MIGRATION.md` (con guía de comandos PowerShell y notas LAN/HTTPS) y `docs/v2/PREACT_MIGRATION.md`.
+
+### Cambiado
+- **Frontend migrado a Preact 10 (`preact/compat`) + Vite 6**: sustitución del runtime React 18 por alias npm hacia `preact/compat`, reduciendo `vendor-react` en **-60.3 %** (`58.94 kB` → `23.41 kB` gzip) y la carga inicial en **-14.6 %** (`247.41 kB` → `211.40 kB` gzip).
+- **Proxy de desarrollo configurable (`frontend/vite.config.mjs`)**: soporte de variable `VITE_API_TARGET` para apuntar fácilmente a Java (`:8080`) o Rust (`:8081`).
+- **Tolerancia de firma en checkout (`backend-rs/src/security/totp.rs`)**: ampliado el margen de gracia a **3 minutos** (`QR_CHECKOUT_SKEW = 9`) exclusivamente para checkouts firmados (`verify_checkout_token`), manteniendo `QR_SKEW = 1` estricto en entradas (`ENTRADA`).
+- **Optimizaciones de auditoría en Rust**: consultas del backup JSON paralelizadas con `tokio::try_join!` en `cloud_settings.rs`, unificación de `resolve_signature_bytes` en `AppState`/`storage.rs`, eliminación de `.expect(...)` por envenenamiento de mutex en `jwt.rs` y timeout de 10 s en `captcha.rs`.
+
+### Corregido
+- **Escáner QR multi-dispositivo (`frontend/src/components/QrScannerView.js`, `backend-rs/src/security/headers.rs`)**: servido `zxing_reader.wasm` en local (`/wasm/zxing_reader.wasm`, eliminando dependencia del CDN `fastly.jsdelivr.net`), añadido `'wasm-unsafe-eval'` en CSP `script-src`, reforzado `marginSize={3}` y opacidad mínima `0.75` en QR (`QRDisplayArea.js`, `FullscreenModal.js`, `QRGeneratorAdmin.js`) y toast de error visible (`checkin.scannerError` en los 8 idiomas) en `ScannerCheckin.js` y `CheckoutModal.js`.
+- **Checkout atascado con token rechazado (`CheckoutModal.js`)**: validación de PIN numérico de 6 dígitos antes de firmar y retorno automático al paso `scan` limpiando el token cuando el backend rechaza el checkout (`400`).
+- **Atajo `Escape` en pantalla completa QR (`usePresenterShortcuts.js`, `QRGeneratorAdmin.js`)**: eliminada condición de carrera del closure `isFullscreen` usando un `ref` síncrono, añadido listener `fullscreenchange` y llamada a `document.exitFullscreen()`.
+- **Warning Canvas2D (`SignaturePadCanvas.js`)**: añadido `{ willReadFrequently: true }` en `getContext('2d')`.
+- **Documentos y firmas en `backend-rs`**:
+  - Descarga/subida/borrado de documentos reales de OneDrive en `formations.rs` (eliminando `502 Bad Gateway` en IDs que no son `local:`).
+  - Volumen persistente `./uploads:/app/uploads` en `docker-compose.yml` para `backend-rs` y fallback automático a OneDrive en `AppState::resolve_signature_bytes` y `/api/v1/signatures/{fileName}`.
+  - Priorización de `REACT_APP_CAPTCHA_SITE_KEY` sobre `CAPTCHA_SITE_KEY` en `config.rs` y `docker-compose.yml`.
+  - Corrección de `export_single_user_dossier` y filtro de rendimiento en `exports.rs` para usar `formations_attended` en lugar de `formations_completed` (paridad con `AnalyticsService.java:382`).
+
+### Seguridad
+- **Rate Limiting Token Bucket (`backend-rs/src/security/rate_limit.rs`)** por tiers (10 / 30 / 200 req/min con `429 Retry-After: 60`), **CSRF doble cookie** (`XSRF-TOKEN` + `X-XSRF-TOKEN` en `security/csrf.rs`) y cabeceras `COOP`/`CORP` alineadas con OWASP ASVS v4.0 L3.
+- Actualización de `docs/OWASP_ASVS_v4_Matrix.md` y `docs/DPIA_RGPD_Assessment.md` para cubrir el backend Rust v2.0.
+
+### Pruebas
+- **Backend Rust (`tests/api.rs` + unitarios en Docker)**: `cargo fmt --check` limpio, `cargo clippy --all-targets -- -D warnings` con **0 warnings**, **57 unit tests passed** y suite E2E completa contra PostgreSQL 15 (`V1`–`V18`) incluyendo `run_final_parity_tests` y `run_qr_checkout_regression_tests`.
+- **Frontend E2E Playwright (`frontend/e2e/qr-code-checkout-flows.spec.js`)**: nueva suite de regresión de **6 tests** (entrada manual *"Fuera de horario"*, recuperación `400`, checkout completo con firma, retorno al paso de código en `CheckoutModal`, proyección QR `Espacio`/`F`/`Esc` y entrega local de `/wasm/zxing_reader.wasm`).
+- **Frontend Unit (Vitest)**: **13 archivos / 66 tests passed** y `i18n:check` con **1349 claves** en paridad en los 8 idiomas.
+
 ## [1.7.1](https://github.com/jfpaardoo/smart-checkin-system/releases/tag/v1.7.1) - 2026-12-08
 
 ### Correcciones y Estabilidad (React Doctor & Calidad)
