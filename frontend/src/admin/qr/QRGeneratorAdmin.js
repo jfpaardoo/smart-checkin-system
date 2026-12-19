@@ -142,11 +142,28 @@ export default function QRGeneratorAdmin() {
         });
     }, [requestWakeLock]);
 
+    useEffect(() => {
+        const handleFullscreenChange = () => {
+            if (!document.fullscreenElement) {
+                setIsMaxBrightnessFullscreen(false);
+            }
+        };
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    }, []);
+
+    const exitFullscreen = useCallback(() => {
+        setIsMaxBrightnessFullscreen(false);
+        if (typeof document !== 'undefined' && document.exitFullscreen && document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+        }
+    }, []);
+
     usePresenterShortcuts({
         onToggleFullscreen: toggleFullscreenBrightness,
         onRefreshToken: fetchCurrentToken,
         isFullscreen: isMaxBrightnessFullscreen,
-        onExitFullscreen: () => setIsMaxBrightnessFullscreen(false)
+        onExitFullscreen: exitFullscreen
     });
 
     return (

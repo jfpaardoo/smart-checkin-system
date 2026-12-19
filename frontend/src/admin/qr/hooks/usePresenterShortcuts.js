@@ -1,21 +1,25 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export const usePresenterShortcuts = ({ onToggleFullscreen, onRefreshToken, isFullscreen, onExitFullscreen }) => {
+    const stateRef = useRef({ onToggleFullscreen, onRefreshToken, isFullscreen, onExitFullscreen });
+    stateRef.current = { onToggleFullscreen, onRefreshToken, isFullscreen, onExitFullscreen };
+
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
 
+            const current = stateRef.current;
             if (e.key === 'f' || e.key === 'F') {
                 e.preventDefault();
-                onToggleFullscreen();
+                current.onToggleFullscreen();
             } else if (e.key === ' ' || e.code === 'Space') {
                 e.preventDefault();
-                onRefreshToken(true);
-            } else if (e.key === 'Escape' && isFullscreen) {
-                onExitFullscreen();
+                current.onRefreshToken(true);
+            } else if (e.key === 'Escape' && current.isFullscreen) {
+                current.onExitFullscreen();
             }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [onToggleFullscreen, onRefreshToken, isFullscreen, onExitFullscreen]);
+    }, []);
 };

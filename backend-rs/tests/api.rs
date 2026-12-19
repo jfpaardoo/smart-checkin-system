@@ -548,6 +548,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
     run_phase9_tests(&state, &app).await;
     run_hardening_tests(&state, &app).await;
     run_final_parity_tests(&state, &app).await;
+    run_qr_checkout_regression_tests(&state, &app).await;
     run_phase2_tests(app).await;
     let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
@@ -5077,6 +5078,331 @@ async fn run_final_parity_tests(state: &AppState, app: &axum::Router) {
         .await
         .unwrap();
     sqlx::query("DELETE FROM user_sessions WHERE username = 'parity_emp'")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM appusers WHERE id = $1")
+        .bind(emp_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM audit_logs")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+}
+
+async fn run_qr_checkout_regression_tests(state: &AppState, app: &axum::Router) {
+    // 1. Verify CSP allows WASM compilation for local zxing_reader.wasm QR decoder
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/actuator/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let csp = res
+        .headers()
+        .get("content-security-policy")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    assert!(
+        csp.contains("'wasm-unsafe-eval'"),
+        "CSP must include 'wasm-unsafe-eval' for QR WASM decoder, got: {csp}"
+    );
+
+    let admin_jwt = signin_bearer(app, "rust_admin", "Password123!").await;
+    let emp_role_id: i32 =
+        sqlx::query_scalar("SELECT id FROM authorities WHERE authority = 'EMPLOYEE'")
+            .fetch_one(&state.pool)
+            .await
+            .unwrap();
+    let pw_hash = password::hash_password("Password123!").unwrap();
+    let emp_id: i32 = sqlx::query_scalar(
+        r"
+        INSERT INTO appusers (
+            username, password, email, first_name, last_name, personal_code,
+            authority, company_id, is_approved, is_working,
+            email_notifications_enabled, push_notifications_enabled
+        )
+        VALUES ('qr_reg_emp', $1, 'qr_reg_emp@test.local', 'Mario', 'Soto', '9922', $2, 1, TRUE, FALSE, TRUE, TRUE)
+        RETURNING id
+        ",
+    )
+    .bind(&pw_hash)
+    .bind(emp_role_id)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    let emp_jwt = signin_bearer(app, "qr_reg_emp", "Password123!").await;
+
+    let f_a: i32 = sqlx::query_scalar(
+        r"
+        INSERT INTO formations (name, description, formation_date, location, trainer, status, is_closed)
+        VALUES ('QR Regression A', 'Formacion A', NOW(), 'BA VILLAFRANCA', 'VICTOR PARDO', 'PUBLISHED', FALSE)
+        RETURNING id
+        ",
+    )
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    let f_b: i32 = sqlx::query_scalar(
+        r"
+        INSERT INTO formations (name, description, formation_date, location, trainer, status, is_closed)
+        VALUES ('QR Regression B', 'Formacion B', NOW(), 'BA VILLAFRANCA', 'VICTOR PARDO', 'PUBLISHED', FALSE)
+        RETURNING id
+        ",
+    )
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+
+    // 2. Get real 6-digit TOTP token for formation A
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!(
+                    "/api/v1/totp/current?formationId={f_a}&lat=37.3891&lng=-5.9845"
+                ))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let totp_in_json: Value =
+        serde_json::from_slice(&res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let tok_in = totp_in_json["token"].as_str().unwrap().to_string();
+    assert_eq!(tok_in.len(), 6);
+    assert!(tok_in.bytes().all(|b| b.is_ascii_digit()));
+
+    // 3. Employee checks in with withinWorkingHours = false -> 201 Created
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": tok_in,
+                        "formationId": f_a,
+                        "userLat": 37.3891,
+                        "userLng": -5.9845,
+                        "withinWorkingHours": false
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::CREATED);
+
+    let within_hours_db: bool = sqlx::query_scalar(
+        "SELECT within_working_hours FROM formation_attendances WHERE formation_id = $1 AND user_id = $2",
+    )
+    .bind(f_a)
+    .bind(emp_id)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    assert!(!within_hours_db);
+
+    // 4. Replay of tok_in by same employee -> 400 Bad Request
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": tok_in,
+                        "formationId": f_a,
+                        "userLat": 37.3891,
+                        "userLng": -5.9845,
+                        "withinWorkingHours": false
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+
+    // 5. Regenerate token for formation A -> tok_out
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/totp/regenerate?formationId={f_a}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let totp_out_json: Value =
+        serde_json::from_slice(&res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let tok_out = totp_out_json["token"].as_str().unwrap().to_string();
+    assert_eq!(tok_out.len(), 6);
+
+    // 6. Checkout without signature via qr-fichaje -> 202 needsSignature = true
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri("/api/v1/checkins/qr-fichaje")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": tok_out,
+                        "formationId": f_a,
+                        "userLat": 37.3891,
+                        "userLng": -5.9845
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::ACCEPTED);
+    let needs_sig_json: Value =
+        serde_json::from_slice(&res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(needs_sig_json["needsSignature"], true);
+
+    // 7. Wrong-formation token submitted to /formations/{f_a}/checkout -> 400 with clear message
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/totp/current?formationId={f_b}"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let wrong_tok =
+        serde_json::from_slice::<Value>(&res.into_body().collect().await.unwrap().to_bytes())
+            .unwrap()["token"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+    let valid_png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAUSURBVBhXY2CgGuAX1/qPjU0QAAB/LgKfX54wzwAAAABJRU5ErkJggg==";
+    let sig_data_uri = format!("data:image/png;base64,{valid_png_b64}");
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/formations/{f_a}/checkout"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": wrong_tok,
+                        "signature": sig_data_uri
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    let err_text =
+        String::from_utf8_lossy(&res.into_body().collect().await.unwrap().to_bytes()).into_owned();
+    assert!(
+        err_text.contains("pertenece a otra formación diferente"),
+        "Expected wrong-formation error, got: {err_text}"
+    );
+
+    // 8. Valid tok_out + PNG signature -> 200 OK and signature downloadable via /api/v1/signatures/{file}
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method(Method::POST)
+                .uri(format!("/api/v1/formations/{f_a}/checkout"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({
+                        "token": tok_out,
+                        "signature": sig_data_uri
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+
+    let sig_file: String = sqlx::query_scalar(
+        "SELECT signature FROM formation_attendances WHERE formation_id = $1 AND user_id = $2",
+    )
+    .bind(f_a)
+    .bind(emp_id)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    assert!(sig_file.ends_with(".png"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/signatures/{sig_file}"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(
+        res.headers().get(header::CONTENT_TYPE).unwrap(),
+        "image/png"
+    );
+    let sig_bytes = res.into_body().collect().await.unwrap().to_bytes();
+    assert!(sig_bytes.starts_with(&[0x89, 0x50, 0x4E, 0x47]));
+
+    // 9. Cleanup fixtures before run_phase2_tests
+    sqlx::query("DELETE FROM formation_attendances WHERE formation_id IN ($1, $2)")
+        .bind(f_a)
+        .bind(f_b)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM formations WHERE id IN ($1, $2)")
+        .bind(f_a)
+        .bind(f_b)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM user_sessions WHERE username = 'qr_reg_emp'")
         .execute(&state.pool)
         .await
         .unwrap();
