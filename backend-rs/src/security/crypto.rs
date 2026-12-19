@@ -3,7 +3,6 @@ use aes_gcm::{
     Aes128Gcm, Aes256Gcm, Nonce,
 };
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
-use rand::RngCore;
 use sha2::{Digest, Sha256};
 
 const ACTIVE_VERSION: &str = "v1";
@@ -23,21 +22,16 @@ fn derive_v1_key(secret: &str) -> Result<[u8; 32], CryptoError> {
     if secret.len() < 16 {
         return Err(CryptoError::InvalidSecret);
     }
-    let mut hasher = Sha256::new();
-    hasher.update(secret.as_bytes());
-    let digest = hasher.finalize();
-    let mut key = [0u8; 32];
-    key.copy_from_slice(&digest);
-    Ok(key)
+    let digest = Sha256::digest(secret.as_bytes());
+    Ok(digest.into())
 }
 
 fn derive_v0_key(secret: &str) -> Result<[u8; 16], CryptoError> {
-    if secret.len() < 16 {
-        return Err(CryptoError::InvalidSecret);
-    }
-    let mut key = [0u8; 16];
-    key.copy_from_slice(&secret.as_bytes()[..16]);
-    Ok(key)
+    secret
+        .as_bytes()
+        .get(..16)
+        .and_then(|s| <[u8; 16]>::try_from(s).ok())
+        .ok_or(CryptoError::InvalidSecret)
 }
 
 fn decrypt_aes256(ciphertext: &[u8], iv: &[u8], key: &[u8; 32]) -> Result<String, CryptoError> {
@@ -66,8 +60,7 @@ fn decrypt_aes128(ciphertext: &[u8], iv: &[u8], key: &[u8; 16]) -> Result<String
 pub fn encrypt_v1(plaintext: &str, secret: &str) -> Result<String, CryptoError> {
     let key = derive_v1_key(secret)?;
     let cipher = Aes256Gcm::new_from_slice(&key).map_err(|_| CryptoError::EncryptionFailed)?;
-    let mut iv = [0u8; GCM_IV_LENGTH];
-    rand::rng().fill_bytes(&mut iv);
+    let iv: [u8; GCM_IV_LENGTH] = rand::random();
     let encrypted = cipher
         .encrypt(Nonce::from_slice(&iv), plaintext.as_bytes())
         .map_err(|_| CryptoError::EncryptionFailed)?;

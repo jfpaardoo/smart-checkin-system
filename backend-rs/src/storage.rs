@@ -122,11 +122,14 @@ impl StorageService {
                 "El archivo adjunto no puede estar vacío.".to_string(),
             ));
         }
+        if formation_id <= 0 {
+            return Err(AppError::BadRequest(
+                "Identificador de formación inválido.".to_string(),
+            ));
+        }
         let clean_name = sanitize_filename(original_filename);
-        let dir = self
-            .upload_dir
-            .join("formations")
-            .join(formation_id.to_string());
+        let formations_root = self.upload_dir.join("formations");
+        let dir = self.resolve_safe_path(&formations_root, &formation_id.to_string())?;
         fs::create_dir_all(&dir).await.map_err(|e| {
             AppError::Internal(anyhow::anyhow!(
                 "Error creando directorio de documentos: {e}"
@@ -162,10 +165,13 @@ impl StorageService {
             ));
         };
 
-        let dir = self
-            .upload_dir
-            .join("formations")
-            .join(formation_id.to_string());
+        if formation_id <= 0 {
+            return Err(AppError::BadRequest(
+                "Identificador de formación inválido.".to_string(),
+            ));
+        }
+        let formations_root = self.upload_dir.join("formations");
+        let dir = self.resolve_safe_path(&formations_root, &formation_id.to_string())?;
         let path = self.resolve_safe_path(&dir, stored_name)?;
         fs::read(&path).await.map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {

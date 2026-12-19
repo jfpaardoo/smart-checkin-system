@@ -450,10 +450,16 @@ async fn get_login_options(
     State(state): State<AppState>,
     body: Bytes,
 ) -> Result<Json<LoginOptionsResponse>, AppError> {
+    if body.len() > 4096 {
+        return Err(AppError::BadRequest(
+            "Payload de inicio WebAuthn demasiado grande.".to_string(),
+        ));
+    }
     let req: LoginOptionsRequest = if body.is_empty() {
         LoginOptionsRequest::default()
     } else {
-        serde_json::from_slice(&body).unwrap_or_default()
+        serde_json::from_slice(&body)
+            .map_err(|_| AppError::BadRequest("JSON inválido en opciones WebAuthn.".to_string()))?
     };
 
     let mut target_user_id: Option<i32> = None;
