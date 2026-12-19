@@ -1,8 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 export const usePresenterShortcuts = ({ onToggleFullscreen, onRefreshToken, isFullscreen, onExitFullscreen }) => {
     const stateRef = useRef({ onToggleFullscreen, onRefreshToken, isFullscreen, onExitFullscreen });
-    stateRef.current = { onToggleFullscreen, onRefreshToken, isFullscreen, onExitFullscreen };
+
+    useLayoutEffect(() => {
+        stateRef.current = { onToggleFullscreen, onRefreshToken, isFullscreen, onExitFullscreen };
+    }, [onToggleFullscreen, onRefreshToken, isFullscreen, onExitFullscreen]);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
