@@ -332,6 +332,204 @@ impl OneDriveClient {
             .and_then(|v| v.as_str())
             .map(ToString::to_string))
     }
+
+    /// Uploads a formation attachment to OneDrive (`ba/formations/{folder}/{file}`) and creates an
+    /// organization-scoped share link (SEC-09). Returns `Ok(None)` when OneDrive is not configured.
+    pub async fn upload_formation_document(
+        &self,
+        pool: &PgPool,
+        enc_secret: &str,
+        data: Vec<u8>,
+        original_filename: &str,
+        folder_name: &str,
+    ) -> Result<Option<String>, anyhow::Error> {
+        let Some((client_id, client_secret, tenant, refresh_token)) =
+            Self::load_creds(pool, enc_secret).await?
+        else {
+            return Ok(None);
+        };
+
+        let access_token = self
+            .get_access_token(&client_id, &client_secret, &tenant, &refresh_token)
+            .await?;
+
+        let safe_name = sanitize_path_segment(original_filename, "document");
+        let safe_folder = sanitize_path_segment(folder_name, FOLDER_GENERAL);
+        let upload_url = format!(
+            "https://graph.microsoft.com/v1.0/me/drive/root:/ba/formations/{}/{}:/content",
+            form_urlencode(&safe_folder),
+            form_urlencode(&safe_name)
+        );
+        let upload_resp = self
+            .http
+            .put(&upload_url)
+            .bearer_auth(&access_token)
+            .header("Content-Type", "application/octet-stream")
+            .body(data)
+            .send()
+            .await?;
+        if !upload_resp.status().is_success() {
+            let status = upload_resp.status();
+            self.invalidate_on_401(status);
+            anyhow::bail!(
+                "OneDrive formation document upload failed with HTTP {}",
+                status.as_u16()
+            );
+        }
+        let upload_json: Value = upload_resp.json().await?;
+        let item_id = upload_json
+            .get("id")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| {
+                anyhow::anyhow!("Empty or invalid response from OneDrive upload endpoint")
+            })?;
+
+        // SEC-09: Restrict share link to organization scope
+        let link_url =
+            format!("https://graph.microsoft.com/v1.0/me/drive/items/{item_id}/createLink");
+        let link_resp = self
+            .http
+            .post(&link_url)
+            .bearer_auth(&access_token)
+            .json(&json!({ "type": "view", "scope": "organization" }))
+            .send()
+            .await?;
+        if !link_resp.status().is_success() {
+            let status = link_resp.status();
+            self.invalidate_on_401(status);
+            anyhow::bail!("OneDrive createLink failed with HTTP {}", status.as_u16());
+        }
+        let link_json: Value = link_resp.json().await?;
+        let web_url = link_json
+            .pointer("/link/webUrl")
+            .and_then(|v| v.as_str())
+            .unwrap_or_default();
+
+        Ok(Some(format!("{original_filename}||{web_url}||{item_id}")))
+    }
+
+    /// Downloads a file from OneDrive Graph by `item_id`, retrying once after invalidating the
+    /// cached token if Microsoft Graph returns `401 Unauthorized`.
+    pub async fn download_file(
+        &self,
+        pool: &PgPool,
+        enc_secret: &str,
+        item_id: &str,
+    ) -> Result<Vec<u8>, anyhow::Error> {
+        let trimmed = item_id.trim();
+        if !is_valid_item_id(trimmed) {
+            anyhow::bail!("Invalid OneDrive itemId");
+        }
+
+        let (client_id, client_secret, tenant, refresh_token) = Self::load_creds(pool, enc_secret)
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("OneDrive credentials not configured"))?;
+
+        let download_url =
+            format!("https://graph.microsoft.com/v1.0/me/drive/items/{trimmed}/content");
+
+        let mut access_token = self
+            .get_access_token(&client_id, &client_secret, &tenant, &refresh_token)
+            .await?;
+        let mut resp = self
+            .http
+            .get(&download_url)
+            .bearer_auth(&access_token)
+            .send()
+            .await?;
+
+        if resp.status() == reqwest::StatusCode::UNAUTHORIZED {
+            tracing::debug!("OneDrive 401 on downloadFile, refreshing token and retrying once");
+            self.invalidate_cached_token();
+            access_token = self
+                .get_access_token(&client_id, &client_secret, &tenant, &refresh_token)
+                .await?;
+            resp = self
+                .http
+                .get(&download_url)
+                .bearer_auth(&access_token)
+                .send()
+                .await?;
+        }
+
+        if !resp.status().is_success() {
+            let status = resp.status();
+            self.invalidate_on_401(status);
+            anyhow::bail!("OneDrive download failed with HTTP {}", status.as_u16());
+        }
+
+        Ok(resp.bytes().await?.to_vec())
+    }
+
+    /// Best-effort deletion of a file in OneDrive by `itemId` or `name||url||itemId` descriptor.
+    pub async fn delete_file(&self, pool: &PgPool, enc_secret: &str, file_id_or_url: &str) {
+        let raw = file_id_or_url.trim();
+        if raw.is_empty() {
+            return;
+        }
+        let item_id = if raw.contains("||") {
+            let parts: Vec<&str> = raw.split("||").collect();
+            parts
+                .get(2)
+                .or_else(|| parts.get(1))
+                .or_else(|| parts.first())
+                .map(|s| s.trim())
+                .unwrap_or("")
+        } else {
+            raw
+        };
+        if item_id.starts_with("local:")
+            || item_id.starts_with("http://")
+            || item_id.starts_with("https://")
+            || !is_valid_item_id(item_id)
+        {
+            return;
+        }
+
+        let Ok(Some((client_id, client_secret, tenant, refresh_token))) =
+            Self::load_creds(pool, enc_secret).await
+        else {
+            return;
+        };
+        let Ok(access_token) = self
+            .get_access_token(&client_id, &client_secret, &tenant, &refresh_token)
+            .await
+        else {
+            return;
+        };
+
+        let delete_url = format!("https://graph.microsoft.com/v1.0/me/drive/items/{item_id}");
+        match self
+            .http
+            .delete(&delete_url)
+            .bearer_auth(&access_token)
+            .send()
+            .await
+        {
+            Ok(resp) if !resp.status().is_success() => {
+                let status = resp.status();
+                self.invalidate_on_401(status);
+                tracing::warn!(
+                    status = status.as_u16(),
+                    "No se pudo eliminar el archivo en OneDrive"
+                );
+            }
+            Err(err) => {
+                tracing::warn!(error = %err, "Error eliminando archivo en OneDrive");
+            }
+            Ok(_) => {}
+        }
+    }
+}
+
+pub fn is_valid_item_id(item_id: &str) -> bool {
+    let trimmed = item_id.trim();
+    !trimmed.is_empty()
+        && !trimmed.contains("..")
+        && !trimmed
+            .chars()
+            .any(|c| matches!(c, '/' | '\\' | '?' | '#') || c.is_whitespace() || c.is_control())
 }
 
 pub fn sanitize_path_segment(input: &str, fallback: &str) -> String {
@@ -398,5 +596,19 @@ mod tests {
             form_urlencode("https://example.com/a?b=1&c=2"),
             "https%3A%2F%2Fexample.com%2Fa%3Fb%3D1%26c%3D2"
         );
+    }
+
+    #[test]
+    fn validates_onedrive_item_ids_safely() {
+        assert!(is_valid_item_id(
+            "B0188967A1B42D45!s91d49aef34154245895fa522102949a8"
+        ));
+        assert!(!is_valid_item_id(""));
+        assert!(!is_valid_item_id("   "));
+        assert!(!is_valid_item_id("../etc/passwd"));
+        assert!(!is_valid_item_id("a/b"));
+        assert!(!is_valid_item_id("id?foo=1"));
+        assert!(!is_valid_item_id("id#frag"));
+        assert!(!is_valid_item_id("id with space"));
     }
 }

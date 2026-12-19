@@ -346,11 +346,9 @@ async fn create_formation(
 
     let mut doc_urls = Vec::with_capacity(files.len());
     for (orig_name, bytes) in files {
-        let (clean_name, item_id) = state
-            .storage
-            .save_formation_document(formation_id, &orig_name, &bytes)
-            .await?;
-        doc_urls.push(format!("{clean_name}||{item_id}||{item_id}"));
+        let entry =
+            persist_formation_document(&state, formation_id, &req.name, &orig_name, bytes).await?;
+        doc_urls.push(entry);
     }
 
     for doc_url in &doc_urls {
@@ -409,18 +407,24 @@ async fn update_formation(
         .unwrap_or_default()
         .into_iter()
         .collect();
-    let mut final_docs: Vec<String> = existing
+    let (kept_entries, removed_entries): (Vec<String>, Vec<String>) = existing
         .document_urls
         .into_iter()
-        .filter(|doc| kept_docs.contains(doc))
-        .collect();
+        .partition(|doc| kept_docs.contains(doc));
+    let mut final_docs = kept_entries;
 
     for (orig_name, bytes) in files {
-        let (clean_name, item_id) = state
-            .storage
-            .save_formation_document(id, &orig_name, &bytes)
-            .await?;
-        final_docs.push(format!("{clean_name}||{item_id}||{item_id}"));
+        let entry = persist_formation_document(&state, id, &req.name, &orig_name, bytes).await?;
+        final_docs.push(entry);
+    }
+
+    for removed in removed_entries {
+        let onedrive = state.onedrive.clone();
+        let pool = state.pool.clone();
+        let enc_secret = state.config.encryption_secret.clone();
+        tokio::spawn(async move {
+            onedrive.delete_file(&pool, &enc_secret, &removed).await;
+        });
     }
 
     let mut tx = state.pool.begin().await?;
@@ -795,7 +799,20 @@ async fn download_formation_document(
         })
         .collect();
 
-    let bytes = state.storage.read_formation_document(id, item_id).await?;
+    let bytes = if item_id.starts_with("local:") {
+        state.storage.read_formation_document(id, item_id).await?
+    } else {
+        state
+            .onedrive
+            .download_file(&state.pool, &state.config.encryption_secret, item_id)
+            .await
+            .map_err(|err| {
+                tracing::error!(error = %err, "Error downloading formation document from OneDrive");
+                AppError::BadGateway(
+                    "No se pudo descargar el documento desde OneDrive.".to_string(),
+                )
+            })?
+    };
     let content_type = guess_content_type(&safe_name);
 
     let mut headers = HeaderMap::new();
@@ -815,6 +832,41 @@ async fn download_formation_document(
     );
 
     Ok((StatusCode::OK, headers, bytes).into_response())
+}
+
+async fn persist_formation_document(
+    state: &AppState,
+    formation_id: i32,
+    folder_name: &str,
+    orig_name: &str,
+    bytes: Vec<u8>,
+) -> Result<String, AppError> {
+    match state
+        .onedrive
+        .upload_formation_document(
+            &state.pool,
+            &state.config.encryption_secret,
+            bytes.clone(),
+            orig_name,
+            folder_name,
+        )
+        .await
+    {
+        Ok(Some(entry)) => Ok(entry),
+        Ok(None) => {
+            let (clean_name, item_id) = state
+                .storage
+                .save_formation_document(formation_id, orig_name, &bytes)
+                .await?;
+            Ok(format!("{clean_name}||{item_id}||{item_id}"))
+        }
+        Err(err) => {
+            tracing::error!(error = %err, "Error uploading formation document to OneDrive");
+            Err(AppError::BadGateway(
+                "Error al subir el documento a OneDrive.".to_string(),
+            ))
+        }
+    }
 }
 
 async fn close_formation(
