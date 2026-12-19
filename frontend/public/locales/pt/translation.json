@@ -557,7 +557,8 @@
     "signatureStatus": "Assinatura",
     "entry": "ENTRADA",
     "exit": "SAÍDA",
-    "manualCheckinOrOut": "Registo Manual (Entrada / Saída)"
+    "manualCheckinOrOut": "Registo Manual (Entrada / Saída)",
+    "scannerError": "Não foi possível inicializar o leitor QR. Verifique as permissões da câmara ou use o código manual."
   },
   "common": {
     "clear": "Limpar",

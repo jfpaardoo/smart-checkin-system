@@ -66,7 +66,7 @@ describe('ManualCheckinForm Component', () => {
     render(<ManualCheckinForm onSubmit={handleSubmit} onCancel={vi.fn()} />);
 
     const input = screen.getByPlaceholderText('000000');
-    fireEvent.change(input, { target: { value: '123456' } });
+    fireEvent.input(input, { target: { value: '123456' } });
 
     expect(soundAndHaptics.playClick).toHaveBeenCalled();
 
@@ -80,7 +80,7 @@ describe('ManualCheckinForm Component', () => {
     render(<ManualCheckinForm onSubmit={vi.fn()} onCancel={vi.fn()} />);
 
     const input = screen.getByPlaceholderText('000000');
-    fireEvent.change(input, { target: { value: 'ab12c34' } });
+    fireEvent.input(input, { target: { value: 'ab12c34' } });
 
     expect(input.value).toBe('1234');
   });

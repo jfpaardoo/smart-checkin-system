@@ -25,6 +25,19 @@ vi.mock('../util/soundAndHaptics', () => {
     return { default: mock, ...mock };
 });
 
+const dispatchPointer = (target, lowerType, init = {}) => {
+    const type = `on${lowerType}` in target
+        ? lowerType
+        : lowerType.replace(/^pointer([a-z])/, (_, ch) => `Pointer${ch.toUpperCase()}`);
+    const evt = new globalThis.PointerEvent(type, { bubbles: true, cancelable: true, ...init });
+    Object.entries(init).forEach(([k, v]) => {
+        if (evt[k] !== v) {
+            Object.defineProperty(evt, k, { value: v, configurable: true });
+        }
+    });
+    fireEvent(target, evt);
+};
+
 describe('BottomTabBar Component', () => {
     beforeAll(() => {
         if (typeof globalThis.PointerEvent === 'undefined') {
@@ -139,15 +152,15 @@ describe('BottomTabBar Component', () => {
         expect(capsule).toHaveClass('da-tab-sliding-capsule');
         expect(capsule).not.toHaveClass('da-tab-lens-active');
 
-        fireEvent.pointerDown(track, { clientX: 50, button: 0, pointerId: 1 });
+        dispatchPointer(track, 'pointerdown', { clientX: 50, button: 0, pointerId: 1 });
         expect(screen.getByTestId('bottom-tab-capsule')).toHaveClass('da-tab-lens-active');
 
         // Drag into second tab (/formations, x=150 out of 400)
-        fireEvent.pointerMove(track, { clientX: 150, pointerId: 1 });
+        dispatchPointer(track, 'pointermove', { clientX: 150, pointerId: 1 });
         expect(soundAndHaptics.vibrateLight).toHaveBeenCalled();
 
         // Release on third tab (/qr-generator, x=250 out of 400)
-        fireEvent.pointerUp(track, { clientX: 250, pointerId: 1 });
+        dispatchPointer(track, 'pointerup', { clientX: 250, pointerId: 1 });
         expect(soundAndHaptics.playClick).toHaveBeenCalled();
         expect(mockNavigate).toHaveBeenCalledWith('/qr-generator');
         expect(screen.getByTestId('bottom-tab-capsule')).toHaveClass('da-tab-sliding-capsule');
@@ -170,9 +183,9 @@ describe('BottomTabBar Component', () => {
             height: 60
         });
 
-        fireEvent.pointerDown(track, { clientX: 50, button: 0, pointerId: 1 });
-        fireEvent.pointerMove(track, { clientX: 250, pointerId: 1 });
-        fireEvent.pointerCancel(track, { pointerId: 1 });
+        dispatchPointer(track, 'pointerdown', { clientX: 50, button: 0, pointerId: 1 });
+        dispatchPointer(track, 'pointermove', { clientX: 250, pointerId: 1 });
+        dispatchPointer(track, 'pointercancel', { pointerId: 1 });
 
         expect(mockNavigate).not.toHaveBeenCalled();
         expect(screen.getByTestId('bottom-tab-capsule')).toHaveClass('da-tab-sliding-capsule');

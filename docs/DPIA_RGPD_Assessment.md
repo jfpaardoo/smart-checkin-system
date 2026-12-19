@@ -20,15 +20,15 @@
 
 ### 2. Descripción Sistemática del Tratamiento
 
-El sistema **Smart Checkin** gestiona el ciclo de vida del registro de presencia, acreditación de asistencia a formaciones profesionales y auditoría interna mediante una arquitectura desacoplada Spring Boot + React.
+El sistema **Smart Checkin** gestiona el ciclo de vida del registro de presencia, acreditación de asistencia a formaciones profesionales y auditoría interna mediante una arquitectura desacoplada Spring Boot / Rust v2.0 (Axum + SQLx) + React, compartiendo esquema PostgreSQL y controles criptográficos idénticos.
 
 ```mermaid
 graph TD
     User["Empleado / Interesado"] -->|1. Autenticación FIDO2 / Passkey| TPM["TPM / Secure Enclave Local"]
-    TPM -->|2. Firma Criptográfica Asimétrica| API["Backend Spring Boot API"]
+    TPM -->|2. Firma Criptográfica Asimétrica P-256| API["Backend API (Spring Boot / Rust Axum)"]
     User -->|3. Registro de Presencia / Check-in| API
-    API -->|4. Sellado Hash-Chain SHA-256| DB["PostgreSQL / Audit Ledger"]
-    API -->|5. Cifrado AES-256| EncryptedStorage["Almacén Cifrado de Firmas"]
+    API -->|4. Sellado Hash-Chain SHA-256 + HMAC| DB["PostgreSQL / Audit Ledger"]
+    API -->|5. Cifrado AES-256-GCM y Firmas| EncryptedStorage["Almacén Seguro de Secretos y Firmas"]
 ```
 
 1. **Autenticación FIDO2 / Passkeys (WebAuthn):**
@@ -64,7 +64,7 @@ graph TD
 | **Acceso no autorizado a registros de presencia** | ALTO | BAJA | Autenticación multifactor (TOTP / WebAuthn FIDO2 obligatorio para administradores), control de acceso basado en roles (RBAC) y tokens JWT firmados con expiración corta. | **BAJO** |
 | **Manipulación retroactiva de horas trabajadas** | CRÍTICO | MEDIA | Sellado criptográfico secuencial SHA-256 (Hash-Chain) con verificación continua y bloqueo de mutabilidad en base de datos. | **MUY BAJO** |
 | **Fuga de datos de firmas manuscritas** | ALTO | BAJA | Cifrado en reposo AES-256-GCM, almacenamiento desacoplado y endpoints protegidos por roles de administración. | **BAJO** |
-| **Ataques de fuerza bruta o suplantación de identidad** | MEDIO | MEDIA | Rate Limiting con Bucket4j (10 peticiones/min en endpoints sensibles), bloqueo automático tras intentos fallidos y Cloudflare Turnstile CAPTCHA. | **MUY BAJO** |
+| **Ataques de fuerza bruta o suplantación de identidad** | MEDIO | MEDIA | Rate Limiting Token Bucket (`Bucket4j` / `security/rate_limit.rs`: 10 req/min en endpoints sensibles), CSRF doble cookie (`XSRF-TOKEN`), bloqueo automático tras intentos fallidos y Cloudflare Turnstile CAPTCHA. | **MUY BAJO** |
 | **Interceptación de credenciales en tránsito** | ALTO | BAJA | HSTS obligatorio, TLS 1.3, cookies `HttpOnly; Secure; SameSite=Strict` y cabeceras estrictas de Content-Security-Policy (CSP). | **DESPRECIABLE** |
 
 ---
@@ -74,7 +74,7 @@ graph TD
 1. **Derecho de Acceso y Portabilidad (Art. 15 y 20 RGPD):**
    - Módulo de auto-descarga de datos personales y registros de presencia en formato estructurado (CSV/JSON) disponible en `/api/v1/exports/me/export`.
 2. **Derecho de Supresión / Derecho al Olvido (Art. 17 RGPD):**
-   - Mecanismo de anonimización y borrado de cuenta en el perfil de usuario, preservando únicamente los resúmenes agregados que la legislación laboral exige retener durante 4 años.
+   - Mecanismo de anonimización (`GDPR_DEL_`) y borrado de cuenta en el perfil de usuario (`DELETE /api/v1/users/me`), más planificador automático de retención y purga (`DataRetentionScheduler` en Java / `scheduler.rs` en Rust v2.0: 1 año en `audit_logs`, 4 años en `checkins` y `formation_attendances`).
 3. **Canal de Contacto y Notificación de Incidentes (Art. 33 y 34 RGPD):**
    - Canal formal de reporte de seguridad documentado en `/.well-known/security.txt` (RFC 9116) y protocolo de notificación a la AEPD en menos de 72 horas ante brechas de seguridad.
 

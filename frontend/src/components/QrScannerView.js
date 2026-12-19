@@ -1,5 +1,11 @@
-import React, { useMemo } from 'react';
-import { Scanner } from '@yudiel/react-qr-scanner';
+import React, { useEffect, useMemo } from 'react';
+import { Scanner, prepareZXingModule, setZXingModuleOverrides } from '@yudiel/react-qr-scanner';
+
+if (typeof setZXingModuleOverrides === 'function') {
+  setZXingModuleOverrides({
+    locateFile: (path, prefix) => (path.endsWith('.wasm') ? '/wasm/zxing_reader.wasm' : `${prefix}${path}`),
+  });
+}
 
 export default function QrScannerView({
   enabled = true,
@@ -11,6 +17,18 @@ export default function QrScannerView({
   onReady,
   className = 'w-full h-full'
 }) {
+  useEffect(() => {
+    if (!enabled || typeof prepareZXingModule !== 'function') return;
+    try {
+      const result = prepareZXingModule();
+      if (result && typeof result.catch === 'function') {
+        result.catch(() => {});
+      }
+    } catch {
+      // Ignore initialization errors here; Scanner will surface them via onError
+    }
+  }, [enabled]);
+
   const constraints = useMemo(() => {
     if (selectedCameraId && selectedCameraId !== 'environment' && selectedCameraId !== 'user') {
       return { deviceId: { exact: selectedCameraId } };
@@ -39,7 +57,7 @@ export default function QrScannerView({
         constraints={constraints}
         onScan={handleScan}
         onError={(err) => {
-          console.debug('QR scanner status:', err);
+          console.warn('QR scanner error:', err);
           onError?.(err);
         }}
         sound={false}

@@ -7,11 +7,15 @@ export const useSubscription = (destination, callback) => {
     const isConnected = ws?.isConnected;
     const callbackRef = useRef(callback);
     useEffect(() => { callbackRef.current = callback; }, [callback]);
-    
+
     useEffect(() => {
-        if (isConnected && destination && stompClient) {
+        if (isConnected && destination && stompClient?.connected) {
             const sub = stompClient.subscribe(destination, (msg) => callbackRef.current(msg));
-            return () => sub.unsubscribe();
+            return () => {
+                if (stompClient.connected) {
+                    sub.unsubscribe();
+                }
+            };
         }
-    }, [destination, isConnected, stompClient]); 
+    }, [destination, isConnected, stompClient]);
 };

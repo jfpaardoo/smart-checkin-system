@@ -22,7 +22,7 @@ function findOpaqueBounds(data, width, height) {
 
 function getTrimmedSignatureCanvas(sourceCanvas) {
   if (!sourceCanvas) return null;
-  const ctx = sourceCanvas.getContext('2d');
+  const ctx = sourceCanvas.getContext('2d', { willReadFrequently: true });
   const { width, height } = sourceCanvas;
   if (!ctx || width === 0 || height === 0) return sourceCanvas;
 

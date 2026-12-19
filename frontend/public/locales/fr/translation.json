@@ -557,7 +557,8 @@
     "signatureStatus": "Signature",
     "entry": "ENTRÉE",
     "exit": "SORTIE",
-    "manualCheckinOrOut": "Saisie Manuelle (Entrée / Sortie)"
+    "manualCheckinOrOut": "Saisie Manuelle (Entrée / Sortie)",
+    "scannerError": "Impossible d'initialiser le scanner QR. Vérifiez les autorisations de la caméra ou utilisez le code manuel."
   },
   "common": {
     "clear": "Effacer",

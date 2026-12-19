@@ -557,7 +557,8 @@
     "signatureStatus": "Podpis",
     "entry": "WEJŚCIE",
     "exit": "WYJŚCIE",
-    "manualCheckinOrOut": "Rejestracja Ręczna (Wejście / Wyjście)"
+    "manualCheckinOrOut": "Rejestracja Ręczna (Wejście / Wyjście)",
+    "scannerError": "Nie udało się uruchomić skanera QR. Sprawdź uprawnienia kamery lub użyj kodu ręcznego."
   },
   "common": {
     "clear": "Wyczyść",

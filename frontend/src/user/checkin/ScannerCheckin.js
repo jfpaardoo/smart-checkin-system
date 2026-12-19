@@ -43,6 +43,7 @@ function QrCameraScannerSection({
   isScannerReady,
   scannerKey,
   handleDecodedScan,
+  onScannerError,
   onManualInput,
   t
 }) {
@@ -123,6 +124,7 @@ function QrCameraScannerSection({
               facingMode={facingMode}
               scanKey={scannerKey}
               onScan={handleDecodedScan}
+              onError={onScannerError}
             />
           </div>
         </div>
@@ -207,22 +209,44 @@ function CheckinSuccessModal({ isOpen, onClose, formationDetails, t }) {
   );
 }
 
-export default function ScannerCheckin() {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const navigate = useNavigate();
+function WorkingHoursSelector({ withinWorkingHours, onChange, t }) {
+  return (
+    <div className="mb-6">
+      <span className="block text-center text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+        {t('checkin.schedulePrompt', 'En este momento estoy:')}
+      </span>
+      <div className="w-full max-w-[440px] mx-auto p-1.5 rounded-2xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-md border border-white/60 dark:border-white/10 shadow-xs flex gap-2">
+        <button
+          type="button"
+          onClick={() => onChange(true)}
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition duration-200 flex items-center justify-center gap-2 border-0 cursor-pointer ${
+            withinWorkingHours
+              ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-md scale-[1.02]'
+              : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+          }`}
+        >
+          <Briefcase size="1em" className={withinWorkingHours ? 'text-[#73841e] dark:text-[#d4e84a]' : ''} aria-hidden="true" />
+          <span>{t('checkin.insideWorkingHours', 'Dentro de horario')}</span>
+        </button>
 
-  const [loading, setLoading] = useState(false);
-  const [needsSignature, setNeedsSignature] = useState(false);
-  const pendingTokenRef = useRef('');
-  const pendingFormationIdRef = useRef(null);
+        <button
+          type="button"
+          onClick={() => onChange(false)}
+          className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition duration-200 flex items-center justify-center gap-2 border-0 cursor-pointer ${
+            !withinWorkingHours
+              ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-md scale-[1.02]'
+              : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+          }`}
+        >
+          <Moon size="1em" className={!withinWorkingHours ? 'text-amber-500' : ''} aria-hidden="true" />
+          <span>{t('checkin.outsideWorkingHours', 'Fuera de horario')}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
 
-  const [withinWorkingHours, setWithinWorkingHours] = useState(true);
-
-  const [successModal, setSuccessModal] = useState(false);
-  const [formationDetails, setFormationDetails] = useState(null);
-
-  const [isManualInput, setIsManualInput] = useState(false);
+function useCheckinGps() {
   const [gpsCoords, setGpsCoords] = useState({});
   const [gpsStatus, setGpsStatus] = useState('prompt'); // 'prompt', 'granted', 'denied', 'unsupported'
 
@@ -235,10 +259,10 @@ export default function ScannerCheckin() {
     const gpsPromise = (async () => {
       const getPos = (highAccuracy, timeoutMs, maxAge = 10000) => {
         return new Promise((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, { 
-            enableHighAccuracy: highAccuracy, 
-            timeout: timeoutMs, 
-            maximumAge: maxAge 
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: highAccuracy,
+            timeout: timeoutMs,
+            maximumAge: maxAge
           });
         });
       };
@@ -252,7 +276,7 @@ export default function ScannerCheckin() {
           console.debug('[GPS] High accuracy fallback:', highAccuracyErr);
           pos = await getPos(false, 8000, 15000);
         }
-        
+
         const coords = {
           userLat: pos.coords.latitude,
           userLng: pos.coords.longitude
@@ -272,6 +296,28 @@ export default function ScannerCheckin() {
       new Promise(resolve => setTimeout(() => resolve({}), 8500))
     ]);
   }, []);
+
+  return { gpsCoords, gpsStatus, requestGps };
+}
+
+export default function ScannerCheckin() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(false);
+  const [needsSignature, setNeedsSignature] = useState(false);
+  const pendingTokenRef = useRef('');
+  const pendingFormationIdRef = useRef(null);
+  const scannerErrorShownRef = useRef(false);
+
+  const [withinWorkingHours, setWithinWorkingHours] = useState(true);
+
+  const [successModal, setSuccessModal] = useState(false);
+  const [formationDetails, setFormationDetails] = useState(null);
+
+  const [isManualInput, setIsManualInput] = useState(false);
+  const { gpsCoords, gpsStatus, requestGps } = useCheckinGps();
 
   // Solicitar GPS al montar la vista e inicializar sincronizador offline
   useEffect(() => {
@@ -304,10 +350,27 @@ export default function ScannerCheckin() {
     }
   );
 
+  const handleScannerError = useCallback((err) => {
+    if (scannerErrorShownRef.current) return;
+    scannerErrorShownRef.current = true;
+    const detail = typeof err === 'string' ? err : err?.message;
+    toast.error(
+      t(
+        'checkin.scannerError',
+        'No se pudo inicializar el escáner QR. Verifica los permisos de cámara o usa el código manual.'
+      ) + (detail ? ` (${detail})` : '')
+    );
+  }, [toast, t]);
+
+  useEffect(() => {
+    scannerErrorShownRef.current = false;
+  }, [scannerKey]);
+
   const resetScanner = () => {
     setNeedsSignature(false);
     pendingTokenRef.current = '';
     pendingFormationIdRef.current = null;
+    scannerErrorShownRef.current = false;
     setIsManualInput(false);
     resumeScanning();
   };
@@ -410,38 +473,11 @@ export default function ScannerCheckin() {
       <div className="da-card mx-auto w-full max-w-[600px] p-6 sm:p-8 shadow-xl">
         
         {/* Selector de Horario Laboral */}
-        <div className="mb-6">
-          <span className="block text-center text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-            {t('checkin.schedulePrompt', 'En este momento estoy:')}
-          </span>
-          <div className="w-full max-w-[440px] mx-auto p-1.5 rounded-2xl bg-white/40 dark:bg-slate-800/40 backdrop-blur-md border border-white/60 dark:border-white/10 shadow-xs flex gap-2">
-            <button
-              type="button"
-              onClick={() => setWithinWorkingHours(true)}
-              className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition duration-200 flex items-center justify-center gap-2 border-0 cursor-pointer ${
-                withinWorkingHours
-                  ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-md scale-[1.02]'
-                  : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
-            >
-              <Briefcase size="1em"  className={withinWorkingHours ? 'text-[#73841e] dark:text-[#d4e84a]' : ''}  aria-hidden="true"/>
-              <span>{t('checkin.insideWorkingHours', 'Dentro de horario')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setWithinWorkingHours(false)}
-              className={`flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition duration-200 flex items-center justify-center gap-2 border-0 cursor-pointer ${
-                !withinWorkingHours
-                  ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 shadow-md scale-[1.02]'
-                  : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
-            >
-              <Moon size="1em"  className={!withinWorkingHours ? 'text-amber-500' : ''}  aria-hidden="true"/>
-              <span>{t('checkin.outsideWorkingHours', 'Fuera de horario')}</span>
-            </button>
-          </div>
-        </div>
+        <WorkingHoursSelector
+          withinWorkingHours={withinWorkingHours}
+          onChange={setWithinWorkingHours}
+          t={t}
+        />
 
         <QrCameraScannerSection
           isScanningEnabled={isScanningEnabled}
@@ -455,6 +491,7 @@ export default function ScannerCheckin() {
           isScannerReady={isScannerReady}
           scannerKey={scannerKey}
           handleDecodedScan={handleDecodedScan}
+          onScannerError={handleScannerError}
           onManualInput={() => setIsManualInput(true)}
           t={t}
         />

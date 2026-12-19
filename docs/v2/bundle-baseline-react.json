@@ -1,0 +1,540 @@
+{
+  "generatedAt": "2026-12-08T13:26:11.645Z",
+  "totals": {
+    "all": {
+      "rawBytes": 2450776,
+      "gzipBytes": 709513,
+      "rawKb": 2393.34,
+      "gzipKb": 692.88
+    },
+    "js": {
+      "rawBytes": 2249405,
+      "gzipBytes": 673506,
+      "rawKb": 2196.68,
+      "gzipKb": 657.72
+    },
+    "css": {
+      "rawBytes": 201371,
+      "gzipBytes": 36007,
+      "rawKb": 196.65,
+      "gzipKb": 35.16
+    },
+    "initialLoad": {
+      "rawBytes": 897851,
+      "gzipBytes": 253348,
+      "rawKb": 876.81,
+      "gzipKb": 247.41
+    },
+    "vendorReact": {
+      "file": "vendor-react-BZb7aFy5.js",
+      "rawBytes": 183538,
+      "gzipBytes": 60358,
+      "rawKb": 179.24,
+      "gzipKb": 58.94
+    },
+    "entryIndex": {
+      "file": "index-D6n_lwdD.js",
+      "rawBytes": 7003,
+      "gzipBytes": 2733,
+      "rawKb": 6.84,
+      "gzipKb": 2.67
+    }
+  },
+  "initialLoadFiles": [
+    "index-D6n_lwdD.js",
+    "index-DrB4TRbn.js",
+    "index-DwQ_r66j.js",
+    "index-vdoArhAq.css",
+    "vendor-icons-BStPxSV7.js",
+    "vendor-motion-bmfyzS_g.js",
+    "vendor-react-BZb7aFy5.js"
+  ],
+  "files": [
+    {
+      "file": "AnalyticsDashboard-DohKf2uN.js",
+      "type": "js",
+      "rawBytes": 76243,
+      "gzipBytes": 16468,
+      "rawKb": 74.46,
+      "gzipKb": 16.08,
+      "initialLoad": false
+    },
+    {
+      "file": "apiUtils-DDXx0xvK.js",
+      "type": "js",
+      "rawBytes": 599,
+      "gzipBytes": 364,
+      "rawKb": 0.58,
+      "gzipKb": 0.36,
+      "initialLoad": false
+    },
+    {
+      "file": "AuditDashboard-CicCBSnw.js",
+      "type": "js",
+      "rawBytes": 12561,
+      "gzipBytes": 4016,
+      "rawKb": 12.27,
+      "gzipKb": 3.92,
+      "initialLoad": false
+    },
+    {
+      "file": "auth.service-dtCNhkFv.js",
+      "type": "js",
+      "rawBytes": 408,
+      "gzipBytes": 245,
+      "rawKb": 0.4,
+      "gzipKb": 0.24,
+      "initialLoad": false
+    },
+    {
+      "file": "CalendarSyncDropdown-zrm9Nkdr.js",
+      "type": "js",
+      "rawBytes": 9840,
+      "gzipBytes": 3206,
+      "rawKb": 9.61,
+      "gzipKb": 3.13,
+      "initialLoad": false
+    },
+    {
+      "file": "CloudSettingsAdmin-D_n1MEvA.js",
+      "type": "js",
+      "rawBytes": 6613,
+      "gzipBytes": 2250,
+      "rawKb": 6.46,
+      "gzipKb": 2.2,
+      "initialLoad": false
+    },
+    {
+      "file": "CompanyEditAdmin-D76Xrd3C.js",
+      "type": "js",
+      "rawBytes": 169916,
+      "gzipBytes": 50105,
+      "rawKb": 165.93,
+      "gzipKb": 48.93,
+      "initialLoad": false
+    },
+    {
+      "file": "CompanyEditAdmin-lDzrbhio.css",
+      "type": "css",
+      "rawBytes": 14940,
+      "gzipBytes": 6360,
+      "rawKb": 14.59,
+      "gzipKb": 6.21,
+      "initialLoad": false
+    },
+    {
+      "file": "CompanyListAdmin-DDrQFtBm.js",
+      "type": "js",
+      "rawBytes": 11695,
+      "gzipBytes": 3745,
+      "rawKb": 11.42,
+      "gzipKb": 3.66,
+      "initialLoad": false
+    },
+    {
+      "file": "dateUtils-BGl42jCf.js",
+      "type": "js",
+      "rawBytes": 460,
+      "gzipBytes": 314,
+      "rawKb": 0.45,
+      "gzipKb": 0.31,
+      "initialLoad": false
+    },
+    {
+      "file": "dayjs.min-CtgE9CDi.js",
+      "type": "js",
+      "rawBytes": 7168,
+      "gzipBytes": 3123,
+      "rawKb": 7,
+      "gzipKb": 3.05,
+      "initialLoad": false
+    },
+    {
+      "file": "downloadExportFile-ClndxBsX.js",
+      "type": "js",
+      "rawBytes": 2418,
+      "gzipBytes": 1147,
+      "rawKb": 2.36,
+      "gzipKb": 1.12,
+      "initialLoad": false
+    },
+    {
+      "file": "DynamicIcon-DHOxgP8I.js",
+      "type": "js",
+      "rawBytes": 407,
+      "gzipBytes": 313,
+      "rawKb": 0.4,
+      "gzipKb": 0.31,
+      "initialLoad": false
+    },
+    {
+      "file": "es6-d8KBIFaT.js",
+      "type": "js",
+      "rawBytes": 685268,
+      "gzipBytes": 187750,
+      "rawKb": 669.21,
+      "gzipKb": 183.35,
+      "initialLoad": false
+    },
+    {
+      "file": "fileUtils-DWxvY4r4.js",
+      "type": "js",
+      "rawBytes": 2393,
+      "gzipBytes": 979,
+      "rawKb": 2.34,
+      "gzipKb": 0.96,
+      "initialLoad": false
+    },
+    {
+      "file": "ForgotPassword-Dk_F-gCZ.js",
+      "type": "js",
+      "rawBytes": 4307,
+      "gzipBytes": 1894,
+      "rawKb": 4.21,
+      "gzipKb": 1.85,
+      "initialLoad": false
+    },
+    {
+      "file": "FormationDetailsAdmin-BKULB6AJ.js",
+      "type": "js",
+      "rawBytes": 42991,
+      "gzipBytes": 10685,
+      "rawKb": 41.98,
+      "gzipKb": 10.43,
+      "initialLoad": false
+    },
+    {
+      "file": "FormationEditAdmin-D1mtzMud.js",
+      "type": "js",
+      "rawBytes": 10356,
+      "gzipBytes": 3617,
+      "rawKb": 10.11,
+      "gzipKb": 3.53,
+      "initialLoad": false
+    },
+    {
+      "file": "FormationListAdmin-CkTOZsFj.js",
+      "type": "js",
+      "rawBytes": 14536,
+      "gzipBytes": 4038,
+      "rawKb": 14.2,
+      "gzipKb": 3.94,
+      "initialLoad": false
+    },
+    {
+      "file": "FormationModals-pnQtU4c7.js",
+      "type": "js",
+      "rawBytes": 20657,
+      "gzipBytes": 5462,
+      "rawKb": 20.17,
+      "gzipKb": 5.33,
+      "initialLoad": false
+    },
+    {
+      "file": "getIdFromUrl-D79hLKY1.js",
+      "type": "js",
+      "rawBytes": 76,
+      "gzipBytes": 94,
+      "rawKb": 0.07,
+      "gzipKb": 0.09,
+      "initialLoad": false
+    },
+    {
+      "file": "GlassButton-ClPgYftL.js",
+      "type": "js",
+      "rawBytes": 2110,
+      "gzipBytes": 1052,
+      "rawKb": 2.06,
+      "gzipKb": 1.03,
+      "initialLoad": false
+    },
+    {
+      "file": "GlassConfirmModal-C38ZYjQD.js",
+      "type": "js",
+      "rawBytes": 2003,
+      "gzipBytes": 967,
+      "rawKb": 1.96,
+      "gzipKb": 0.94,
+      "initialLoad": false
+    },
+    {
+      "file": "GlassDropdown-Cbt8QHs7.js",
+      "type": "js",
+      "rawBytes": 5248,
+      "gzipBytes": 2218,
+      "rawKb": 5.13,
+      "gzipKb": 2.17,
+      "initialLoad": false
+    },
+    {
+      "file": "GlassFormHeader-Ca9VByFl.js",
+      "type": "js",
+      "rawBytes": 1506,
+      "gzipBytes": 720,
+      "rawKb": 1.47,
+      "gzipKb": 0.7,
+      "initialLoad": false
+    },
+    {
+      "file": "GlassPageHeader-rRdOACJt.js",
+      "type": "js",
+      "rawBytes": 1157,
+      "gzipBytes": 576,
+      "rawKb": 1.13,
+      "gzipKb": 0.56,
+      "initialLoad": false
+    },
+    {
+      "file": "GlassPagination-BOP2bcY8.js",
+      "type": "js",
+      "rawBytes": 6473,
+      "gzipBytes": 1849,
+      "rawKb": 6.32,
+      "gzipKb": 1.81,
+      "initialLoad": false
+    },
+    {
+      "file": "GlassSearchBar-Cr-PpBrk.js",
+      "type": "js",
+      "rawBytes": 1563,
+      "gzipBytes": 872,
+      "rawKb": 1.53,
+      "gzipKb": 0.85,
+      "initialLoad": false
+    },
+    {
+      "file": "index-D6n_lwdD.js",
+      "type": "js",
+      "rawBytes": 7003,
+      "gzipBytes": 2733,
+      "rawKb": 6.84,
+      "gzipKb": 2.67,
+      "initialLoad": true
+    },
+    {
+      "file": "index-DrB4TRbn.js",
+      "type": "js",
+      "rawBytes": 16693,
+      "gzipBytes": 6283,
+      "rawKb": 16.3,
+      "gzipKb": 6.14,
+      "initialLoad": true
+    },
+    {
+      "file": "index-DwQ_r66j.js",
+      "type": "js",
+      "rawBytes": 339902,
+      "gzipBytes": 100195,
+      "rawKb": 331.94,
+      "gzipKb": 97.85,
+      "initialLoad": true
+    },
+    {
+      "file": "index-vdoArhAq.css",
+      "type": "css",
+      "rawBytes": 186431,
+      "gzipBytes": 29647,
+      "rawKb": 182.06,
+      "gzipKb": 28.95,
+      "initialLoad": true
+    },
+    {
+      "file": "login-DvaGgW8Q.js",
+      "type": "js",
+      "rawBytes": 20557,
+      "gzipBytes": 6341,
+      "rawKb": 20.08,
+      "gzipKb": 6.19,
+      "initialLoad": false
+    },
+    {
+      "file": "logout-J7ctPwgs.js",
+      "type": "js",
+      "rawBytes": 2583,
+      "gzipBytes": 1148,
+      "rawKb": 2.52,
+      "gzipKb": 1.12,
+      "initialLoad": false
+    },
+    {
+      "file": "MobileSortBar-CVKWA90c.js",
+      "type": "js",
+      "rawBytes": 4005,
+      "gzipBytes": 1508,
+      "rawKb": 3.91,
+      "gzipKb": 1.47,
+      "initialLoad": false
+    },
+    {
+      "file": "PublishFormationModal-v07FBkNl.js",
+      "type": "js",
+      "rawBytes": 9759,
+      "gzipBytes": 3162,
+      "rawKb": 9.53,
+      "gzipKb": 3.09,
+      "initialLoad": false
+    },
+    {
+      "file": "QRGeneratorAdmin-WPBzli0F.js",
+      "type": "js",
+      "rawBytes": 30337,
+      "gzipBytes": 8989,
+      "rawKb": 29.63,
+      "gzipKb": 8.78,
+      "initialLoad": false
+    },
+    {
+      "file": "QrScannerView-BRY9JLqx.js",
+      "type": "js",
+      "rawBytes": 157331,
+      "gzipBytes": 62796,
+      "rawKb": 153.64,
+      "gzipKb": 61.32,
+      "initialLoad": false
+    },
+    {
+      "file": "Register-CgAsqM4Y.js",
+      "type": "js",
+      "rawBytes": 16742,
+      "gzipBytes": 4530,
+      "rawKb": 16.35,
+      "gzipKb": 4.42,
+      "initialLoad": false
+    },
+    {
+      "file": "ResetPassword-BDLMYuQE.js",
+      "type": "js",
+      "rawBytes": 4793,
+      "gzipBytes": 1715,
+      "rawKb": 4.68,
+      "gzipKb": 1.67,
+      "initialLoad": false
+    },
+    {
+      "file": "ScannerCheckin-BuURTabb.js",
+      "type": "js",
+      "rawBytes": 17877,
+      "gzipBytes": 6308,
+      "rawKb": 17.46,
+      "gzipKb": 6.16,
+      "initialLoad": false
+    },
+    {
+      "file": "SignaturePadCanvas-0zLvXew7.js",
+      "type": "js",
+      "rawBytes": 17892,
+      "gzipBytes": 5524,
+      "rawKb": 17.47,
+      "gzipKb": 5.39,
+      "initialLoad": false
+    },
+    {
+      "file": "StatusBadge-BpoCbPcd.js",
+      "type": "js",
+      "rawBytes": 1604,
+      "gzipBytes": 714,
+      "rawKb": 1.57,
+      "gzipKb": 0.7,
+      "initialLoad": false
+    },
+    {
+      "file": "swagger-DhrZZyV9.js",
+      "type": "js",
+      "rawBytes": 1519,
+      "gzipBytes": 775,
+      "rawKb": 1.48,
+      "gzipKb": 0.76,
+      "initialLoad": false
+    },
+    {
+      "file": "useFetchState-CTsMpW_z.js",
+      "type": "js",
+      "rawBytes": 810,
+      "gzipBytes": 439,
+      "rawKb": 0.79,
+      "gzipKb": 0.43,
+      "initialLoad": false
+    },
+    {
+      "file": "UserDashboard-C96mDUbK.js",
+      "type": "js",
+      "rawBytes": 39294,
+      "gzipBytes": 10585,
+      "rawKb": 38.37,
+      "gzipKb": 10.34,
+      "initialLoad": false
+    },
+    {
+      "file": "UserEditAdmin-B4Vqb0XE.js",
+      "type": "js",
+      "rawBytes": 8629,
+      "gzipBytes": 2876,
+      "rawKb": 8.43,
+      "gzipKb": 2.81,
+      "initialLoad": false
+    },
+    {
+      "file": "UserListAdmin-CE2tmlUw.js",
+      "type": "js",
+      "rawBytes": 22622,
+      "gzipBytes": 5916,
+      "rawKb": 22.09,
+      "gzipKb": 5.78,
+      "initialLoad": false
+    },
+    {
+      "file": "UserProfile-CfXGTEAv.js",
+      "type": "js",
+      "rawBytes": 76380,
+      "gzipBytes": 15853,
+      "rawKb": 74.59,
+      "gzipKb": 15.48,
+      "initialLoad": false
+    },
+    {
+      "file": "utc-DjKVTxuJ.js",
+      "type": "js",
+      "rawBytes": 2246,
+      "gzipBytes": 998,
+      "rawKb": 2.19,
+      "gzipKb": 0.97,
+      "initialLoad": false
+    },
+    {
+      "file": "vendor-icons-BStPxSV7.js",
+      "type": "js",
+      "rawBytes": 32897,
+      "gzipBytes": 10783,
+      "rawKb": 32.13,
+      "gzipKb": 10.53,
+      "initialLoad": true
+    },
+    {
+      "file": "vendor-motion-bmfyzS_g.js",
+      "type": "js",
+      "rawBytes": 131387,
+      "gzipBytes": 43349,
+      "rawKb": 128.31,
+      "gzipKb": 42.33,
+      "initialLoad": true
+    },
+    {
+      "file": "vendor-react-BZb7aFy5.js",
+      "type": "js",
+      "rawBytes": 183538,
+      "gzipBytes": 60358,
+      "rawKb": 179.24,
+      "gzipKb": 58.94,
+      "initialLoad": true
+    },
+    {
+      "file": "webauthnUtil-DDIYWYZT.js",
+      "type": "js",
+      "rawBytes": 4033,
+      "gzipBytes": 1559,
+      "rawKb": 3.94,
+      "gzipKb": 1.52,
+      "initialLoad": false
+    }
+  ]
+}

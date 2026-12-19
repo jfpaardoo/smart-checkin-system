@@ -52,7 +52,7 @@ export default function QRDisplayArea({ isFormationClosed, selectedFormationId, 
                         size={245} 
                         style={{ width: '100%', height: '100%', maxWidth: '245px', maxHeight: '245px', display: 'block' }}
                         level="M" 
-                        marginSize={1}
+                        marginSize={3}
                         bgColor="#FFFFFF"
                         fgColor="#000000"
                     />
