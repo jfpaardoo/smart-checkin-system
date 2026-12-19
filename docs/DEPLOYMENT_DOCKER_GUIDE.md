@@ -30,13 +30,33 @@ nano .env
 
 ### 3. Levantar la aplicación con Docker Compose
 ```bash
-docker-compose up -d --build
+# Stack principal (Java / Spring Boot en :8080 + PostgreSQL)
+docker compose up -d --build
+
+# Perfil v2.0 (Backend Rust en :8081 + PostgreSQL)
+docker compose --profile rust up -d --build db backend-rs
 ```
 
 ### 4. Verificar el estado de los contenedores
 ```bash
-docker-compose ps
+docker compose ps
 ```
+
+---
+
+## Perfil v2.0: Backend Rust (`backend-rs`, puerto `8081`)
+
+El servicio `backend-rs` (`distroless/cc-debian12:nonroot`, **56.5 MB** en disco / **~3 MiB** RAM en reposo) convive con el backend Java sobre el mismo PostgreSQL (propiedad de migraciones Flyway `V1`–`V18` en Spring Boot).
+
+- **Volumen persistente de firmas y documentos locales:** `./uploads:/app/uploads` (evita perder firmas locales `*.png` al reconstruir el contenedor; las firmas/adjuntos en OneDrive se descargan vía `OneDriveClient`).
+- **CSP y escáner QR:** incluye `'wasm-unsafe-eval'` en `script-src` para compilar `/wasm/zxing_reader.wasm` servido localmente desde el frontend.
+- **Pruebas multi-dispositivo (tablet y móviles por LAN):** los navegadores móviles (iOS Safari / Android Chrome) bloquean `getUserMedia` sobre HTTP no-`localhost`. En despliegues o pruebas reales con dispositivos móviles debe servirse siempre bajo **HTTPS** (proxy inverso TLS o túnel seguro).
+- **Frontend conectado a Rust en desarrollo:**
+  ```powershell
+  $env:VITE_API_TARGET = "http://127.0.0.1:8081"
+  cd frontend
+  npm start
+  ```
 
 ---
 
@@ -44,23 +64,25 @@ docker-compose ps
 
 - **Inspección de registros (logs) en tiempo real:**
   ```bash
-  docker-compose logs -f app
+  docker compose logs -f app
+  docker compose logs -f backend-rs
   ```
 
 - **Detención de los servicios:**
   ```bash
-  docker-compose down
+  docker compose --profile rust down
   ```
 
 - **Reinicio del servicio backend:**
   ```bash
-  docker-compose restart app
+  docker compose restart app
+  docker compose restart backend-rs
   ```
 
 - **Actualización a la última versión del código:**
   ```bash
   git pull origin main
-  docker-compose up -d --build
+  docker compose up -d --build
   ```
 
 ---
@@ -68,6 +90,7 @@ docker-compose ps
 ## Acceso y Verificación
 
 Una vez inicializados los contenedores, los servicios estarán disponibles en:
-- **Interfaz Web Principal:** `http://<ip-o-dominio-servidor>:8080`
-- **Consola Swagger UI (Rol ADMIN):** `http://<ip-o-dominio-servidor>:8080/swagger-ui/index.html`
+- **Interfaz Web Principal (Java):** `http://<ip-o-dominio-servidor>:8080`
+- **API Backend Rust v2.0:** `http://127.0.0.1:8081/actuator/health`
+- **Consola Swagger UI (Rol ADMIN):** `http://<ip-o-dominio-servidor>:8080/swagger-ui/index.html` (o `http://127.0.0.1:8081/swagger-ui` en Rust)
 - **Comprobación de Salud (Actuator Health):** `http://<ip-o-dominio-servidor>:8080/actuator/health`

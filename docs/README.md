@@ -37,8 +37,13 @@ docs/
 │   ├── pwa_push_notifications.md            # Arquitectura Web Push VAPID en Progressive Web App
 │   └── onedrive_integration_report.md       # Integración con Microsoft Azure AD / OneDrive Graph API
 │
-└── 7. Operaciones e Infraestructura
-    └── DEPLOYMENT_DOCKER_GUIDE.md           # Despliegue en producción con contenedores Docker y Cloud Run
+├── 7. Operaciones e Infraestructura
+│   └── DEPLOYMENT_DOCKER_GUIDE.md           # Despliegue Docker (Java y perfil Rust v2.0) y Cloud Run
+│
+└── 8. Migración v2.0 (Rust + Preact)
+    └── v2/
+        ├── RUST_BACKEND_MIGRATION.md        # Backend Rust (Axum + SQLx + Tokio), métricas y comandos
+        └── PREACT_MIGRATION.md              # Migración del runtime React 18 → Preact 10 + Vite 6
 ```
 
 ---
@@ -75,21 +80,27 @@ docs/
 
 ### 5. Calidad del Software y Pruebas
 * **[Plan Maestro de Pruebas](plan_de_pruebas.md)**:
-  Estrategia integral de validación multinivel: 57 clases de test backend (320 tests unitarios y de integración con MockMvc y H2), pruebas no funcionales de concurrencia y metamórficas, y testing de frontend con React Testing Library.
+  Estrategia integral de validación multinivel: pruebas backend Java (JUnit 5 / MockMvc / H2) y Rust (`cargo test` con 57 unit tests + E2E contra PostgreSQL 15), y testing de frontend con **Vitest 4** + `@testing-library/preact`.
 * **[Informe de Pruebas End-to-End (E2E)](e2e_testing_report.md)**:
-  Resultados de la batería de pruebas de navegador con Playwright, cubriendo los flujos críticos de usuario (login, 2FA, fichaje con firma digital en canvas HTML5, QR fullscreen y gestión de personal).
+  Resultados de la batería de pruebas de navegador con Playwright (incluyendo la nueva suite de regresión QR, código manual, checkout con firma y WASM local) y su contraparte E2E en `backend-rs/tests/api.rs`.
 
 ### 6. Extensiones y Servicios Avanzados
 * **[Auditoría Forense y Reportes Programados](advanced_audit_and_hr_reports.md)**:
-  Generación de reportes ejecutivos en PDF mediante `OpenPDF` y `XChart`, encadenamiento de hash criptográfico SHA-256 para prevenir manipulación y automatización periódica con `Spring Batch` y `@Scheduled`.
+  Generación de reportes ejecutivos en PDF (`OpenPDF` / `XChart` en Java y PDF 1.4 puro en Rust con diplomas, KPIs y hojas oficiales `FOR 99 HRS 103 (es)`), encadenamiento SHA-256 + HMAC y tareas programadas (incluyendo retención RGPD y auto-checkout).
 * **[Notificaciones Web Push y Arquitectura VAPID](pwa_push_notifications.md)**:
-  Protocolo de comunicación asíncrona mediante Service Workers nativos, curvas elípticas `prime256v1` para VAPID y entrega de alertas con el navegador en segundo plano.
+  Protocolo de comunicación asíncrona mediante Service Workers nativos, curvas elípticas `prime256v1` para VAPID (RFC 8292) y cifrado `aes128gcm` (RFC 8291) en Rust/Java.
 * **[Integración Cloud con Microsoft OneDrive](onedrive_integration_report.md)**:
-  Sincronización remota y almacenamiento seguro de backups y reportes a través de OAuth2 y Microsoft Graph API.
+  Sincronización remota de adjuntos, hojas oficiales `FOR 99`, firmas y backups ZIP a través de OAuth2 y Microsoft Graph API (`OneDriveAdapterImpl.java` / `backend-rs/src/cloud.rs`).
 
 ### 7. Infraestructura y Despliegue
 * **[Guía de Despliegue Docker y Cloud](DEPLOYMENT_DOCKER_GUIDE.md)**:
-  Manual operativo de despliegue en entornos Linux mediante Docker Compose multicontenedor (Frontend + Backend + PostgreSQL), configuración de certificados SSL y consideraciones para Serverless (Google Cloud Run / AWS).
+  Manual operativo con Docker Compose para el backend Java (`:8080`) y el perfil v2.0 en Rust (`:8081`), volumen persistente `./uploads`, requisitos TLS para cámara móvil y consideraciones para Cloud Run / AWS.
+
+### 8. Migración v2.0 (Rust + Preact)
+* **[Migración del Backend a Rust (`docs/v2/RUST_BACKEND_MIGRATION.md`)](v2/RUST_BACKEND_MIGRATION.md)**:
+  Arquitectura *Strangler Fig* sobre Axum 0.8 + SQLx 0.8 + Tokio 1, matriz de paridad de endpoints, comparativa Docker/RAM, métricas verificadas y guía rápida de comandos PowerShell.
+* **[Migración del Frontend a Preact (`docs/v2/PREACT_MIGRATION.md`)](v2/PREACT_MIGRATION.md)**:
+  Sustitución del runtime React 18 por `preact/compat` bajo Vite 6, comparativa de tamaño de bundle gzip (`-60.3 %` en `vendor-react`, `-14.6 %` en carga inicial) y verificación.
 
 ---
 
