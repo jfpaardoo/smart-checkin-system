@@ -19,14 +19,15 @@ Este documento actúa como la guía operativa y de contexto técnico principal p
 
 | Capa / Dominio | Tecnologías Principales |
 |---|---|
-| **Backend** | Java 21, Spring Boot 3.5.16, Spring Security 6.5.11, Spring Data JPA / Hibernate, MapStruct 1.6.3, Lombok 1.18.46 |
-| **Bases de Datos** | PostgreSQL 15 (producción / Docker), H2 Database (entornos de pruebas) |
-| **Frontend** | React 18, Tailwind CSS, Framer Motion, HTML5-QRCode, HTML5 Canvas (Firma digital), Axios, STOMP/WebSocket (`@stomp/stompjs`) |
+| **Backend Principal (JVM)** | Java 21, Spring Boot 3.5.16, Spring Security 6.5.11, Spring Data JPA / Hibernate, MapStruct 1.6.3, Lombok 1.18.46 |
+| **Backend v2.0 (Rust)** | Rust (`backend-rs/`), Axum 0.8, SQLx 0.8 (runtime queries), Tokio 1, `p256`/`hkdf`/`aes-gcm`, `rust_xlsxwriter` |
+| **Bases de Datos** | PostgreSQL 15 / 16 (producción / Docker), H2 Database (tests Java) |
+| **Frontend** | Preact 10 (`preact/compat`), Vite 6, React Router 7, Tailwind CSS 3.4, Framer Motion 13, Lucide React, `@yudiel/react-qr-scanner` (`zxing_reader.wasm` local), `signature_pad`, Axios, `@stomp/stompjs` (WebSocket nativo) |
 | **Internacionalización** | `react-i18next` con soporte para 8 idiomas oficiales (`es`, `en`, `fr`, `de`, `pt`, `pl`, `ro`, `bg`) |
-| **Testing Backend** | JUnit 5, Mockito, Spring Test (`@WebMvcTest`, `@SpringBootTest`), JaCoCo, Pitest (mutaciones), Allure Report |
-| **Testing Frontend** | Jest, React Testing Library, Playwright (E2E) |
-| **Seguridad & Calidad** | OWASP ASVS v4.0 Nivel 3, SonarCloud / SonarQube, CodeQL, GitLeaks, Trivy |
-| **Infraestructura** | Docker, Docker Compose, Nginx (reverse proxy en producción), GitHub Actions (CI/CD) |
+| **Testing Backend** | Java: JUnit 5, Mockito, Spring Test, JaCoCo, Pitest, Allure. Rust: `cargo test` (57 unit tests + E2E contra PostgreSQL 15) |
+| **Testing Frontend** | Vitest 4, `@testing-library/preact`, Playwright (E2E) |
+| **Seguridad & Calidad** | OWASP ASVS v4.0 Nivel 3, SonarCloud / SonarQube, CodeQL, GitLeaks, Trivy, `cargo clippy -D warnings` |
+| **Infraestructura** | Docker (`distroless/cc-debian12:nonroot` para Rust), Docker Compose (perfil `rust`), Nginx, GitHub Actions (CI/CD) |
 
 ---
 
@@ -35,11 +36,15 @@ Este documento actúa como la guía operativa y de contexto técnico principal p
 ```text
 smart-checkin-system/
 ├── .github/                      # Canalizaciones de CI/CD (auto-release, tests, linters, seguridad)
-├── docs/                         # Documentación técnica, matrices ASVS, RGPD, STRIDE y diagramas
-├── frontend/                     # Aplicación React 18 PWA
+├── backend-rs/                   # Backend v2.0 en Rust (Axum 0.8 + SQLx 0.8 + Tokio 1)
+│   ├── src/                      # Rutas REST, seguridad ASVS, PDF/FOR 99, OneDrive, Push VAPID, scheduler
+│   └── tests/api.rs              # Suite E2E completa contra PostgreSQL 15 (V1–V18)
+├── docs/                         # Documentación técnica, matrices ASVS, RGPD, STRIDE y guías docs/v2/
+├── frontend/                     # Aplicación Preact 10 + Vite 6 PWA
 │   ├── e2e/                      # Suites de pruebas E2E con Playwright
-│   ├── public/                   # Recursos estáticos, manifest PWA, version.json y locales i18n
-│   │   └── locales/              # Archivos de traducción JSON por código de idioma
+│   ├── public/                   # Recursos estáticos, manifest PWA, version.json, wasm/ y locales i18n
+│   │   ├── locales/              # Archivos de traducción JSON por código de idioma
+│   │   └── wasm/                 # Decodificador local zxing_reader.wasm
 │   └── src/
 │       ├── components/           # Componentes UI reutilizables (BottomTabBar, Toast, QR, etc.)
 │       ├── context/              # Proveedores de contexto (AuthContext, WebSocketProvider, etc.)
@@ -81,18 +86,24 @@ smart-checkin-system/
 ./mvnw pitest:mutationCoverage
 ```
 
-### Frontend (npm)
+### Frontend (npm / Vite / Vitest)
 ```bash
 cd frontend
 
 # Instalar dependencias
 npm install
 
-# Iniciar servidor de desarrollo (puerto 3000 con proxy a :8080)
+# Iniciar servidor de desarrollo (puerto 3000; usar VITE_API_TARGET para Rust :8081)
 npm start
 
-# Ejecutar pruebas unitarias (React Testing Library)
-npm test -- --watchAll=false
+# Validar paridad de traducciones en los 8 idiomas
+npm run i18n:check
+
+# Ejecutar pruebas unitarias (Vitest + @testing-library/preact)
+npm test
+
+# Compilar build de producción
+npm run build
 
 # Ejecutar pruebas End-to-End con Playwright
 npm run test:e2e
@@ -100,13 +111,16 @@ npm run test:e2e
 
 ### Entorno Contenedorizado (Docker Compose)
 ```bash
-# Levantar stack completo con base de datos PostgreSQL
-docker-compose up -d --build
+# Levantar stack Java + PostgreSQL
+docker compose up -d --build
+
+# Levantar PostgreSQL + Backend Rust v2.0 (:8081)
+docker compose --profile rust up -d --build db backend-rs
 
 # Detener contenedores
-docker-compose down
+docker compose --profile rust down
 ```
-> **Nota de Puerto:** La variable `${POSTGRES_PORT:5432}` permite configurar puertos alternativos (p. ej. `15432`) mediante `.env`.
+> **Nota:** Para ejecutar la suite `fmt` / `clippy` / `cargo test` de `backend-rs` en Docker, consulta la sección **7.3** de [docs/v2/RUST_BACKEND_MIGRATION.md](docs/v2/RUST_BACKEND_MIGRATION.md). La variable `${POSTGRES_PORT:5432}` permite configurar puertos alternativos (p. ej. `15432`) mediante `.env`.
 
 ---
 

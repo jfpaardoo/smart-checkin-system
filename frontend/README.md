@@ -1,6 +1,6 @@
-# Frontend — Distribution Academy (React 18 PWA)
+# Frontend — Distribution Academy (Preact 10 + Vite 6 PWA)
 
-Cliente web progresivo (PWA) de **Distribution Academy**, desarrollado con **React 18** y diseñado para proporcionar una experiencia de usuario rápida, fluida y resiliente tanto en quioscos táctiles industriales como en dispositivos móviles personales de operarios.
+Cliente web progresivo (PWA) de **Distribution Academy**, impulsado por **Preact 10 (`preact/compat`)** y **Vite 6**, diseñado para proporcionar una experiencia rápida, ligera y resiliente tanto en quioscos táctiles industriales como en dispositivos móviles personales de operarios.
 
 ---
 
@@ -21,43 +21,50 @@ Cliente web progresivo (PWA) de **Distribution Academy**, desarrollado con **Rea
 
 ```text
 frontend/
-├── e2e/                     # Especificaciones de pruebas End-to-End con Playwright
-│   ├── auth.spec.js         # Flujos de login, registro, logout y 2FA
-│   ├── checkin.spec.js      # Fichaje QR con firma digital en canvas HTML5
-│   ├── formations.spec.js   # Gestión y asistencia a formaciones
-│   └── qr-generator.spec.js # Proyección y actualización en tiempo real de QR
+├── e2e/                                # Especificaciones E2E con Playwright
+│   ├── 2fa-flow.spec.js                # Configuración y verificación TOTP / 2FA
+│   ├── admin-approval.spec.js          # Aprobación de usuarios por administrador
+│   ├── admin-formations-flow.spec.js   # Gestión de formaciones
+│   ├── auth-registration.spec.js       # Autorregistro y validaciones
+│   ├── checkin-signature-flow.spec.js  # Fichaje manual y firma digital
+│   ├── forgot-password-flow.spec.js    # Recuperación de contraseña
+│   ├── gdpr-deletion-flow.spec.js      # Derecho al olvido RGPD
+│   ├── qr-code-checkout-flows.spec.js  # Regresión QR, código manual, checkout y WASM
+│   └── qr-generator-flow.spec.js       # Proyección de QR dinámico
 ├── public/
 │   ├── locales/             # Traducciones i18n (es, en, pt, fr, de, pl, bg, ro)
+│   ├── wasm/                # zxing_reader.wasm servido en local (sin depender de CDN)
 │   ├── manifest.json        # Manifiesto de aplicación PWA (instalabilidad)
 │   └── sw.js                # Service Worker para caché offline y Web Push
 ├── scripts/
-│   └── generate-version.js  # Script prebuild para inyección de hash de versión
+│   ├── bundle-size-report.js # Reporte de tamaño gzip de chunks de build
+│   ├── check-i18n.js         # Validación de paridad de claves en los 8 idiomas
+│   └── generate-version.js   # Script prebuild para version.json
+├── vite.config.mjs          # Configuración Vite 6 + Vitest 4 + proxy VITE_API_TARGET
 └── src/
-    ├── components/          # Componentes reutilizables (Navbar, Footer, Modales, Toast)
-    ├── context/             # Contextos de React (AuthContext, ThemeContext, SoundContext)
-    ├── hooks/               # Custom hooks (useWebSocket, usePushNotifications, useHaptics)
-    ├── mocks/               # Mock Service Worker (MSW) para pruebas de integración aisladas
-    ├── services/            # Clientes HTTP Axios y adaptadores de API
-    ├── util/                # Utilidades criptográficas, formato de fechas y exportaciones
-    ├── views/               # Vistas principales de la aplicación (Admin, Operario, Login)
-    ├── App.js               # Enrutador principal (React Router v6) y límites de error
-    └── index.js             # Punto de entrada de React 18 (createRoot)
+    ├── components/          # Componentes reutilizables (BottomTabBar, QrScannerView, SignaturePadCanvas, Toast)
+    ├── context/             # Contextos (AuthContext, ThemeContext, WebSocketProvider)
+    ├── hooks/               # Custom hooks (useQrScanner, useSubscription)
+    ├── services/            # Clientes HTTP Axios y utilidades de cola offline
+    ├── util/                # Utilidades de fecha, offlineQueue, audio/hápticos, PWA
+    ├── App.js               # Enrutador principal (React Router 7) y LazyMotion
+    └── index.js             # Punto de entrada (preact/compat)
 ```
 
 ---
 
 ## Tecnologías Clave
 
-* **Núcleo:** [React 18.2](https://react.dev/) + [React Router 6.30](https://reactrouter.com/)
-* **Estilos y Animación:** [TailwindCSS 3.4](https://tailwindcss.com/) + [Framer Motion 13](https://www.framer.com/motion/)
-* **Internacionalización:** [i18next](https://www.i18next.com/) con 8 idiomas europeos y carga diferida (*lazy loading*).
-* **Escaneo y Códigos QR:** [html5-qrcode](https://github.com/mebjas/html5-qrcode) + [qrcode.react](https://github.com/zpao/qrcode.react)
-* **Firma Digital:** [react-signature-canvas](https://github.com/agilgur5/react-signature-canvas)
-* **Comunicación en Tiempo Real:** [@stomp/stompjs](https://stomp-js.github.io/) + [sockjs-client](https://github.com/sockjs/sockjs-client)
+* **Núcleo y Bundler:** [Preact 10](https://preactjs.com/) (`preact/compat`) + [Vite 6](https://vite.dev/) + [React Router 7](https://reactrouter.com/)
+* **Estilos, Iconos y Animación:** [TailwindCSS 3.4](https://tailwindcss.com/) + [Framer Motion 13](https://www.framer.com/motion/) (`LazyMotion`) + [Lucide React](https://lucide.dev/)
+* **Internacionalización:** [i18next 27](https://www.i18next.com/) + `react-i18next 18` con 8 idiomas europeos y carga diferida (*lazy loading*).
+* **Escaneo y Códigos QR:** [`@yudiel/react-qr-scanner`](https://github.com/yudiel/react-qr-scanner) (`zxing_reader.wasm` servido en `/wasm/zxing_reader.wasm`) + [qrcode.react](https://github.com/zpao/qrcode.react)
+* **Firma Digital:** [signature_pad](https://github.com/szimek/signature_pad) (recorte automático de bounding box)
+* **Comunicación en Tiempo Real:** [@stomp/stompjs](https://stomp-js.github.io/) sobre WebSocket nativo (`ws://`/`wss://` en `/ws`)
 * **Gestión de Datos y Caché:** [SWR 2.3](https://swr.vercel.app/)
 * **Gráficos Estadísticos:** [Recharts 3.10](https://recharts.org/)
 * **Protección Anti-Bot:** [@marsidev/react-turnstile](https://github.com/marsidev/react-turnstile) (Cloudflare Turnstile)
-* **Pruebas:** [Jest](https://jestjs.io/) + [React Testing Library](https://testing-library.com/) + [Playwright](https://playwright.dev/) + [MSW](https://mswjs.io/)
+* **Pruebas:** [Vitest 4](https://vitest.dev/) + `@testing-library/preact` + [Playwright](https://playwright.dev/) + [MSW](https://mswjs.io/)
 
 ---
 
@@ -67,9 +74,14 @@ En el directorio `frontend/`, puedes ejecutar los siguientes comandos:
 
 ### Desarrollo Local
 ```bash
+# Contra backend Java (:8080)
+npm start
+
+# Contra backend Rust v2.0 (:8081) en PowerShell
+$env:VITE_API_TARGET = "http://127.0.0.1:8081"
 npm start
 ```
-Inicia la aplicación en modo desarrollo en `http://localhost:3000` con proxy automático apuntando al backend en `http://localhost:8080`.
+Inicia la aplicación en modo desarrollo en `http://localhost:3000` con proxy automático de Vite (`/api`, `/ws`, `/swagger-ui`, `/v3`) apuntando a `VITE_API_TARGET`.
 
 ### Compilación para Producción
 ```bash
@@ -77,13 +89,13 @@ npm run build
 ```
 Compila y optimiza la aplicación para producción en la carpeta `build/`. Minimiza el código JavaScript y CSS, genera nombres con hashes para invalidación de caché y deja los archivos listos para servir desde un CDN o contenedor Nginx.
 
-### Pruebas Unitarias y de Componentes
+### Pruebas Unitarias y de Componentes (Vitest)
 ```bash
-# Ejecutar tests unitarios en modo interactivo
+# Ejecutar tests unitarios una sola vez (CI)
 npm test
 
-# Ejecutar tests unitarios una sola vez (modo CI)
-npm test -- --watchAll=false
+# Comprobar paridad de claves en los 8 idiomas
+npm run i18n:check
 
 # Generar informe de cobertura de código
 npm run coverage
@@ -114,10 +126,10 @@ npm run doctor
 
 ## Configuración de Proxy y Variables de Entorno
 
-El archivo `package.json` incluye `"proxy": "http://localhost:8080"` para redirigir peticiones API locales. Adicionalmente, se pueden configurar variables en un archivo `.env.local`:
+El proxy de desarrollo se configura en `vite.config.mjs` mediante la variable `VITE_API_TARGET` (por defecto `http://localhost:8080`). Adicionalmente, se pueden configurar variables en `.env` / `.env.local` (prefijos `VITE_` o `REACT_APP_`):
 
 | Variable | Descripción | Valor por Defecto |
 |---|---|---|
-| `REACT_APP_BACKEND_URL` | URL base del servidor backend | `/` (usa el proxy local o mismo dominio) |
-| `REACT_APP_TURNSTILE_SITE_KEY` | Clave pública del widget Cloudflare Turnstile | Clave de test pública |
+| `VITE_API_TARGET` | Backend destino del proxy Vite (`/api`, `/ws`, `/v3`, `/swagger-ui`) | `http://localhost:8080` |
+| `REACT_APP_CAPTCHA_SITE_KEY` | Clave pública del widget Cloudflare Turnstile | Clave de test pública |
 | `REACT_APP_ENABLE_HAPTICS` | Habilitar/deshabilitar vibración háptica | `true` |
