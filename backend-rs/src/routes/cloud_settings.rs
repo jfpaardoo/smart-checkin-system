@@ -18,6 +18,7 @@ use std::{
 };
 
 use crate::{
+    cloud::form_urlencode,
     error::AppError,
     routes::auth::extract_client_ip,
     security::{auth::AuthUser, crypto},
@@ -461,46 +462,22 @@ async fn exchange_code_and_persist(
     code: &str,
     redirect_uri: &str,
 ) -> Result<(), anyhow::Error> {
-    let token_url = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
-    let form_body = build_form_body(&[
-        ("client_id", state.config.azure_client_id.as_str()),
-        ("scope", "offline_access Files.ReadWrite"),
-        ("code", code),
-        ("redirect_uri", redirect_uri),
-        ("grant_type", "authorization_code"),
-        ("client_secret", state.config.azure_client_secret.as_str()),
-    ]);
-
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(10))
-        .build()?;
-    let resp = client
-        .post(token_url)
-        .header("Content-Type", "application/x-www-form-urlencoded")
-        .body(form_body)
-        .send()
+    let refresh_token = state
+        .onedrive
+        .exchange_auth_code(
+            &state.config.azure_client_id,
+            &state.config.azure_client_secret,
+            code,
+            redirect_uri,
+        )
         .await?;
-
-    if !resp.status().is_success() {
-        anyhow::bail!(
-            "Microsoft OAuth token endpoint returned HTTP {}",
-            resp.status().as_u16()
-        );
-    }
-
-    let token_json: Value = resp.json().await?;
-    let refresh_token = token_json
-        .get("refresh_token")
-        .and_then(|v| v.as_str())
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| anyhow::anyhow!("Respuesta nula o inválida desde Microsoft"))?;
 
     let dto = CloudSettingsDto {
         provider: Some(DEFAULT_PROVIDER.to_string()),
         one_drive_client_id: Some(state.config.azure_client_id.clone()),
         one_drive_client_secret: Some(state.config.azure_client_secret.clone()),
         one_drive_tenant_id: Some("consumers".to_string()),
-        one_drive_refresh_token: Some(refresh_token.to_string()),
+        one_drive_refresh_token: Some(refresh_token),
     };
     save_cloud_settings(&state.pool, &state.config.encryption_secret, &dto)
         .await
@@ -510,33 +487,6 @@ async fn exchange_code_and_persist(
 }
 
 async fn create_and_upload_backup(state: &AppState) -> Result<String, anyhow::Error> {
-    let settings = load_first_settings(&state.pool)
-        .await
-        .map_err(|e| anyhow::anyhow!("Database error reading cloud_settings: {e:?}"))?
-        .ok_or_else(|| anyhow::anyhow!("OneDrive credentials not configured"))?;
-
-    let client_id = settings
-        .onedrive_client_id
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-        .ok_or_else(|| anyhow::anyhow!("OneDrive credentials not configured"))?;
-    let encrypted_secret = settings
-        .onedrive_client_secret
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-        .ok_or_else(|| anyhow::anyhow!("OneDrive client secret not configured"))?;
-    let encrypted_refresh = settings
-        .onedrive_refresh_token
-        .as_deref()
-        .filter(|s| !s.trim().is_empty())
-        .ok_or_else(|| anyhow::anyhow!("OneDrive refresh token not configured"))?;
-
-    let client_secret =
-        crypto::decrypt_string(encrypted_secret, &state.config.encryption_secret)
-            .map_err(|e| anyhow::anyhow!("Failed decrypting OneDrive client secret: {e}"))?;
-    let refresh_token = crypto::decrypt_string(encrypted_refresh, &state.config.encryption_secret)
-        .map_err(|e| anyhow::anyhow!("Failed decrypting OneDrive refresh token: {e}"))?;
-
     let backup_json = build_backup_json(&state.pool).await?;
     let zip_bytes = build_single_file_zip("db_backup.json", backup_json.as_bytes());
     let file_name = format!(
@@ -544,84 +494,15 @@ async fn create_and_upload_backup(state: &AppState) -> Result<String, anyhow::Er
         Utc::now().format("%Y%m%d_%H%M%S")
     );
 
-    let tenant = settings
-        .onedrive_tenant_id
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("common");
-    let token_url = format!(
-        "https://login.microsoftonline.com/{}/oauth2/v2.0/token",
-        form_urlencode(tenant)
-    );
-    let form_body = build_form_body(&[
-        ("client_id", client_id),
-        ("client_secret", client_secret.as_str()),
-        ("refresh_token", refresh_token.as_str()),
-        ("grant_type", "refresh_token"),
-        ("scope", "offline_access files.readwrite"),
-    ]);
-
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(30))
-        .build()?;
-    let token_resp = client
-        .post(&token_url)
-        .header("Content-Type", "application/x-www-form-urlencoded")
-        .body(form_body)
-        .send()
+    let _ = state
+        .onedrive
+        .upload_backup(
+            &state.pool,
+            &state.config.encryption_secret,
+            zip_bytes,
+            &file_name,
+        )
         .await?;
-    if !token_resp.status().is_success() {
-        anyhow::bail!(
-            "OneDrive token refresh failed with HTTP {}",
-            token_resp.status().as_u16()
-        );
-    }
-    let token_json: Value = token_resp.json().await?;
-    let access_token = token_json
-        .get("access_token")
-        .and_then(|v| v.as_str())
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| anyhow::anyhow!("Empty or invalid response from OneDrive token endpoint"))?;
-
-    let upload_url =
-        format!("https://graph.microsoft.com/v1.0/me/drive/root:/ba/backups/{file_name}:/content");
-    let upload_resp = client
-        .put(&upload_url)
-        .bearer_auth(access_token)
-        .header("Content-Type", "application/octet-stream")
-        .body(zip_bytes)
-        .send()
-        .await?;
-    if !upload_resp.status().is_success() {
-        anyhow::bail!(
-            "OneDrive backup upload failed with HTTP {}",
-            upload_resp.status().as_u16()
-        );
-    }
-    let upload_json: Value = upload_resp.json().await?;
-    let item_id = upload_json
-        .get("id")
-        .and_then(|v| v.as_str())
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| {
-            anyhow::anyhow!("Empty or invalid response from OneDrive upload endpoint")
-        })?;
-
-    // SEC-09: Restrict sharing link to organization scope.
-    let link_url = format!("https://graph.microsoft.com/v1.0/me/drive/items/{item_id}/createLink");
-    let link_resp = client
-        .post(&link_url)
-        .bearer_auth(access_token)
-        .json(&json!({ "type": "view", "scope": "organization" }))
-        .send()
-        .await?;
-    if !link_resp.status().is_success() {
-        anyhow::bail!(
-            "OneDrive createLink failed with HTTP {}",
-            link_resp.status().as_u16()
-        );
-    }
 
     tracing::info!(
         "Database backup created and uploaded successfully: {}",
@@ -703,36 +584,39 @@ struct BackupCheckinRow {
 }
 
 pub async fn build_backup_json(pool: &PgPool) -> Result<String, anyhow::Error> {
-    let companies = sqlx::query_as::<_, BackupCompanyRow>(
+    let companies_fut = sqlx::query_as::<_, BackupCompanyRow>(
         "SELECT id, name, description, address, latitude, longitude, radius_meters FROM companies ORDER BY id ASC",
     )
-    .fetch_all(pool)
-    .await?;
-    let users = sqlx::query_as::<_, BackupUserRow>(
+    .fetch_all(pool);
+    let users_fut = sqlx::query_as::<_, BackupUserRow>(
         "SELECT id, username, email, first_name, last_name, personal_code, authority, company_id, is_approved FROM appusers ORDER BY id ASC",
     )
-    .fetch_all(pool)
-    .await?;
-    let formations = sqlx::query_as::<_, BackupFormationRow>(
+    .fetch_all(pool);
+    let formations_fut = sqlx::query_as::<_, BackupFormationRow>(
         "SELECT id, name, description, formation_date, trainer, status, is_closed FROM formations ORDER BY id ASC",
     )
-    .fetch_all(pool)
-    .await?;
-    let attendances = sqlx::query_as::<_, BackupAttendanceRow>(
+    .fetch_all(pool);
+    let attendances_fut = sqlx::query_as::<_, BackupAttendanceRow>(
         "SELECT id, formation_id, user_id, check_in_date, check_out_date, signature FROM formation_attendances ORDER BY id ASC",
     )
-    .fetch_all(pool)
-    .await?;
-    let audit_logs = sqlx::query_as::<_, BackupAuditRow>(
+    .fetch_all(pool);
+    let audit_logs_fut = sqlx::query_as::<_, BackupAuditRow>(
         "SELECT id, action, username, details, timestamp, previous_hash, current_hash FROM audit_logs ORDER BY id ASC",
     )
-    .fetch_all(pool)
-    .await?;
-    let checkins = sqlx::query_as::<_, BackupCheckinRow>(
+    .fetch_all(pool);
+    let checkins_fut = sqlx::query_as::<_, BackupCheckinRow>(
         "SELECT id, user_id, check_in_type, check_in_date, is_auto_checkout, is_rectified FROM checkins ORDER BY id ASC",
     )
-    .fetch_all(pool)
-    .await?;
+    .fetch_all(pool);
+
+    let (companies, users, formations, attendances, audit_logs, checkins) = tokio::try_join!(
+        companies_fut,
+        users_fut,
+        formations_fut,
+        attendances_fut,
+        audit_logs_fut,
+        checkins_fut,
+    )?;
 
     let payload = json!({
         "version": "2.0.0",
@@ -919,28 +803,6 @@ fn is_origin_in_allowlist(origin: &str, frontend_url: &str, allowed_origins: &[S
     })
 }
 
-fn form_urlencode(input: &str) -> String {
-    let mut out = String::with_capacity(input.len());
-    for byte in input.bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'*' => {
-                out.push(byte as char);
-            }
-            b' ' => out.push('+'),
-            other => out.push_str(&format!("%{:02X}", other)),
-        }
-    }
-    out
-}
-
-fn build_form_body(pairs: &[(&str, &str)]) -> String {
-    pairs
-        .iter()
-        .map(|(k, v)| format!("{}={}", form_urlencode(k), form_urlencode(v)))
-        .collect::<Vec<_>>()
-        .join("&")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1018,17 +880,5 @@ mod tests {
         assert!(zip.windows(4).any(|w| w == [0x50, 0x4B, 0x05, 0x06])); // EOCD
         assert!(zip.windows(payload.len()).any(|w| w == payload.as_slice()));
         assert_eq!(crc32_ieee(b"123456789"), 0xcbf4_3926);
-    }
-
-    #[test]
-    fn form_urlencode_encodes_reserved_chars() {
-        assert_eq!(
-            form_urlencode("offline_access Files.ReadWrite"),
-            "offline_access+Files.ReadWrite"
-        );
-        assert_eq!(
-            form_urlencode("https://example.com/a?b=1&c=2"),
-            "https%3A%2F%2Fexample.com%2Fa%3Fb%3D1%26c%3D2"
-        );
     }
 }

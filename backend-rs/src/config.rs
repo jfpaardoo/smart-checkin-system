@@ -20,6 +20,10 @@ pub struct AppConfig {
     pub upload_dir: String,
     pub audit_hmac_secret: String,
     pub vapid_public_key: String,
+    pub vapid_private_key: String,
+    pub vapid_subject: String,
+    pub auto_checkout_stale_hours: i64,
+    pub auto_checkout_shift_hours: i64,
     pub captcha_site_key: String,
     pub frontend_url: String,
     pub brevo_api_key: String,
@@ -122,6 +126,21 @@ impl AppConfig {
             .ok()
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| "defaultPublicKey".to_string());
+        let vapid_private_key = env::var("VAPID_PRIVATE_KEY").unwrap_or_default();
+        let vapid_subject = env::var("VAPID_SUBJECT")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or_else(|| "mailto:admin@example.com".to_string());
+        let auto_checkout_stale_hours = env::var("AUTO_CHECKOUT_STALE_HOURS")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(12);
+        let auto_checkout_shift_hours = env::var("AUTO_CHECKOUT_SHIFT_HOURS")
+            .ok()
+            .and_then(|v| v.parse::<i64>().ok())
+            .filter(|v| *v > 0)
+            .unwrap_or(8);
 
         let captcha_site_key = env::var("REACT_APP_CAPTCHA_SITE_KEY")
             .ok()
@@ -196,6 +215,10 @@ impl AppConfig {
             upload_dir,
             audit_hmac_secret,
             vapid_public_key,
+            vapid_private_key,
+            vapid_subject,
+            auto_checkout_stale_hours,
+            auto_checkout_shift_hours,
             captcha_site_key,
             frontend_url,
             brevo_api_key,

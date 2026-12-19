@@ -5,10 +5,6 @@ use axum::{
     routing::get,
     Router,
 };
-use base64::{
-    engine::general_purpose::{STANDARD as B64_STD, URL_SAFE as B64_URL},
-    Engine as _,
-};
 use chrono::{Datelike, Duration as ChronoDuration, NaiveDate, NaiveDateTime, Utc};
 use rust_xlsxwriter::{
     Color as XlsxColor, Format, FormatAlign, FormatBorder, Image as XlsxImage, Workbook,
@@ -20,13 +16,13 @@ use sqlx::FromRow;
 use crate::{
     error::AppError,
     pdf::{
-        build_official_for99_pdf, build_table_report_pdf, generate_attendance_verification_hash,
-        generate_audit_log_hash, generate_detail_hash, trim_signature_png, AttendanceHashInput,
-        OfficialFor99Attendee, OfficialFor99Data,
+        build_kpi_table_report_pdf, build_official_for99_pdf, build_user_dossier_pdf,
+        generate_attendance_verification_hash, generate_audit_log_hash, generate_detail_hash,
+        sha256_hex, trim_signature_png, AttendanceHashInput, KpiCard, OfficialFor99Attendee,
+        OfficialFor99Data,
     },
     routes::{checkins::CheckinDto, users::fetch_user_by_username},
     security::auth::AuthUser,
-    storage::StorageService,
     AppState,
 };
 
@@ -279,7 +275,10 @@ async fn export_official_sheet(
         let within_working_hours = att
             .within_working_hours
             .unwrap_or_else(|| att.is_working != Some(false));
-        let signature_bytes = load_signature_bytes(&state.storage, att.signature.as_deref()).await;
+        let signature_bytes = state
+            .storage
+            .resolve_signature_bytes(att.signature.as_deref())
+            .await;
 
         for99_attendees.push(OfficialFor99Attendee {
             full_name,
@@ -289,8 +288,10 @@ async fn export_official_sheet(
         });
     }
 
-    let trainer_signature =
-        load_signature_bytes(&state.storage, formation.trainer_signature.as_deref()).await;
+    let trainer_signature = state
+        .storage
+        .resolve_signature_bytes(formation.trainer_signature.as_deref())
+        .await;
 
     let (date_label, start_time, end_time) = match formation.formation_date {
         Some(dt) => {
@@ -331,6 +332,28 @@ async fn export_official_sheet(
     };
     let download_name = build_official_sheet_filename(&formation, &params, fmt);
 
+    // Non-blocking background archival to OneDrive (mirrors Java ExportRestController)
+    let onedrive = state.onedrive.clone();
+    let pool = state.pool.clone();
+    let enc_secret = state.config.encryption_secret.clone();
+    let upload_bytes = data.clone();
+    let upload_name = download_name.clone();
+    let upload_folder = formation.name.clone();
+    tokio::spawn(async move {
+        if let Err(err) = onedrive
+            .upload_official_sheet(
+                &pool,
+                &enc_secret,
+                upload_bytes,
+                &upload_name,
+                &upload_folder,
+            )
+            .await
+        {
+            tracing::warn!(error = %err, "Failed archiving official FOR 99 sheet to OneDrive");
+        }
+    });
+
     Ok(attachment_response(
         data,
         &download_name,
@@ -370,14 +393,24 @@ async fn export_user_formations(
         "IntegrityHash",
     ];
 
+    let mut total_mins_sum = 0i64;
+    let mut attended_count = 0i64;
+    let mut signed_count = 0i64;
     let data_rows: Vec<Vec<String>> = rows
         .into_iter()
         .map(|r| {
             let full_name =
                 format_full_name(r.first_name.as_deref(), r.last_name.as_deref(), &r.username);
             let status = compute_attendance_status(r.check_in_date, r.check_out_date);
+            if status == "ASISTIÓ" {
+                attended_count += 1;
+            }
             let mins = duration_minutes(r.check_in_date, r.check_out_date);
+            total_mins_sum += mins;
             let has_sig = r.signature.as_deref().is_some_and(|s| !s.trim().is_empty());
+            if has_sig {
+                signed_count += 1;
+            }
             let hash = generate_attendance_verification_hash(&AttendanceHashInput {
                 formation_id: r.formation_id,
                 formation_date: &iso_opt(r.formation_date),
@@ -412,12 +445,32 @@ async fn export_user_formations(
         })
         .collect();
 
+    let kpis = [
+        KpiCard {
+            value: data_rows.len().to_string(),
+            label: "Registros Totales".to_string(),
+        },
+        KpiCard {
+            value: attended_count.to_string(),
+            label: "Asistencias Completadas".to_string(),
+        },
+        KpiCard {
+            value: format!("{}h {}m", total_mins_sum / 60, total_mins_sum % 60),
+            label: "Horas Formativas Totales".to_string(),
+        },
+        KpiCard {
+            value: signed_count.to_string(),
+            label: "Firmas Digitales".to_string(),
+        },
+    ];
     let bytes = render_table_bytes(
         fmt,
-        "Asistencias y Formaciones Detallado",
+        "Informe de Asistencia a Formaciones",
         "Distribution Academy",
+        &kpis,
         &headers,
         &data_rows,
+        None,
     )?;
     let filename = format!("asistencias_formaciones_detallado.{}", fmt.extension());
     Ok(attachment_response(bytes, &filename, fmt.content_type()))
@@ -478,7 +531,8 @@ async fn export_single_user_dossier(
         target.last_name.as_deref(),
         &target.username,
     );
-    let rate = compute_attendance_pct(target.formations_assigned, target.formations_completed);
+    // Parity fix with AnalyticsService.java:382 and routes/analytics.rs: use formations_attended
+    let rate = compute_attendance_pct(target.formations_assigned, target.formations_attended);
     let headers = [
         "FormationID",
         "FormationName",
@@ -565,18 +619,60 @@ async fn export_single_user_dossier(
             out.push(b'\n');
             out
         }
-        ExportFormat::Excel | ExportFormat::Pdf => render_table_bytes(
-            fmt,
-            &format!("Expediente Formativo - {full_name}"),
-            &format!(
-                "Usuario: {} | Codigo: {} | Empresa: {} | Asistencia: {rate:.1}%",
-                target.username,
-                target.personal_code.as_deref().unwrap_or(NOT_AVAILABLE),
-                target.company_name.as_deref().unwrap_or(NOT_AVAILABLE)
-            ),
+        ExportFormat::Excel => build_xlsx_bytes(
+            &format!("Expediente - {full_name}"),
             &headers,
             &session_rows,
         )?,
+        ExportFormat::Pdf => {
+            let company_str = target.company_name.as_deref().unwrap_or(NOT_AVAILABLE);
+            let locator_str = target.locator.as_deref().unwrap_or(NOT_AVAILABLE);
+            let role_str = target.authority.as_deref().unwrap_or(NOT_AVAILABLE);
+            let work_status = if target.is_working.unwrap_or(false) {
+                "Activo (Trabajando)"
+            } else {
+                "Inactivo"
+            };
+            let info_pairs = [
+                ("Empresa / Centro", company_str),
+                ("Sede / Localizador", locator_str),
+                ("Rol en el Sistema", role_str),
+                ("Estado de Jornada", work_status),
+            ];
+            let kpis = [
+                KpiCard {
+                    value: target.formations_assigned.to_string(),
+                    label: "Cursos Asignados".to_string(),
+                },
+                KpiCard {
+                    value: target.formations_attended.to_string(),
+                    label: "Cursos Asistidos".to_string(),
+                },
+                KpiCard {
+                    value: format!("{rate:.1}%"),
+                    label: "Tasa Asistencia".to_string(),
+                },
+                KpiCard {
+                    value: format!(
+                        "{}h {}m",
+                        target.total_formation_minutes / 60,
+                        target.total_formation_minutes % 60
+                    ),
+                    label: "Tiempo en Formacion".to_string(),
+                },
+            ];
+            build_user_dossier_pdf(
+                "Expediente de Formacion y Asistencias",
+                &format!(
+                    "Empleado: {full_name} ({})",
+                    target.personal_code.as_deref().unwrap_or(NOT_AVAILABLE)
+                ),
+                &info_pairs,
+                &kpis,
+                &headers,
+                &session_rows,
+            )
+        }
     };
 
     let clean_username: String = target
@@ -623,10 +719,19 @@ async fn export_users(
         "TotalFormationMinutes",
     ];
 
+    let total_users = users.len();
+    let currently_working = users
+        .iter()
+        .filter(|u| u.is_working.unwrap_or(false))
+        .count();
+    let total_formation_mins: i64 = users.iter().map(|u| u.total_formation_minutes).sum();
+    let mut sum_rate = 0.0f64;
+
     let rows: Vec<Vec<String>> = users
         .into_iter()
         .map(|u| {
-            let rate = compute_attendance_pct(u.formations_assigned, u.formations_completed);
+            let rate = compute_attendance_pct(u.formations_assigned, u.formations_attended);
+            sum_rate += rate;
             vec![
                 u.id.to_string(),
                 u.username,
@@ -648,12 +753,41 @@ async fn export_users(
         })
         .collect();
 
+    let avg_rate = if total_users > 0 {
+        sum_rate / (total_users as f64)
+    } else {
+        0.0
+    };
+    let kpis = [
+        KpiCard {
+            value: total_users.to_string(),
+            label: "Total Empleados".to_string(),
+        },
+        KpiCard {
+            value: currently_working.to_string(),
+            label: "Actualmente Fichados".to_string(),
+        },
+        KpiCard {
+            value: format!("{avg_rate:.1}%"),
+            label: "Asistencia Media".to_string(),
+        },
+        KpiCard {
+            value: format!(
+                "{}h {}m",
+                total_formation_mins / 60,
+                total_formation_mins % 60
+            ),
+            label: "Horas Formativas Totales".to_string(),
+        },
+    ];
     let bytes = render_table_bytes(
         fmt,
-        "Analiticas de Empleados",
+        "Informe Ejecutivo de Empleados y Analiticas",
         "Distribution Academy",
+        &kpis,
         &headers,
         &rows,
+        None,
     )?;
     let filename = format!("empleados_analiticas.{}", fmt.extension());
     Ok(attachment_response(bytes, &filename, fmt.content_type()))
@@ -692,6 +826,9 @@ async fn export_checkins(
     .fetch_all(&state.pool)
     .await?;
 
+    let mut entradas = 0usize;
+    let mut salidas = 0usize;
+    let mut con_firma = 0usize;
     let filtered: Vec<Vec<String>> = raw_rows
         .into_iter()
         .filter(|r| {
@@ -720,6 +857,14 @@ async fn export_checkins(
             let full_name =
                 format_full_name(r.first_name.as_deref(), r.last_name.as_deref(), &r.username);
             let has_sig = r.signature.as_deref().is_some_and(|s| !s.trim().is_empty());
+            if r.check_in_type.eq_ignore_ascii_case("ENTRADA") {
+                entradas += 1;
+            } else if r.check_in_type.eq_ignore_ascii_case("SALIDA") {
+                salidas += 1;
+            }
+            if has_sig {
+                con_firma += 1;
+            }
             vec![
                 r.id.to_string(),
                 r.username,
@@ -743,12 +888,32 @@ async fn export_checkins(
         "Timestamp",
         "SignaturePresent",
     ];
+    let kpis = [
+        KpiCard {
+            value: filtered.len().to_string(),
+            label: "Fichajes Totales".to_string(),
+        },
+        KpiCard {
+            value: entradas.to_string(),
+            label: "Entradas Registradas".to_string(),
+        },
+        KpiCard {
+            value: salidas.to_string(),
+            label: "Salidas Registradas".to_string(),
+        },
+        KpiCard {
+            value: con_firma.to_string(),
+            label: "Fichajes con Firma".to_string(),
+        },
+    ];
     let bytes = render_table_bytes(
         fmt,
-        "Historial de Fichajes",
-        "Distribution Academy",
+        "Informe de Fichajes y Registro de Jornada",
+        "Control Horario y Presencialidad",
+        &kpis,
         &headers,
         &filtered,
+        None,
     )?;
     let filename = format!("checkins.{}", fmt.extension());
     Ok(attachment_response(bytes, &filename, fmt.content_type()))
@@ -772,6 +937,8 @@ async fn export_formations(
         .filter(|s| !s.is_empty());
 
     let raw_rows = query_user_formation_rows(&state, &filter).await?;
+    let mut formation_ids = std::collections::HashSet::new();
+    let mut signed_attendances = 0usize;
     let filtered: Vec<Vec<String>> = raw_rows
         .into_iter()
         .filter(|r| start_dt.is_none_or(|s| r.formation_date.is_some_and(|fd| fd >= s)))
@@ -783,10 +950,14 @@ async fn export_formations(
         })
         .take(MAX_FORMATIONS_EXPORT as usize)
         .map(|r| {
+            formation_ids.insert(r.formation_id);
             let full_name =
                 format_full_name(r.first_name.as_deref(), r.last_name.as_deref(), &r.username);
             let mins = duration_minutes(r.check_in_date, r.check_out_date);
             let has_sig = r.signature.as_deref().is_some_and(|s| !s.trim().is_empty());
+            if has_sig {
+                signed_attendances += 1;
+            }
             let hash = generate_attendance_verification_hash(&AttendanceHashInput {
                 formation_id: r.formation_id,
                 formation_date: &iso_opt(r.formation_date),
@@ -829,12 +1000,28 @@ async fn export_formations(
         "SignaturePresent",
         "AuditVerificationHash",
     ];
+    let kpis = [
+        KpiCard {
+            value: formation_ids.len().to_string(),
+            label: "Cursos Programados".to_string(),
+        },
+        KpiCard {
+            value: filtered.len().to_string(),
+            label: "Asistencias Registradas".to_string(),
+        },
+        KpiCard {
+            value: signed_attendances.to_string(),
+            label: "Firmas Digitales Verificadas".to_string(),
+        },
+    ];
     let bytes = render_table_bytes(
         fmt,
-        "Registro de Formaciones y Asistencias",
-        "Distribution Academy",
+        "Registro Oficial de Formaciones y Asistencias",
+        "Expediente de Cumplimiento Normativo",
+        &kpis,
         &headers,
         &filtered,
+        None,
     )?;
     let filename = format!("formations.{}", fmt.extension());
     Ok(attachment_response(bytes, &filename, fmt.content_type()))
@@ -869,11 +1056,24 @@ async fn export_audit_logs(
         "IPAddress",
         "LogHash",
     ];
+    let mut anomalies = 0usize;
+    let mut logins = 0usize;
+    let mut raw_for_hash = String::new();
     let rows: Vec<Vec<String>> = logs
         .into_iter()
         .map(|l| {
             let ts_str = format_dt(Some(l.timestamp));
             let ip = l.ip_address.unwrap_or_default();
+            if l.action.contains("ANOMALY") {
+                anomalies += 1;
+            }
+            if l.action.contains("LOGIN") {
+                logins += 1;
+            }
+            raw_for_hash.push_str(&ts_str);
+            raw_for_hash.push_str(&l.action);
+            raw_for_hash.push_str(&l.username);
+            raw_for_hash.push_str(&ip);
             let hash = l
                 .log_hash
                 .or(l.current_hash)
@@ -891,12 +1091,30 @@ async fn export_audit_logs(
         })
         .collect();
 
+    let doc_hash = sha256_hex(&raw_for_hash);
+    let footer_note = format!("Sello de Integridad del Documento (SHA-256): {doc_hash}");
+    let kpis = [
+        KpiCard {
+            value: rows.len().to_string(),
+            label: "Total Eventos Registrados".to_string(),
+        },
+        KpiCard {
+            value: logins.to_string(),
+            label: "Inicios de Sesion".to_string(),
+        },
+        KpiCard {
+            value: anomalies.to_string(),
+            label: "Anomalias Detectadas".to_string(),
+        },
+    ];
     let bytes = render_table_bytes(
         fmt,
-        "Registro Inmutable de Auditoria",
-        "OWASP ASVS L3",
+        "Auditoria de Seguridad y Trazabilidad",
+        "Sistema Inmutable y Criptografico (OWASP ASVS L3)",
+        &kpis,
         &headers,
         &rows,
+        Some(&footer_note),
     )?;
     let filename = format!("audit_log.{}", fmt.extension());
     Ok(attachment_response(bytes, &filename, fmt.content_type()))
@@ -1265,7 +1483,7 @@ async fn query_users_analytics_rows(
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
                 .is_none_or(|perf| {
-                    let pct = compute_attendance_pct(u.formations_assigned, u.formations_completed);
+                    let pct = compute_attendance_pct(u.formations_assigned, u.formations_attended);
                     match perf.to_ascii_uppercase().as_str() {
                         "HIGH" => pct >= 80.0,
                         "MEDIUM" => (50.0..80.0).contains(&pct),
@@ -1295,13 +1513,22 @@ fn render_table_bytes(
     fmt: ExportFormat,
     title: &str,
     subtitle: &str,
+    kpis: &[KpiCard],
     headers: &[&str],
     rows: &[Vec<String>],
+    footer_note: Option<&str>,
 ) -> Result<Vec<u8>, AppError> {
     match fmt {
         ExportFormat::Csv => Ok(build_csv_bytes(headers, rows)),
         ExportFormat::Excel => build_xlsx_bytes(title, headers, rows),
-        ExportFormat::Pdf => Ok(build_table_report_pdf(title, subtitle, headers, rows)),
+        ExportFormat::Pdf => Ok(build_kpi_table_report_pdf(
+            title,
+            subtitle,
+            kpis,
+            headers,
+            rows,
+            footer_note,
+        )),
     }
 }
 
@@ -1377,31 +1604,6 @@ fn build_xlsx_bytes(
     workbook
         .save_to_buffer()
         .map_err(|e| AppError::Internal(anyhow::anyhow!("Error generando archivo Excel: {e}")))
-}
-
-async fn load_signature_bytes(storage: &StorageService, raw: Option<&str>) -> Option<Vec<u8>> {
-    let sig = raw.map(str::trim).filter(|s| !s.is_empty())?;
-    if sig == "ADMIN_MANUAL_CHECKOUT" {
-        return None;
-    }
-    if sig.starts_with("data:image") {
-        let (_, b64) = sig.split_once(',')?;
-        let cleaned: String = b64.chars().filter(|c| !c.is_whitespace()).collect();
-        return B64_STD
-            .decode(&cleaned)
-            .or_else(|_| B64_URL.decode(&cleaned))
-            .ok();
-    }
-    if let Ok(Some(bytes)) = storage.load_signature(sig).await {
-        if !bytes.is_empty() {
-            return Some(bytes);
-        }
-    }
-    B64_STD
-        .decode(sig)
-        .or_else(|_| B64_URL.decode(sig))
-        .ok()
-        .filter(|b| !b.is_empty())
 }
 
 fn format_spanish_for99_date(dt: NaiveDateTime) -> String {

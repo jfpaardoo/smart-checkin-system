@@ -8,6 +8,7 @@ pub mod companies;
 pub mod exports;
 pub mod formations;
 pub mod health;
+pub mod openapi;
 pub mod push;
 pub mod sessions;
 pub mod signatures;

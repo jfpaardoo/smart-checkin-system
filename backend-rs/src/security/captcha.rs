@@ -20,10 +20,14 @@ pub struct CaptchaService {
 
 impl CaptchaService {
     pub fn new(secret: String, bypass_enabled: bool) -> Self {
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(10))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         Self {
             secret,
             bypass_enabled,
-            client: reqwest::Client::new(),
+            client,
         }
     }
 

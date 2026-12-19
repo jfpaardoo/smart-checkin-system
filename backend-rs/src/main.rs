@@ -15,7 +15,7 @@ async fn main() -> anyhow::Result<()> {
     let pool = db::create_pool(&config.database_url).await?;
     let state = AppState::new(pool, config)?;
     ws::spawn_totp_broadcaster(state.clone());
-    scheduler::spawn_background_schedulers(state.pool.clone());
+    scheduler::spawn_background_schedulers(state.clone());
     let app = build_router(state);
 
     let addr = SocketAddr::from(([0, 0, 0, 0], port));

@@ -79,6 +79,8 @@ services:
       - APP_UPLOAD_DIR=/app/uploads/signatures
       - AUDIT_HMAC_SECRET=${AUDIT_HMAC_SECRET}
       - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
+      - VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:admin@example.com}
       - CAPTCHA_SITE_KEY=${REACT_APP_CAPTCHA_SITE_KEY:-${CAPTCHA_SITE_KEY:-1x00000000000000000000AA}}
       - FRONTEND_URL=${FRONTEND_URL:-http://localhost:3000}
       - BACKEND_URL=${BACKEND_URL:-http://localhost:8081}

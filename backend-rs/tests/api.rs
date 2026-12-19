@@ -51,6 +51,10 @@ fn test_config(database_url: String) -> AppConfig {
         upload_dir,
         audit_hmac_secret: DEFAULT_AUDIT_HMAC_SECRET.to_string(),
         vapid_public_key: "BTestVapidPublicKeyForRustUnitAndE2E".to_string(),
+        vapid_private_key: String::new(),
+        vapid_subject: "mailto:admin@example.com".to_string(),
+        auto_checkout_stale_hours: 12,
+        auto_checkout_shift_hours: 8,
         captcha_site_key: "1x00000000000000000000AA".to_string(),
         frontend_url: "http://localhost:3000".to_string(),
         brevo_api_key: String::new(),
@@ -543,6 +547,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
     run_phase8_tests(&state, &app).await;
     run_phase9_tests(&state, &app).await;
     run_hardening_tests(&state, &app).await;
+    run_final_parity_tests(&state, &app).await;
     run_phase2_tests(app).await;
     let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
@@ -4824,6 +4829,259 @@ async fn run_hardening_tests(state: &AppState, app: &axum::Router) {
 
     // Cleanup today's synthesized platform_statistics row & audit logs before Phase 2
     sqlx::query("DELETE FROM platform_statistics WHERE date = CURRENT_DATE")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM audit_logs")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+}
+
+async fn run_final_parity_tests(state: &AppState, app: &axum::Router) {
+    let admin_jwt = signin_bearer(app, "rust_admin", "Password123!").await;
+
+    // Seed an isolated employee for auto-checkout, diploma PDF, dossier PDF, and OpenAPI RBAC checks
+    let emp_role_id: i32 =
+        sqlx::query_scalar("SELECT id FROM authorities WHERE authority = 'EMPLOYEE'")
+            .fetch_one(&state.pool)
+            .await
+            .unwrap();
+    let pw_hash = password::hash_password("Password123!").unwrap();
+    let emp_id: i32 = sqlx::query_scalar(
+        r"
+        INSERT INTO appusers (
+            username, password, email, first_name, last_name, personal_code,
+            authority, company_id, is_approved, is_working,
+            email_notifications_enabled, push_notifications_enabled
+        )
+        VALUES ('parity_emp', $1, 'parity_emp@test.local', 'Lucia', 'Vega', '9911', $2, 1, TRUE, TRUE, TRUE, TRUE)
+        RETURNING id
+        ",
+    )
+    .bind(&pw_hash)
+    .bind(emp_role_id)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    let emp_jwt = signin_bearer(app, "parity_emp", "Password123!").await;
+
+    // 1. Auto-checkout scheduler: stale ENTRADA (14h ago) -> provisional SALIDA + is_working = FALSE
+    sqlx::query(
+        r"
+        INSERT INTO checkins (user_id, check_in_date, check_in_type, is_auto_checkout, is_rectified)
+        VALUES ($1, NOW() - INTERVAL '14 hours', 'ENTRADA', FALSE, FALSE)
+        ",
+    )
+    .bind(emp_id)
+    .execute(&state.pool)
+    .await
+    .unwrap();
+
+    let targets = smartcheckin_api::scheduler::process_auto_checkouts(&state.pool, 12, 8)
+        .await
+        .expect("process_auto_checkouts should succeed");
+    assert!(targets.iter().any(|t| t.user_id == emp_id));
+
+    let is_working_after: bool =
+        sqlx::query_scalar("SELECT is_working FROM appusers WHERE id = $1")
+            .bind(emp_id)
+            .fetch_one(&state.pool)
+            .await
+            .unwrap();
+    assert!(!is_working_after);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/checkins/pending-rectifications")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let pending_json: Value =
+        serde_json::from_slice(&res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert!(
+        pending_json.as_array().is_some_and(|arr| !arr.is_empty()),
+        "pending rectifications should include the provisional SALIDA"
+    );
+
+    // 2. Executive Certificate PDF with real embedded PNG signatures
+    let tiny_png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAYAAACzzX7wAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAUSURBVBhXY2CgGuAX1/qPjU0QAAB/LgKfX54wzwAAAABJRU5ErkJggg==";
+    let sig_data_uri = format!("data:image/png;base64,{tiny_png_b64}");
+
+    let f_id: i32 = sqlx::query_scalar(
+        r"
+        INSERT INTO formations (name, description, formation_date, location, trainer, trainer_signature, status, is_closed)
+        VALUES ('Parity Diploma Course', 'Curso con firmas reales', NOW() - INTERVAL '2 hours', 'BA VILLAFRANCA', 'VICTOR PARDO', $1, 'ACTIVE', FALSE)
+        RETURNING id
+        ",
+    )
+    .bind(&sig_data_uri)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+
+    let att_id: i32 = sqlx::query_scalar(
+        r"
+        INSERT INTO formation_attendances (formation_id, user_id, check_in_date, check_out_date, signature, within_working_hours)
+        VALUES ($1, $2, NOW() - INTERVAL '2 hours', NOW() - INTERVAL '1 hour', $3, TRUE)
+        RETURNING id
+        ",
+    )
+    .bind(f_id)
+    .bind(emp_id)
+    .bind(&sig_data_uri)
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/certificates/attendance/{att_id}"))
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let cert_bytes = res.into_body().collect().await.unwrap().to_bytes();
+    assert!(cert_bytes.starts_with(b"%PDF-1.4"));
+    let cert_ascii = String::from_utf8_lossy(&cert_bytes);
+    assert!(cert_ascii.contains("SELLO DIGITAL DE CERTIFICACION"));
+    assert!(cert_ascii.contains("/Subtype /Image"));
+
+    // 3. Executive KPI PDF reports (users, audit, single-user dossier)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/exports/users/pdf")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let users_pdf =
+        String::from_utf8_lossy(&res.into_body().collect().await.unwrap().to_bytes()).into_owned();
+    assert!(users_pdf.starts_with("%PDF-1.4"));
+    assert!(users_pdf.contains("Total Empleados"));
+    assert!(users_pdf.contains("Pagina 1 de"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/exports/audit/pdf")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let audit_pdf =
+        String::from_utf8_lossy(&res.into_body().collect().await.unwrap().to_bytes()).into_owned();
+    assert!(audit_pdf.starts_with("%PDF-1.4"));
+    assert!(audit_pdf.contains("Sello de Integridad del Documento \\(SHA-256\\)"));
+    assert!(audit_pdf.contains("Pagina 1 de"));
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/exports/user/{emp_id}/pdf"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let dossier_pdf =
+        String::from_utf8_lossy(&res.into_body().collect().await.unwrap().to_bytes()).into_owned();
+    assert!(dossier_pdf.starts_with("%PDF-1.4"));
+    assert!(dossier_pdf.contains("Cursos Asistidos"));
+    assert!(dossier_pdf.contains("Tasa Asistencia"));
+    assert!(dossier_pdf.contains("Pagina 1 de 1"));
+
+    // 4. OpenAPI 3.0.3 JSON & Swagger UI (ADMIN only)
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/v3/api-docs")
+                .header(header::AUTHORIZATION, format!("Bearer {emp_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::FORBIDDEN);
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/v3/api-docs")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let spec: Value =
+        serde_json::from_slice(&res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(spec["openapi"], "3.0.3");
+
+    let res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/swagger-ui")
+                .header(header::AUTHORIZATION, format!("Bearer {admin_jwt}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let html =
+        String::from_utf8_lossy(&res.into_body().collect().await.unwrap().to_bytes()).into_owned();
+    assert!(html.to_ascii_lowercase().contains("<html"));
+
+    // Cleanup fixtures before run_phase2_tests
+    sqlx::query("DELETE FROM formation_attendances WHERE formation_id = $1")
+        .bind(f_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM formations WHERE id = $1")
+        .bind(f_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM checkins WHERE user_id = $1")
+        .bind(emp_id)
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM user_sessions WHERE username = 'parity_emp'")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM appusers WHERE id = $1")
+        .bind(emp_id)
         .execute(&state.pool)
         .await
         .unwrap();

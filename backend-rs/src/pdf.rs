@@ -21,6 +21,14 @@ pub struct CertificatePdfData {
     pub attendance_id: i32,
     pub verification_hash: String,
     pub within_working_hours: bool,
+    pub student_signature: Option<Vec<u8>>,
+    pub trainer_signature: Option<Vec<u8>>,
+}
+
+#[derive(Debug, Clone)]
+pub struct KpiCard {
+    pub value: String,
+    pub label: String,
 }
 
 pub fn sha256_hex(input: &str) -> String {
@@ -75,7 +83,25 @@ pub fn generate_attendance_verification_hash(input: &AttendanceHashInput<'_>) ->
 }
 
 pub fn build_certificate_pdf(data: &CertificatePdfData) -> Vec<u8> {
-    let mut stream = Vec::with_capacity(4096);
+    let mut images: Vec<PdfEmbeddedImage> = Vec::new();
+    let student_img_idx = data
+        .student_signature
+        .as_deref()
+        .and_then(prepare_pdf_image)
+        .map(|img| {
+            images.push(img);
+            images.len() - 1
+        });
+    let trainer_img_idx = data
+        .trainer_signature
+        .as_deref()
+        .and_then(prepare_pdf_image)
+        .map(|img| {
+            images.push(img);
+            images.len() - 1
+        });
+
+    let mut stream = Vec::with_capacity(6144);
 
     // Fondo blanco y triple marco ejecutivo (#0F172A, #C59B27, #8A9E22)
     push_fill_rgb(&mut stream, 255, 255, 255);
@@ -111,28 +137,40 @@ pub fn build_certificate_pdf(data: &CertificatePdfData) -> Vec<u8> {
         PAGE_HEIGHT - 54.0,
     );
 
-    // Tarjeta de curso (#F8FAFC) con borde izquierdo verde corporativo (#8A9E22)
-    push_fill_rgb(&mut stream, 248, 250, 252);
-    push_rect_fill(&mut stream, 56.0, 310.0, PAGE_WIDTH - 112.0, 74.0);
-    push_stroke_rgb(&mut stream, 226, 232, 240);
+    // Ornamentos dorados en las 4 esquinas (r = 2.8)
+    push_fill_rgb(&mut stream, 197, 155, 39);
+    for (cx, cy) in [
+        (24.0, 24.0),
+        (PAGE_WIDTH - 24.0, 24.0),
+        (24.0, PAGE_HEIGHT - 24.0),
+        (PAGE_WIDTH - 24.0, PAGE_HEIGHT - 24.0),
+    ] {
+        push_filled_circle(&mut stream, cx, cy, 2.8);
+    }
+
+    // Marca de agua central de doble círculo
+    let wcx = PAGE_WIDTH / 2.0;
+    let wcy = PAGE_HEIGHT / 2.0 + 10.0;
+    push_stroke_rgb(&mut stream, 241, 245, 249);
+    stream.extend_from_slice(b"1.5 w\n");
+    push_circle_stroke(&mut stream, wcx, wcy, 140.0);
+    push_stroke_rgb(&mut stream, 248, 250, 252);
     stream.extend_from_slice(b"1.0 w\n");
-    push_rect_stroke(&mut stream, 56.0, 310.0, PAGE_WIDTH - 112.0, 74.0);
-    push_fill_rgb(&mut stream, 138, 158, 34);
-    push_rect_fill(&mut stream, 56.0, 310.0, 4.0, 74.0);
+    push_circle_stroke(&mut stream, wcx, wcy, 125.0);
 
     // Cabecera
     push_centered_text(
         &mut stream,
         "/F2",
-        10.0,
+        9.5,
         (197, 155, 39),
         542.0,
-        "DISTRIBUTION ACADEMY",
+        "D I S T R I B U T I O N   A C A D E M Y",
     );
     push_centered_text(
         &mut stream,
         "/F2",
-        22.0,
+        21.0,
         (15, 23, 42),
         514.0,
         "CERTIFICADO DE APROVECHAMIENTO",
@@ -140,7 +178,7 @@ pub fn build_certificate_pdf(data: &CertificatePdfData) -> Vec<u8> {
     push_centered_text(
         &mut stream,
         "/F1",
-        9.0,
+        8.5,
         (100, 116, 139),
         496.0,
         "Acreditacion Oficial de Formacion Continua y Capacitacion Profesional",
@@ -150,7 +188,7 @@ pub fn build_certificate_pdf(data: &CertificatePdfData) -> Vec<u8> {
     push_centered_text(
         &mut stream,
         "/F1",
-        9.5,
+        8.5,
         (51, 65, 85),
         466.0,
         "Se certifica con caracter oficial que el/la alumno/a:",
@@ -178,26 +216,35 @@ pub fn build_certificate_pdf(data: &CertificatePdfData) -> Vec<u8> {
         push_centered_text(
             &mut stream,
             "/F1",
-            9.0,
+            8.5,
             (100, 116, 139),
             420.0,
-            &meta_parts.join("   |   "),
+            &meta_parts.join("   \u{2022}   "),
         );
     }
 
     push_centered_text(
         &mut stream,
         "/F1",
-        9.0,
+        8.5,
         (51, 65, 85),
         396.0,
         "Ha asistido y completado con pleno aprovechamiento el programa de capacitacion:",
     );
 
+    // Tarjeta de curso (#F8FAFC) con borde izquierdo verde corporativo (#8A9E22)
+    push_fill_rgb(&mut stream, 248, 250, 252);
+    push_rect_fill(&mut stream, 56.0, 310.0, PAGE_WIDTH - 112.0, 74.0);
+    push_stroke_rgb(&mut stream, 226, 232, 240);
+    stream.extend_from_slice(b"1.0 w\n");
+    push_rect_stroke(&mut stream, 56.0, 310.0, PAGE_WIDTH - 112.0, 74.0);
+    push_fill_rgb(&mut stream, 138, 158, 34);
+    push_rect_fill(&mut stream, 56.0, 310.0, 4.0, 74.0);
+
     push_centered_text(
         &mut stream,
         "/F2",
-        14.0,
+        13.5,
         (15, 23, 42),
         354.0,
         &truncate_chars(&data.formation_name, 78),
@@ -205,8 +252,8 @@ pub fn build_certificate_pdf(data: &CertificatePdfData) -> Vec<u8> {
     if !data.formation_description.is_empty() {
         push_centered_text(
             &mut stream,
-            "/F1",
-            8.5,
+            "/F3",
+            8.0,
             (100, 116, 139),
             330.0,
             &truncate_chars(&data.formation_description, 105),
@@ -216,118 +263,181 @@ pub fn build_certificate_pdf(data: &CertificatePdfData) -> Vec<u8> {
     // Rejilla de 4 columnas informativas (Y = 232..288)
     let box_y = 232.0;
     let box_h = 56.0;
-    let box_w = (PAGE_WIDTH - 142.0) / 4.0;
+    let gap = 10.0;
+    let total_boxes_w = PAGE_WIDTH - 112.0 - gap * 3.0;
+    // Proporciones iguales a CertificateGeneratorService.java: [1, 1.25, 1, 1]
+    let ratios = [1.0f32, 1.25, 1.0, 1.0];
+    let ratio_sum: f32 = ratios.iter().sum();
     let cols = [
-        ("FECHA DE SESION", data.date_label.as_str()),
-        ("CARGA LECTIVA", data.duration_label.as_str()),
-        ("CENTRO / SEDE", data.location.as_str()),
-        ("INSTRUCTOR RESPONSABLE", data.trainer.as_str()),
+        ("FECHA DE REALIZACION", data.date_label.as_str()),
+        ("HORARIO Y DURACION", data.duration_label.as_str()),
+        ("SEDE / CENTRO", data.location.as_str()),
+        ("FORMADOR RESPONSABLE", data.trainer.as_str()),
     ];
+    let mut bx = 56.0;
     for (idx, (label, val)) in cols.iter().enumerate() {
-        let bx = 56.0 + (idx as f32) * (box_w + 10.0);
+        let bw = total_boxes_w * (ratios[idx] / ratio_sum);
         push_fill_rgb(&mut stream, 248, 250, 252);
-        push_rect_fill(&mut stream, bx, box_y, box_w, box_h);
+        push_rect_fill(&mut stream, bx, box_y, bw, box_h);
         push_stroke_rgb(&mut stream, 226, 232, 240);
-        push_rect_stroke(&mut stream, bx, box_y, box_w, box_h);
+        stream.extend_from_slice(b"1.0 w\n");
+        push_rect_stroke(&mut stream, bx, box_y, bw, box_h);
         push_text_at(
             &mut stream,
             "/F2",
-            7.0,
+            6.5,
             (197, 155, 39),
             bx + 10.0,
             box_y + 38.0,
             label,
         );
+        let max_chars = if idx == 1 { 32 } else { 24 };
         push_text_at(
             &mut stream,
             "/F2",
-            8.5,
+            8.2,
             (15, 23, 42),
             bx + 10.0,
             box_y + 18.0,
-            &truncate_chars(val, 24),
+            &truncate_chars(val, max_chars),
         );
+        bx += bw + gap;
     }
 
-    // Bloque inferior de firmas y sello digital (Y = 128..204)
+    // Bloque inferior de firmas y sello digital (Y = 114..204)
+    let sig_line_y = 152.0;
+    let student_sig_x1 = 72.0;
+    let student_sig_x2 = 268.0;
+    let student_sig_w = student_sig_x2 - student_sig_x1;
+    let trainer_sig_x1 = 574.0;
+    let trainer_sig_x2 = 770.0;
+    let trainer_sig_w = trainer_sig_x2 - trainer_sig_x1;
+
+    if let Some(img_idx) = student_img_idx {
+        let img = &images[img_idx];
+        let (sw, sh) = scale_to_fit(img.width as f32, img.height as f32, 120.0, 36.0);
+        let ix = student_sig_x1 + (student_sig_w - sw) / 2.0;
+        let iy = sig_line_y + 4.0;
+        push_draw_image(&mut stream, img_idx, ix, iy, sw, sh);
+    }
+
+    if let Some(img_idx) = trainer_img_idx {
+        let img = &images[img_idx];
+        let (sw, sh) = scale_to_fit(img.width as f32, img.height as f32, 120.0, 36.0);
+        let ix = trainer_sig_x1 + (trainer_sig_w - sw) / 2.0;
+        let iy = sig_line_y + 4.0;
+        push_draw_image(&mut stream, img_idx, ix, iy, sw, sh);
+    }
+
     push_stroke_rgb(&mut stream, 203, 213, 225);
     stream.extend_from_slice(b"0.8 w\n");
-    push_line(&mut stream, 76.0, 156.0, 266.0, 156.0);
-    push_line(&mut stream, 576.0, 156.0, 766.0, 156.0);
-
-    push_text_at(
+    push_line(
         &mut stream,
-        "/F2",
-        7.5,
-        (100, 116, 139),
-        76.0,
-        142.0,
-        "FIRMA DEL ALUMNO",
+        student_sig_x1,
+        sig_line_y,
+        student_sig_x2,
+        sig_line_y,
     );
-    push_text_at(
+    push_line(
+        &mut stream,
+        trainer_sig_x1,
+        sig_line_y,
+        trainer_sig_x2,
+        sig_line_y,
+    );
+
+    push_cell_centered_rgb(
         &mut stream,
         "/F2",
-        8.5,
+        8.0,
         (15, 23, 42),
-        76.0,
-        128.0,
+        student_sig_x1,
+        student_sig_w,
+        139.0,
         &truncate_chars(&data.student_name, 30),
     );
-
-    push_text_at(
+    push_cell_centered_rgb(
         &mut stream,
         "/F2",
-        7.5,
+        7.0,
         (100, 116, 139),
-        576.0,
-        142.0,
-        "FIRMA DEL INSTRUCTOR",
+        student_sig_x1,
+        student_sig_w,
+        127.0,
+        "Firma del Alumno / Empleado",
     );
-    push_text_at(
+
+    push_cell_centered_rgb(
         &mut stream,
         "/F2",
-        8.5,
+        8.0,
         (15, 23, 42),
-        576.0,
-        128.0,
+        trainer_sig_x1,
+        trainer_sig_w,
+        139.0,
         &truncate_chars(&data.trainer, 30),
     );
+    push_cell_centered_rgb(
+        &mut stream,
+        "/F2",
+        7.0,
+        (100, 116, 139),
+        trainer_sig_x1,
+        trainer_sig_w,
+        127.0,
+        "Direccion de Formacion / Tutor",
+    );
 
+    // Sello Digital Oficial centrado (#FEFCF3 bg, #C59B27 border)
     push_fill_rgb(&mut stream, 254, 252, 243);
-    push_rect_fill(&mut stream, 316.0, 126.0, 210.0, 68.0);
+    push_rect_fill(&mut stream, 311.0, 120.0, 220.0, 74.0);
     push_stroke_rgb(&mut stream, 197, 155, 39);
-    push_rect_stroke(&mut stream, 316.0, 126.0, 210.0, 68.0);
+    stream.extend_from_slice(b"1.0 w\n");
+    push_rect_stroke(&mut stream, 311.0, 120.0, 220.0, 74.0);
     push_centered_text(
         &mut stream,
         "/F2",
         7.5,
         (197, 155, 39),
-        176.0,
-        "SELLO DIGITAL DE VALIDACION",
+        177.0,
+        "DISTRIBUTION ACADEMY",
     );
     push_centered_text(
         &mut stream,
         "/F2",
-        8.5,
+        8.2,
         (15, 23, 42),
-        160.0,
-        &format!("REGISTRO #{}", data.attendance_id),
+        162.0,
+        "SELLO DIGITAL DE CERTIFICACION",
     );
-    let hours_tag = if data.within_working_hours {
-        "JORNADA LABORAL: DENTRO DE HORARIO"
-    } else {
-        "JORNADA LABORAL: FUERA DE HORARIO"
-    };
-    push_centered_text(&mut stream, "/F2", 6.5, (138, 158, 34), 144.0, hours_tag);
+    push_centered_text(
+        &mut stream,
+        "/F2",
+        7.0,
+        (138, 158, 34),
+        147.0,
+        "REGISTRO TELEMATICO OFICIAL",
+    );
+    push_centered_text(
+        &mut stream,
+        "/F1",
+        6.8,
+        (100, 116, 139),
+        132.0,
+        &format!("AUDIT ID: VERIFIED & COMPLIANT (#{})", data.attendance_id),
+    );
 
     // Pie de trazabilidad criptográfica
     push_centered_text(
         &mut stream,
-        "/F3",
-        7.0,
+        "/F1",
+        6.6,
         (100, 116, 139),
         78.0,
-        &format!("VERIFICACION INTEGRIDAD: {}", data.verification_hash),
+        &format!(
+            "SELLO CRIPTOGRAFICO DE VERIFICACION (SHA-256): {}",
+            data.verification_hash
+        ),
     );
     push_centered_text(
         &mut stream,
@@ -335,10 +445,10 @@ pub fn build_certificate_pdf(data: &CertificatePdfData) -> Vec<u8> {
         6.5,
         (100, 116, 139),
         62.0,
-        "Documento emitido electronicamente por Smart Check-in System (Distribution Academy) conforme a trazabilidad RGPD/ASVS.",
+        "Certificado oficial inmutable expedido por Smart Check-in para Distribution Academy (BA Glass). Valido para auditorias y registros de formacion continua.",
     );
 
-    assemble_pdf_pages(vec![stream])
+    assemble_pdf_document_with_images(PAGE_WIDTH, PAGE_HEIGHT, &[stream], &images)
 }
 
 pub fn build_table_report_pdf(
@@ -347,107 +457,292 @@ pub fn build_table_report_pdf(
     headers: &[&str],
     rows: &[Vec<String>],
 ) -> Vec<u8> {
-    const ROWS_PER_PAGE: usize = 26;
-    let total_chunks = if rows.is_empty() {
-        1
+    build_kpi_table_report_pdf(title, subtitle, &[], headers, rows, None)
+}
+
+/// Executive Landscape PDF report mirroring `PdfReportGenerator.java` / `PdfReportStyler.java`:
+/// Corporate Navy `#0F172A` banner, Gold `#C59B27` accent stripe, KPI cards, zebra-striped table,
+/// optional SHA-256 integrity footer, and `"Pagina X de Y"` footer on every page.
+pub fn build_kpi_table_report_pdf(
+    title: &str,
+    subtitle: &str,
+    kpis: &[KpiCard],
+    headers: &[&str],
+    rows: &[Vec<String>],
+    footer_note: Option<&str>,
+) -> Vec<u8> {
+    build_executive_pdf_internal(title, subtitle, &[], kpis, headers, rows, footer_note)
+}
+
+/// Single-user training dossier PDF mirroring `PdfReportGenerator.generateSingleUserDossierPdf`.
+pub fn build_user_dossier_pdf(
+    title: &str,
+    subtitle: &str,
+    info_pairs: &[(&str, &str)],
+    kpis: &[KpiCard],
+    headers: &[&str],
+    rows: &[Vec<String>],
+) -> Vec<u8> {
+    build_executive_pdf_internal(title, subtitle, info_pairs, kpis, headers, rows, None)
+}
+
+fn build_executive_pdf_internal(
+    title: &str,
+    subtitle: &str,
+    info_pairs: &[(&str, &str)],
+    kpis: &[KpiCard],
+    headers: &[&str],
+    rows: &[Vec<String>],
+    footer_note: Option<&str>,
+) -> Vec<u8> {
+    const ROWS_FIRST_PAGE_WITH_KPI: usize = 20;
+    const ROWS_WITH_INFO_AND_KPI: usize = 17;
+    const ROWS_CONT_PAGE: usize = 26;
+
+    let first_cap = if !info_pairs.is_empty() && !kpis.is_empty() {
+        ROWS_WITH_INFO_AND_KPI
+    } else if !kpis.is_empty() || !info_pairs.is_empty() {
+        ROWS_FIRST_PAGE_WITH_KPI
     } else {
-        rows.len().div_ceil(ROWS_PER_PAGE)
+        ROWS_CONT_PAGE
     };
-    let mut pages = Vec::with_capacity(total_chunks);
 
+    let mut chunks: Vec<&[Vec<String>]> = Vec::new();
+    if rows.is_empty() {
+        chunks.push(&[]);
+    } else {
+        let mut cursor = 0usize;
+        let first_end = first_cap.min(rows.len());
+        chunks.push(&rows[cursor..first_end]);
+        cursor = first_end;
+        while cursor < rows.len() {
+            let end = (cursor + ROWS_CONT_PAGE).min(rows.len());
+            chunks.push(&rows[cursor..end]);
+            cursor = end;
+        }
+    }
+
+    let total_pages = chunks.len();
+    let mut pages = Vec::with_capacity(total_pages);
     let col_count = headers.len().max(1);
-    let usable_w = PAGE_WIDTH - 72.0;
+    let usable_w = PAGE_WIDTH - 56.0;
+    let margin_x = 28.0;
     let col_w = usable_w / (col_count as f32);
-    let max_chars = ((col_w / 4.4) as usize).clamp(8, 36);
+    let max_chars = ((col_w / 4.3) as usize).clamp(8, 38);
 
-    for page_idx in 0..total_chunks {
-        let mut stream = Vec::with_capacity(4096);
-        let start = page_idx * ROWS_PER_PAGE;
-        let end = (start + ROWS_PER_PAGE).min(rows.len());
-        let slice = if rows.is_empty() {
-            &[][..]
-        } else {
-            &rows[start..end]
-        };
+    for (page_idx, slice) in chunks.iter().enumerate() {
+        let mut stream = Vec::with_capacity(6144);
+        push_fill_rgb(&mut stream, 255, 255, 255);
+        push_rect_fill(&mut stream, 0.0, 0.0, PAGE_WIDTH, PAGE_HEIGHT);
 
+        // Corporate Navy Banner (#0F172A) + Gold Accent Bar (#C59B27)
+        let banner_y = 528.0;
+        let banner_h = 44.0;
         push_fill_rgb(&mut stream, 15, 23, 42);
-        push_rect_fill(&mut stream, 36.0, 536.0, usable_w, 34.0);
+        push_rect_fill(&mut stream, margin_x, banner_y, usable_w, banner_h);
+        push_fill_rgb(&mut stream, 197, 155, 39);
+        push_rect_fill(&mut stream, margin_x, banner_y, usable_w, 3.0);
         push_text_at(
             &mut stream,
             "/F2",
-            12.0,
+            12.5,
             (255, 255, 255),
-            48.0,
-            552.0,
-            &truncate_chars(title, 85),
+            margin_x + 12.0,
+            banner_y + 24.0,
+            &truncate_chars(&format!("SMART CHECK-IN | {}", title.to_uppercase()), 88),
         );
         push_text_at(
             &mut stream,
             "/F1",
             8.0,
-            (203, 213, 225),
-            48.0,
-            540.0,
-            &truncate_chars(
-                &format!("{subtitle}  |  Pagina {} de {total_chunks}", page_idx + 1),
-                110,
-            ),
+            (226, 232, 240),
+            margin_x + 12.0,
+            banner_y + 10.0,
+            &truncate_chars(subtitle, 118),
         );
 
-        // Cabecera de tabla
-        let header_y = 508.0;
-        push_fill_rgb(&mut stream, 241, 245, 249);
-        push_rect_fill(&mut stream, 36.0, header_y, usable_w, 20.0);
+        let mut cursor_y = banner_y - 12.0;
+
+        // First page optional info pairs (2 columns)
+        if page_idx == 0 && !info_pairs.is_empty() {
+            let pair_rows = info_pairs.len().div_ceil(2);
+            let box_h = (pair_rows as f32) * 16.0 + 10.0;
+            let box_y = cursor_y - box_h;
+            push_fill_rgb(&mut stream, 248, 250, 252);
+            push_rect_fill(&mut stream, margin_x, box_y, usable_w, box_h);
+            push_stroke_rgb(&mut stream, 226, 232, 240);
+            stream.extend_from_slice(b"0.7 w\n");
+            push_rect_stroke(&mut stream, margin_x, box_y, usable_w, box_h);
+            for (i, (label, val)) in info_pairs.iter().enumerate() {
+                let col = i % 2;
+                let row = i / 2;
+                let px = margin_x + 12.0 + (col as f32) * (usable_w / 2.0);
+                let py = cursor_y - 14.0 - (row as f32) * 16.0;
+                push_text_at(
+                    &mut stream,
+                    "/F2",
+                    7.8,
+                    (15, 23, 42),
+                    px,
+                    py,
+                    &truncate_chars(&format!("{label}: "), 26),
+                );
+                push_text_at(
+                    &mut stream,
+                    "/F1",
+                    7.8,
+                    (51, 65, 85),
+                    px + 105.0,
+                    py,
+                    &truncate_chars(val, 42),
+                );
+            }
+            cursor_y = box_y - 10.0;
+        }
+
+        // First page optional KPI cards
+        if page_idx == 0 && !kpis.is_empty() {
+            let card_h = 44.0;
+            let card_y = cursor_y - card_h;
+            let gap = 8.0;
+            let count = kpis.len();
+            let card_w = (usable_w - gap * ((count - 1) as f32)) / (count as f32);
+            for (idx, kpi) in kpis.iter().enumerate() {
+                let cx = margin_x + (idx as f32) * (card_w + gap);
+                push_fill_rgb(&mut stream, 241, 245, 249);
+                push_rect_fill(&mut stream, cx, card_y, card_w, card_h);
+                push_stroke_rgb(&mut stream, 226, 232, 240);
+                stream.extend_from_slice(b"0.8 w\n");
+                push_rect_stroke(&mut stream, cx, card_y, card_w, card_h);
+                push_fill_rgb(&mut stream, 197, 155, 39);
+                push_rect_fill(&mut stream, cx, card_y + card_h - 2.5, card_w, 2.5);
+                push_cell_centered_rgb(
+                    &mut stream,
+                    "/F2",
+                    13.0,
+                    (15, 23, 42),
+                    cx,
+                    card_w,
+                    card_y + 22.0,
+                    &truncate_chars(&kpi.value, 18),
+                );
+                push_cell_centered_rgb(
+                    &mut stream,
+                    "/F1",
+                    7.2,
+                    (71, 85, 105),
+                    cx,
+                    card_w,
+                    card_y + 8.0,
+                    &truncate_chars(&kpi.label, 30),
+                );
+            }
+            cursor_y = card_y - 12.0;
+        }
+
+        // Table Header
+        let header_h = 20.0;
+        let header_y = cursor_y - header_h;
+        push_fill_rgb(&mut stream, 15, 23, 42);
+        push_rect_fill(&mut stream, margin_x, header_y, usable_w, header_h);
         push_stroke_rgb(&mut stream, 203, 213, 225);
-        push_rect_stroke(&mut stream, 36.0, header_y, usable_w, 20.0);
+        stream.extend_from_slice(b"0.5 w\n");
+        push_rect_stroke(&mut stream, margin_x, header_y, usable_w, header_h);
 
         for (c_idx, h) in headers.iter().enumerate() {
-            let x = 40.0 + (c_idx as f32) * col_w;
+            let x = margin_x + 4.0 + (c_idx as f32) * col_w;
             push_text_at(
                 &mut stream,
                 "/F2",
                 7.2,
-                (15, 23, 42),
+                (255, 255, 255),
                 x,
                 header_y + 6.5,
                 &truncate_chars(h, max_chars),
             );
         }
 
+        let mut table_bottom_y = header_y;
         if slice.is_empty() {
             push_text_at(
                 &mut stream,
                 "/F1",
                 9.0,
                 (100, 116, 139),
-                44.0,
+                margin_x + 8.0,
                 header_y - 24.0,
                 "Sin registros para los filtros seleccionados.",
             );
+            table_bottom_y = header_y - 34.0;
         } else {
+            let row_h = 16.5;
             for (r_idx, row) in slice.iter().enumerate() {
-                let row_y = header_y - ((r_idx + 1) as f32) * 17.5;
+                let row_y = header_y - ((r_idx + 1) as f32) * row_h;
                 if r_idx % 2 == 1 {
                     push_fill_rgb(&mut stream, 248, 250, 252);
-                    push_rect_fill(&mut stream, 36.0, row_y, usable_w, 17.5);
+                    push_rect_fill(&mut stream, margin_x, row_y, usable_w, row_h);
                 }
                 push_stroke_rgb(&mut stream, 226, 232, 240);
-                push_line(&mut stream, 36.0, row_y, 36.0 + usable_w, row_y);
+                stream.extend_from_slice(b"0.4 w\n");
+                push_line(&mut stream, margin_x, row_y, margin_x + usable_w, row_y);
 
                 for (c_idx, cell) in row.iter().take(col_count).enumerate() {
-                    let x = 40.0 + (c_idx as f32) * col_w;
+                    let x = margin_x + 4.0 + (c_idx as f32) * col_w;
                     push_text_at(
                         &mut stream,
                         "/F1",
-                        6.8,
+                        6.7,
                         (30, 41, 59),
                         x,
-                        row_y + 5.5,
+                        row_y + 5.0,
                         &truncate_chars(cell, max_chars),
                     );
                 }
+                table_bottom_y = row_y;
             }
         }
+
+        // Optional SHA-256 footer note on last page
+        if page_idx + 1 == total_pages {
+            if let Some(note) = footer_note.filter(|s| !s.trim().is_empty()) {
+                let note_y = (table_bottom_y - 18.0).max(38.0);
+                push_centered_text(
+                    &mut stream,
+                    "/F1",
+                    6.8,
+                    (71, 85, 105),
+                    note_y,
+                    &truncate_chars(note, 130),
+                );
+            }
+        }
+
+        // Page Footer
+        push_stroke_rgb(&mut stream, 226, 232, 240);
+        stream.extend_from_slice(b"0.5 w\n");
+        push_line(&mut stream, margin_x, 26.0, margin_x + usable_w, 26.0);
+        push_text_at(
+            &mut stream,
+            "/F1",
+            7.2,
+            (148, 163, 184),
+            margin_x,
+            14.0,
+            &truncate_chars(
+                &format!("Smart Check-in | {title} - Documento Confidencial"),
+                95,
+            ),
+        );
+        let page_str = format!("Pagina {} de {total_pages}", page_idx + 1);
+        push_text_at(
+            &mut stream,
+            "/F1",
+            7.2,
+            (148, 163, 184),
+            margin_x + usable_w - 72.0,
+            14.0,
+            &page_str,
+        );
 
         pages.push(stream);
     }
@@ -667,13 +962,15 @@ mod tests {
             company_name: "BA Glass".to_string(),
             formation_name: "Seguridad (Nivel 1)".to_string(),
             formation_description: "Formación técnica".to_string(),
-            date_label: "15/12/2026".to_string(),
-            duration_label: "2h 0m (2.0h)".to_string(),
+            date_label: "15 de diciembre de 2026".to_string(),
+            duration_label: "10:05 - 12:00 (1 h 55 min)".to_string(),
             location: "BA VILLAFRANCA".to_string(),
             trainer: "VICTOR PARDO".to_string(),
             attendance_id: 99,
             verification_hash: hash,
             within_working_hours: true,
+            student_signature: None,
+            trainer_signature: None,
         });
 
         assert!(bytes.starts_with(b"%PDF-1.4"));
@@ -681,6 +978,76 @@ mod tests {
         assert!(ascii.contains("xref"));
         assert!(ascii.contains("%%EOF"));
         assert!(ascii.contains("Seguridad \\(Nivel 1\\)"));
+        assert!(ascii.contains("SELLO DIGITAL DE CERTIFICACION"));
+    }
+
+    #[test]
+    fn builds_executive_certificate_pdf_with_embedded_signatures_and_seal() {
+        let mut img = image::RgbaImage::new(20, 10);
+        for x in 3..17 {
+            img.put_pixel(x, 5, image::Rgba([15, 23, 42, 255]));
+        }
+        let mut png_bytes = Vec::new();
+        image::DynamicImage::ImageRgba8(img)
+            .write_to(&mut Cursor::new(&mut png_bytes), ImageFormat::Png)
+            .unwrap();
+
+        let bytes = build_certificate_pdf(&CertificatePdfData {
+            student_name: "Carlos Ruiz".to_string(),
+            student_code: "1234".to_string(),
+            locator: "LOC-A".to_string(),
+            company_name: "BA Glass".to_string(),
+            formation_name: "Prevencion Riesgos".to_string(),
+            formation_description: "Curso oficial".to_string(),
+            date_label: "10 de mayo de 2026".to_string(),
+            duration_label: "09:00 - 11:00 (2 h)".to_string(),
+            location: "BA VILLAFRANCA".to_string(),
+            trainer: "VICTOR PARDO".to_string(),
+            attendance_id: 77,
+            verification_hash: "SHA256:ABCDEF".to_string(),
+            within_working_hours: true,
+            student_signature: Some(png_bytes.clone()),
+            trainer_signature: Some(png_bytes),
+        });
+        assert!(bytes.starts_with(b"%PDF-1.4"));
+        let ascii = String::from_utf8_lossy(&bytes);
+        assert!(ascii.contains("/Subtype /Image"));
+        assert!(ascii.contains("/Im0 Do"));
+        assert!(ascii.contains("/Im1 Do"));
+        assert!(ascii.contains("SELLO DIGITAL DE CERTIFICACION"));
+        assert!(ascii.contains("AUDIT ID: VERIFIED & COMPLIANT"));
+    }
+
+    #[test]
+    fn builds_kpi_table_report_pdf_with_cards_and_footer() {
+        let kpis = vec![
+            KpiCard {
+                value: "25".to_string(),
+                label: "Total Eventos".to_string(),
+            },
+            KpiCard {
+                value: "2".to_string(),
+                label: "Anomalias".to_string(),
+            },
+        ];
+        let rows: Vec<Vec<String>> = (0..25)
+            .map(|i| vec![i.to_string(), format!("User {i}"), "LOGIN".to_string()])
+            .collect();
+        let bytes = build_kpi_table_report_pdf(
+            "Auditoria",
+            "OWASP ASVS L3",
+            &kpis,
+            &["ID", "Usuario", "Accion"],
+            &rows,
+            Some("Sello SHA-256: DEADBEEF"),
+        );
+        assert!(bytes.starts_with(b"%PDF-1.4"));
+        let ascii = String::from_utf8_lossy(&bytes);
+        assert!(ascii.contains("/Count 2"));
+        assert!(ascii.contains("Total Eventos"));
+        assert!(ascii.contains("Sello SHA-256: DEADBEEF"));
+        assert!(ascii.contains("Pagina 1 de 2"));
+        assert!(ascii.contains("Pagina 2 de 2"));
     }
 
     #[test]
@@ -1461,7 +1828,7 @@ pub fn build_official_for99_pdf(data: &OfficialFor99Data) -> Vec<u8> {
     assemble_pdf_document_with_images(A4_W, A4_H, &page_streams, &images)
 }
 
-fn push_filled_circle(buf: &mut Vec<u8>, cx: f32, cy: f32, r: f32) {
+fn push_circle_path(buf: &mut Vec<u8>, cx: f32, cy: f32, r: f32) {
     let k = 0.552_284_8 * r;
     buf.extend_from_slice(format!("{:.2} {:.2} m\n", cx + r, cy).as_bytes());
     buf.extend_from_slice(
@@ -1512,7 +1879,32 @@ fn push_filled_circle(buf: &mut Vec<u8>, cx: f32, cy: f32, r: f32) {
         )
         .as_bytes(),
     );
+}
+
+fn push_filled_circle(buf: &mut Vec<u8>, cx: f32, cy: f32, r: f32) {
+    push_circle_path(buf, cx, cy, r);
     buf.extend_from_slice(b"f\n");
+}
+
+fn push_circle_stroke(buf: &mut Vec<u8>, cx: f32, cy: f32, r: f32) {
+    push_circle_path(buf, cx, cy, r);
+    buf.extend_from_slice(b"S\n");
+}
+
+#[allow(clippy::too_many_arguments)]
+fn push_cell_centered_rgb(
+    buf: &mut Vec<u8>,
+    font: &str,
+    size: f32,
+    rgb: (u8, u8, u8),
+    cell_x: f32,
+    cell_w: f32,
+    y: f32,
+    text: &str,
+) {
+    let approx_w = (text.chars().count() as f32) * size * 0.49;
+    let x = cell_x + ((cell_w - approx_w) / 2.0).max(1.0);
+    push_text_at(buf, font, size, rgb, x, y, text);
 }
 
 fn draw_dotted_line(buf: &mut Vec<u8>, x1: f32, y: f32, x2: f32) {

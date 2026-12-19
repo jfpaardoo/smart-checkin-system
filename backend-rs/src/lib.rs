@@ -1,9 +1,11 @@
 pub mod audit;
+pub mod cloud;
 pub mod config;
 pub mod db;
 pub mod error;
 pub mod mail;
 pub mod pdf;
+pub mod push_sender;
 pub mod routes;
 pub mod scheduler;
 pub mod security;
@@ -24,8 +26,10 @@ use tower_http::{
 };
 
 use audit::AuditService;
+use cloud::OneDriveClient;
 use config::AppConfig;
 use mail::MailService;
+use push_sender::PushSender;
 use security::{
     captcha::CaptchaService, csrf, headers, hibp::HibpService, jwt::JwtService, rate_limit,
     rate_limit::RateLimiter, totp::QrTotpService,
@@ -45,6 +49,8 @@ pub struct AppState {
     pub ws: Arc<WsBroker>,
     pub audit: Arc<AuditService>,
     pub mail: Arc<MailService>,
+    pub onedrive: Arc<OneDriveClient>,
+    pub push_sender: Arc<PushSender>,
     pub oauth_states: Arc<routes::cloud_settings::OAuthStateStore>,
     pub webauthn_challenges: Arc<routes::webauthn::WebAuthnChallengeStore>,
     pub rate_limiter: Arc<RateLimiter>,
@@ -62,6 +68,12 @@ impl AppState {
         let ws = WsBroker::new();
         let audit = AuditService::new(config.audit_hmac_secret.clone());
         let mail = MailService::new(config.brevo_api_key.clone(), config.mail_from.clone());
+        let onedrive = OneDriveClient::new();
+        let push_sender = PushSender::new(
+            config.vapid_public_key.clone(),
+            config.vapid_private_key.clone(),
+            config.vapid_subject.clone(),
+        );
         let oauth_states = routes::cloud_settings::OAuthStateStore::new();
         let webauthn_challenges = routes::webauthn::WebAuthnChallengeStore::new();
         let rate_limiter = RateLimiter::new();
@@ -76,6 +88,8 @@ impl AppState {
             ws: Arc::new(ws),
             audit: Arc::new(audit),
             mail: Arc::new(mail),
+            onedrive: Arc::new(onedrive),
+            push_sender: Arc::new(push_sender),
             oauth_states: Arc::new(oauth_states),
             webauthn_challenges: Arc::new(webauthn_challenges),
             rate_limiter: Arc::new(rate_limiter),
@@ -104,6 +118,7 @@ pub fn build_router(state: AppState) -> Router {
         .merge(routes::cloud_settings::router())
         .merge(routes::webauthn::router())
         .merge(routes::analytics::router())
+        .merge(routes::openapi::router())
         .merge(ws::router())
         .with_state(state.clone())
         .layer(axum::middleware::from_fn_with_state(

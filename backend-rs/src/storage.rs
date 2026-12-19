@@ -1,4 +1,7 @@
-use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+use base64::{
+    engine::general_purpose::{STANDARD as BASE64, URL_SAFE as BASE64_URL},
+    Engine as _,
+};
 use std::path::{Component, Path, PathBuf};
 use tokio::fs;
 use uuid::Uuid;
@@ -77,6 +80,35 @@ impl StorageService {
                 "Error leyendo firma: {e}"
             ))),
         }
+    }
+
+    /// Resolves raw signature bytes from a DB reference (skips `ADMIN_MANUAL_CHECKOUT`,
+    /// handles `data:image/...;base64,...`, local disk files, and raw Base64 fallback).
+    pub async fn resolve_signature_bytes(&self, raw: Option<&str>) -> Option<Vec<u8>> {
+        let sig = raw.map(str::trim).filter(|s| !s.is_empty())?;
+        if sig == "ADMIN_MANUAL_CHECKOUT" {
+            return None;
+        }
+        if sig.starts_with("data:image") {
+            let (_, b64) = sig.split_once(',')?;
+            let cleaned: String = b64.chars().filter(|c| !c.is_whitespace()).collect();
+            return BASE64
+                .decode(&cleaned)
+                .or_else(|_| BASE64_URL.decode(&cleaned))
+                .ok()
+                .filter(|b| !b.is_empty());
+        }
+        if let Ok(Some(bytes)) = self.load_signature(sig).await {
+            if !bytes.is_empty() {
+                return Some(bytes);
+            }
+        }
+        let cleaned: String = sig.chars().filter(|c| !c.is_whitespace()).collect();
+        BASE64
+            .decode(&cleaned)
+            .or_else(|_| BASE64_URL.decode(&cleaned))
+            .ok()
+            .filter(|b| !b.is_empty())
     }
 
     pub async fn save_formation_document(

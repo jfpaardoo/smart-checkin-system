@@ -138,7 +138,7 @@ impl JwtService {
         let mut guard = self
             .consumed_mfa_tokens
             .lock()
-            .expect("consumed MFA tokens mutex poisoned");
+            .unwrap_or_else(|e| e.into_inner());
         guard.retain(|_, exp| *exp > now);
         if guard.contains_key(&key) {
             return Err(JwtError::MfaTokenReplayed);
@@ -157,7 +157,7 @@ impl JwtService {
         let mut guard = self
             .consumed_mfa_tokens
             .lock()
-            .expect("consumed MFA tokens mutex poisoned");
+            .unwrap_or_else(|e| e.into_inner());
         guard.retain(|_, exp| *exp > now);
         if guard.contains_key(&key) {
             return Err(JwtError::MfaTokenReplayed);

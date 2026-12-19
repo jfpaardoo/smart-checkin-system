@@ -5,7 +5,7 @@ use axum::{
     routing::get,
     Router,
 };
-use chrono::NaiveDateTime;
+use chrono::{Datelike, NaiveDateTime};
 use sqlx::FromRow;
 
 use crate::{
@@ -38,6 +38,7 @@ struct CertificateRow {
     formation_date: Option<NaiveDateTime>,
     location: Option<String>,
     trainer: Option<String>,
+    trainer_signature: Option<String>,
 }
 
 pub fn router() -> Router<AppState> {
@@ -59,7 +60,7 @@ async fn download_certificate(
                u.id AS user_id, u.username, u.personal_code, u.locator, u.first_name, u.last_name,
                c.name AS company_name,
                f.id AS formation_id, f.name AS formation_name, f.description AS formation_description,
-               f.formation_date, f.location, f.trainer
+               f.formation_date, f.location, f.trainer, f.trainer_signature
         FROM formation_attendances fa
         INNER JOIN appusers u ON fa.user_id = u.id
         LEFT JOIN companies c ON u.company_id = c.id
@@ -98,13 +99,8 @@ async fn download_certificate(
     };
 
     let personal_code = row.personal_code.unwrap_or_default();
-    let duration_mins = cout.signed_duration_since(cin).num_minutes().max(0);
-    let duration_label = format!(
-        "{}h {}m ({:.1}h)",
-        duration_mins / 60,
-        duration_mins % 60,
-        (duration_mins as f64) / 60.0
-    );
+    let date_label = format_spanish_long_date(row.formation_date.unwrap_or(cin));
+    let duration_label = format_schedule_and_duration(cin, cout);
 
     let f_date_iso = row
         .formation_date
@@ -123,6 +119,15 @@ async fn download_certificate(
         signature: row.signature.as_deref(),
     });
 
+    let student_signature = state
+        .storage
+        .resolve_signature_bytes(row.signature.as_deref())
+        .await;
+    let trainer_signature = state
+        .storage
+        .resolve_signature_bytes(row.trainer_signature.as_deref())
+        .await;
+
     let pdf_bytes = build_certificate_pdf(&CertificatePdfData {
         student_name,
         student_code: personal_code.clone(),
@@ -130,11 +135,7 @@ async fn download_certificate(
         company_name: row.company_name.unwrap_or_else(|| "BA Glass".to_string()),
         formation_name: row.formation_name,
         formation_description: row.formation_description.unwrap_or_default(),
-        date_label: row
-            .formation_date
-            .unwrap_or(cin)
-            .format("%d/%m/%Y")
-            .to_string(),
+        date_label,
         duration_label,
         location: row
             .location
@@ -143,10 +144,12 @@ async fn download_certificate(
         trainer: row
             .trainer
             .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| "VICTOR PARDO".to_string()),
+            .unwrap_or_else(|| "Dirección de Formación".to_string()),
         attendance_id: row.att_id,
         verification_hash,
         within_working_hours: row.within_working_hours.unwrap_or(true),
+        student_signature,
+        trainer_signature,
     });
 
     let safe_code: String = personal_code
@@ -175,4 +178,43 @@ async fn download_certificate(
     );
 
     Ok((StatusCode::OK, headers, pdf_bytes).into_response())
+}
+
+fn format_spanish_long_date(dt: NaiveDateTime) -> String {
+    let month = match dt.month() {
+        1 => "enero",
+        2 => "febrero",
+        3 => "marzo",
+        4 => "abril",
+        5 => "mayo",
+        6 => "junio",
+        7 => "julio",
+        8 => "agosto",
+        9 => "septiembre",
+        10 => "octubre",
+        11 => "noviembre",
+        _ => "diciembre",
+    };
+    format!("{} de {month} de {}", dt.day(), dt.year())
+}
+
+fn format_schedule_and_duration(check_in: NaiveDateTime, check_out: NaiveDateTime) -> String {
+    let cin_str = check_in.format("%H:%M").to_string();
+    let cout_str = check_out.format("%H:%M").to_string();
+    let mins = check_out
+        .signed_duration_since(check_in)
+        .num_minutes()
+        .max(0);
+    let hours = mins / 60;
+    let rem = mins % 60;
+    let dur_str = if hours > 0 && rem > 0 {
+        format!("{hours} h {rem:02} min")
+    } else if hours > 0 {
+        format!("{hours} h")
+    } else if rem > 0 {
+        format!("{rem} min")
+    } else {
+        "< 1 min".to_string()
+    };
+    format!("{cin_str} - {cout_str} ({dur_str})")
 }
