@@ -4,7 +4,6 @@ use axum::{
 };
 use axum_extra::extract::cookie::CookieJar;
 use sha2::{Digest, Sha256};
-use sqlx::PgPool;
 
 use crate::{error::AppError, AppState};
 
@@ -79,26 +78,25 @@ pub async fn authenticate_token(state: &AppState, token: &str) -> Result<AuthUse
         .validate_access_token(token)
         .map_err(|_| AppError::Unauthorized("Token inválido o expirado".to_string()))?;
 
-    let is_blacklisted = sqlx::query_scalar::<_, bool>(
-        "SELECT EXISTS(SELECT 1 FROM jwt_blacklisted_tokens WHERE token = $1)",
-    )
-    .bind(token)
-    .fetch_one(&state.pool)
-    .await?;
+    let token_hash = hash_token_sha256(token);
+    let (is_blacklisted, session_active, authority): (bool, Option<bool>, Option<String>) =
+        sqlx::query_as(
+            "SELECT \
+                EXISTS(SELECT 1 FROM jwt_blacklisted_tokens WHERE token = $1), \
+                (SELECT is_active FROM user_sessions WHERE token_hash = $2 ORDER BY last_activity_at DESC NULLS LAST LIMIT 1), \
+                (SELECT a.authority FROM appusers u JOIN authorities a ON u.authority = a.id WHERE u.username = $3)",
+        )
+        .bind(token)
+        .bind(&token_hash)
+        .bind(&claims.sub)
+        .fetch_one(&state.pool)
+        .await?;
 
     if is_blacklisted {
         return Err(AppError::Unauthorized(
             "Sesión invalidada (token revocado)".to_string(),
         ));
     }
-
-    let token_hash = hash_token_sha256(token);
-    let session_active: Option<bool> = sqlx::query_scalar(
-        "SELECT is_active FROM user_sessions WHERE token_hash = $1 ORDER BY last_activity_at DESC NULLS LAST LIMIT 1",
-    )
-    .bind(&token_hash)
-    .fetch_optional(&state.pool)
-    .await?;
 
     // Matches `UserSessionService.isSessionActive`: missing record defaults to true, explicit false rejects.
     if session_active == Some(false) {
@@ -107,11 +105,9 @@ pub async fn authenticate_token(state: &AppState, token: &str) -> Result<AuthUse
         ));
     }
 
-    let roles = load_user_roles(&state.pool, &claims.sub).await?;
-    let effective_roles = if roles.is_empty() {
-        claims.roles()
-    } else {
-        roles
+    let effective_roles = match authority {
+        Some(role) => vec![role],
+        None => claims.roles(),
     };
 
     Ok(AuthUser {
@@ -119,17 +115,6 @@ pub async fn authenticate_token(state: &AppState, token: &str) -> Result<AuthUse
         roles: effective_roles,
         token: token.to_string(),
     })
-}
-
-async fn load_user_roles(pool: &PgPool, username: &str) -> Result<Vec<String>, sqlx::Error> {
-    let authority: Option<String> = sqlx::query_scalar(
-        "SELECT a.authority FROM appusers u JOIN authorities a ON u.authority = a.id WHERE u.username = $1",
-    )
-    .bind(username)
-    .fetch_optional(pool)
-    .await?;
-
-    Ok(authority.into_iter().collect())
 }
 
 impl FromRequestParts<AppState> for AuthUser {

@@ -251,7 +251,8 @@ async fn export_official_sheet(
     .fetch_all(&state.pool)
     .await?;
 
-    let mut for99_attendees = Vec::with_capacity(attendees.len());
+    let mut attendee_meta = Vec::with_capacity(attendees.len());
+    let mut sig_tasks = tokio::task::JoinSet::new();
     for (idx, att) in attendees.into_iter().enumerate() {
         let pos = idx + 1;
         let combined = format!(
@@ -275,21 +276,50 @@ async fn export_official_sheet(
         let within_working_hours = att
             .within_working_hours
             .unwrap_or_else(|| att.is_working != Some(false));
-        let signature_bytes = state
-            .resolve_signature_bytes(att.signature.as_deref())
-            .await;
-
-        for99_attendees.push(OfficialFor99Attendee {
-            full_name,
-            personal_code,
-            within_working_hours,
-            signature_bytes,
+        let sig_ref = att.signature;
+        let task_state = state.clone();
+        sig_tasks.spawn(async move {
+            let bytes = task_state.resolve_signature_bytes(sig_ref.as_deref()).await;
+            (Some(idx), bytes)
         });
+
+        attendee_meta.push((full_name, personal_code, within_working_hours));
     }
 
-    let trainer_signature = state
-        .resolve_signature_bytes(formation.trainer_signature.as_deref())
-        .await;
+    let trainer_sig_ref = formation.trainer_signature.clone();
+    let trainer_state = state.clone();
+    sig_tasks.spawn(async move {
+        let bytes = trainer_state
+            .resolve_signature_bytes(trainer_sig_ref.as_deref())
+            .await;
+        (None, bytes)
+    });
+
+    let mut attendee_sigs: Vec<Option<Vec<u8>>> = vec![None; attendee_meta.len()];
+    let mut trainer_signature: Option<Vec<u8>> = None;
+    while let Some(res) = sig_tasks.join_next().await {
+        if let Ok((maybe_idx, bytes)) = res {
+            match maybe_idx {
+                Some(idx) => attendee_sigs[idx] = bytes,
+                None => trainer_signature = bytes,
+            }
+        }
+    }
+
+    let for99_attendees = attendee_meta
+        .into_iter()
+        .zip(attendee_sigs)
+        .map(
+            |((full_name, personal_code, within_working_hours), signature_bytes)| {
+                OfficialFor99Attendee {
+                    full_name,
+                    personal_code,
+                    within_working_hours,
+                    signature_bytes,
+                }
+            },
+        )
+        .collect();
 
     let (date_label, start_time, end_time) = match formation.formation_date {
         Some(dt) => {
@@ -1624,23 +1654,44 @@ fn format_spanish_for99_date(dt: NaiveDateTime) -> String {
 
 fn render_official_for99_excel(data: &OfficialFor99Data) -> Result<Vec<u8>, AppError> {
     let mut wb = Workbook::new();
+
+    let badge_fmt = Format::new()
+        .set_bold()
+        .set_font_size(18.0)
+        .set_font_color(XlsxColor::White)
+        .set_background_color(XlsxColor::Black)
+        .set_align(FormatAlign::Center)
+        .set_align(FormatAlign::VerticalCenter)
+        .set_border(FormatBorder::Medium);
     let title_fmt = Format::new()
         .set_bold()
         .set_font_size(14.0)
         .set_align(FormatAlign::Center)
         .set_align(FormatAlign::VerticalCenter)
         .set_border(FormatBorder::Medium);
-    let sec_fmt = Format::new().set_bold().set_font_size(10.0);
+    let sec_fmt = Format::new()
+        .set_bold()
+        .set_font_size(10.0)
+        .set_align(FormatAlign::VerticalCenter);
     let box_lbl_fmt = Format::new()
         .set_font_size(9.0)
+        .set_align(FormatAlign::VerticalCenter)
         .set_border(FormatBorder::Thin);
     let box_val_fmt = Format::new()
         .set_bold()
         .set_font_size(9.0)
+        .set_align(FormatAlign::VerticalCenter)
+        .set_border(FormatBorder::Thin);
+    let box_wrap_fmt = Format::new()
+        .set_font_size(9.0)
+        .set_text_wrap()
+        .set_align(FormatAlign::Top)
+        .set_align(FormatAlign::Left)
         .set_border(FormatBorder::Thin);
     let th_fmt = Format::new()
         .set_bold()
-        .set_font_size(9.0)
+        .set_font_size(8.5)
+        .set_background_color(XlsxColor::RGB(0xF1F5F9))
         .set_align(FormatAlign::Center)
         .set_align(FormatAlign::VerticalCenter)
         .set_text_wrap()
@@ -1650,11 +1701,24 @@ fn render_official_for99_excel(data: &OfficialFor99Data) -> Result<Vec<u8>, AppE
         .set_align(FormatAlign::Center)
         .set_align(FormatAlign::VerticalCenter)
         .set_border(FormatBorder::Thin);
+    let td_check_fmt = Format::new()
+        .set_bold()
+        .set_font_size(10.0)
+        .set_align(FormatAlign::Center)
+        .set_align(FormatAlign::VerticalCenter)
+        .set_border(FormatBorder::Thin);
     let td_name_fmt = Format::new()
         .set_bold()
         .set_font_size(9.0)
+        .set_text_wrap()
         .set_align(FormatAlign::VerticalCenter)
         .set_border(FormatBorder::Thin);
+    let footer_fmt = Format::new()
+        .set_bold()
+        .set_font_size(9.0)
+        .set_align(FormatAlign::VerticalCenter)
+        .set_border(FormatBorder::Medium);
+    let code_fmt = Format::new().set_bold().set_font_size(8.0);
 
     let total_pages = data.attendees.len().div_ceil(21).max(1);
     for page_idx in 0..total_pages {
@@ -1667,147 +1731,176 @@ fn render_official_for99_excel(data: &OfficialFor99Data) -> Result<Vec<u8>, AppE
         ws.set_name(&sheet_name)
             .map_err(|e| AppError::Internal(e.into()))?;
 
-        let _ = ws.set_column_width(0, 6.0);
-        let _ = ws.set_column_width(1, 38.0);
-        let _ = ws.set_column_width(2, 12.0);
-        let _ = ws.set_column_width(3, 24.0);
-        let _ = ws.set_column_width(4, 14.0);
-        let _ = ws.set_column_width(5, 14.0);
+        // Print & view setup: clean A4 Portrait fitting cleanly on 1x1 page
+        let _ = ws.set_portrait();
+        ws.set_paper_size(9);
+        ws.set_print_fit_to_pages(1, 1);
+        ws.set_print_center_horizontally(true);
+        ws.set_screen_gridlines(false);
+        ws.set_margins(0.35, 0.35, 0.4, 0.4, 0.2, 0.2);
 
-        let _ = ws.set_row_height(0, 34.0);
-        let _ = ws.write_string_with_format(0, 0, "BA", &title_fmt);
-        let _ = ws.merge_range(0, 1, 0, 5, "Sumario y Registro de presencias", &title_fmt);
+        // 8-column A4 Portrait grid: total width 112
+        let col_widths = [6.0, 22.0, 18.0, 12.0, 14.0, 14.0, 13.0, 13.0];
+        for (col_idx, w) in col_widths.iter().enumerate() {
+            let _ = ws.set_column_width(col_idx as u16, *w);
+        }
 
-        let _ = ws.write_string_with_format(2, 0, "Identificación Curso", &sec_fmt);
+        // 1. Header (BA badge + title)
+        let _ = ws.set_row_height(0, 42.0);
+        let _ = ws.merge_range(0, 0, 0, 1, "BA", &badge_fmt);
+        let _ = ws.merge_range(0, 2, 0, 7, "Sumario y Registro de presencias", &title_fmt);
+        let _ = ws.set_row_height(1, 8.0);
+
+        // 2. Identificación Curso
+        let _ = ws.set_row_height(2, 18.0);
+        let _ = ws.merge_range(2, 0, 2, 7, "Identificación Curso", &sec_fmt);
+
+        let _ = ws.set_row_height(3, 21.0);
         let _ = ws.merge_range(
             3,
             0,
             3,
-            3,
+            5,
             &format!("Curso: {}", data.course_name.to_uppercase()),
             &box_val_fmt,
         );
-        let _ = ws.merge_range(3, 4, 3, 5, "Registro:", &box_lbl_fmt);
+        let _ = ws.merge_range(3, 6, 3, 7, "Registro:", &box_lbl_fmt);
 
-        let _ =
-            ws.write_string_with_format(4, 0, format!("Fecha: {}", data.date_label), &box_lbl_fmt);
-        let _ = ws.write_string_with_format(
-            4,
-            1,
-            format!("De las: {} hasta las {}", data.start_time, data.end_time),
-            &box_lbl_fmt,
-        );
+        let _ = ws.set_row_height(4, 21.0);
+        let _ = ws.merge_range(4, 0, 4, 1, &format!("Fecha: {}", data.date_label), &box_lbl_fmt);
         let _ = ws.merge_range(
             4,
             2,
             4,
             3,
+            &format!("De las: {} hasta las {}", data.start_time, data.end_time),
+            &box_lbl_fmt,
+        );
+        let _ = ws.merge_range(
+            4,
+            4,
+            4,
+            5,
             &format!("Lugar: {}", data.location.to_uppercase()),
             &box_lbl_fmt,
         );
-        let _ = ws.merge_range(4, 4, 4, 5, "Duración: 1 H.", &box_lbl_fmt);
+        let _ = ws.merge_range(4, 6, 4, 7, "Duración: 1 H.", &box_lbl_fmt);
 
-        let _ = ws.write_string_with_format(5, 0, "N.º Acción:", &box_lbl_fmt);
+        let _ = ws.set_row_height(5, 21.0);
+        let _ = ws.merge_range(5, 0, 5, 1, "N.º Acción:", &box_lbl_fmt);
         let _ = ws.merge_range(
             5,
-            1,
+            2,
             5,
-            3,
+            5,
             &format!("Formador: {}", data.trainer.to_uppercase()),
             &box_lbl_fmt,
         );
-        let _ = ws.merge_range(5, 4, 5, 5, "Duración Total: 1 H.", &box_lbl_fmt);
+        let _ = ws.merge_range(5, 6, 5, 7, "Duración Total: 1 H.", &box_lbl_fmt);
+        let _ = ws.set_row_height(6, 8.0);
 
-        let _ = ws.write_string_with_format(7, 0, "Sumario", &sec_fmt);
-        let _ = ws.set_row_height(8, 30.0);
-        let _ = ws.merge_range(8, 0, 8, 5, &data.summary, &box_lbl_fmt);
+        // 3. Sumario
+        let _ = ws.set_row_height(7, 18.0);
+        let _ = ws.merge_range(7, 0, 7, 7, "Sumario", &sec_fmt);
+        let _ = ws.set_row_height(8, 42.0);
+        let _ = ws.merge_range(8, 0, 8, 7, &data.summary, &box_wrap_fmt);
+        let _ = ws.set_row_height(9, 8.0);
 
-        let _ = ws.write_string_with_format(10, 0, "Formandos", &sec_fmt);
-        let _ = ws.set_row_height(11, 18.0);
+        // 4. Formandos (header + 21 rows)
+        let _ = ws.set_row_height(10, 18.0);
+        let _ = ws.merge_range(10, 0, 10, 7, "Formandos", &sec_fmt);
+        let _ = ws.set_row_height(11, 20.0);
         let _ = ws.set_row_height(12, 26.0);
         let _ = ws.merge_range(11, 0, 12, 0, "Pos.", &th_fmt);
-        let _ = ws.merge_range(11, 1, 12, 1, "Nombre del formando", &th_fmt);
-        let _ = ws.merge_range(11, 2, 12, 2, "Número", &th_fmt);
-        let _ = ws.merge_range(11, 3, 12, 3, "Firma del formando", &th_fmt);
+        let _ = ws.merge_range(11, 1, 12, 2, "Nombre del formando", &th_fmt);
+        let _ = ws.merge_range(11, 3, 12, 3, "Número", &th_fmt);
+        let _ = ws.merge_range(11, 4, 12, 5, "Firma del formando", &th_fmt);
         let _ = ws.merge_range(
             11,
-            4,
+            6,
             11,
-            5,
+            7,
             "En este momento, estoy (márquelo con una cruz):",
             &th_fmt,
         );
-        let _ = ws.write_string_with_format(12, 4, "Dentro del horario de trabajo", &th_fmt);
-        let _ = ws.write_string_with_format(12, 5, "Fuera del horario de trabajo", &th_fmt);
+        let _ = ws.write_string_with_format(12, 6, "Dentro del horario de trabajo", &th_fmt);
+        let _ = ws.write_string_with_format(12, 7, "Fuera del horario de trabajo", &th_fmt);
 
         let start_idx = page_idx * 21;
         for row_i in 0..21 {
             let r = 13 + row_i as u32;
-            let _ = ws.set_row_height(r, 20.0);
+            let _ = ws.set_row_height(r, 22.0);
             let pos = start_idx + row_i + 1;
             let _ = ws.write_string_with_format(r, 0, pos.to_string(), &td_center_fmt);
             let att_idx = start_idx + row_i;
             if let Some(att) = data.attendees.get(att_idx) {
-                let _ =
-                    ws.write_string_with_format(r, 1, att.full_name.to_uppercase(), &td_name_fmt);
-                let _ = ws.write_string_with_format(r, 2, &att.personal_code, &td_center_fmt);
-                let _ = ws.write_string_with_format(r, 3, "", &td_center_fmt);
+                let _ = ws.merge_range(r, 1, r, 2, &att.full_name.to_uppercase(), &td_name_fmt);
+                let _ = ws.write_string_with_format(r, 3, &att.personal_code, &td_center_fmt);
+                let _ = ws.merge_range(r, 4, r, 5, "", &td_center_fmt);
                 if let Some(raw_sig) = att.signature_bytes.as_deref() {
                     let trimmed = trim_signature_png(raw_sig);
                     let sig_buf = trimmed.as_deref().unwrap_or(raw_sig);
                     if let Ok(img) = XlsxImage::new_from_buffer(sig_buf) {
-                        let _ = ws.insert_image_fit_to_cell(r, 3, &img, true);
+                        let _ = ws.insert_image_fit_to_cell(r, 4, &img, true);
                     }
                 }
                 let _ = ws.write_string_with_format(
                     r,
-                    4,
+                    6,
                     if att.within_working_hours { "X" } else { "" },
-                    &td_center_fmt,
+                    &td_check_fmt,
                 );
                 let _ = ws.write_string_with_format(
                     r,
-                    5,
+                    7,
                     if !att.within_working_hours { "X" } else { "" },
-                    &td_center_fmt,
+                    &td_check_fmt,
                 );
             } else {
-                for c in 1..6 {
-                    let _ = ws.write_string_with_format(r, c, "", &td_center_fmt);
-                }
+                let _ = ws.merge_range(r, 1, r, 2, "", &td_name_fmt);
+                let _ = ws.write_string_with_format(r, 3, "", &td_center_fmt);
+                let _ = ws.merge_range(r, 4, r, 5, "", &td_center_fmt);
+                let _ = ws.write_string_with_format(r, 6, "", &td_check_fmt);
+                let _ = ws.write_string_with_format(r, 7, "", &td_check_fmt);
             }
         }
 
-        let _ =
-            ws.write_string_with_format(35, 0, "Observaciones / Registro de incidencias", &sec_fmt);
-        let _ = ws.set_row_height(36, 30.0);
-        let _ = ws.merge_range(36, 0, 36, 5, &data.observations, &box_lbl_fmt);
-
-        let _ = ws.set_row_height(38, 28.0);
+        // 5. Observaciones / Registro de incidencias
+        let _ = ws.set_row_height(34, 8.0);
+        let _ = ws.set_row_height(35, 18.0);
         let _ = ws.merge_range(
-            38,
+            35,
             0,
-            38,
-            1,
-            &format!("Fecha: {}", data.date_label),
-            &box_val_fmt,
+            35,
+            7,
+            "Observaciones / Registro de incidencias",
+            &sec_fmt,
         );
+        let _ = ws.set_row_height(36, 38.0);
+        let _ = ws.merge_range(36, 0, 36, 7, &data.observations, &box_wrap_fmt);
+        let _ = ws.set_row_height(37, 8.0);
+
+        // 6. Footer
+        let _ = ws.set_row_height(38, 36.0);
+        let _ = ws.merge_range(38, 0, 38, 2, &format!("Fecha: {}", data.date_label), &footer_fmt);
         let _ = ws.merge_range(
             38,
-            2,
+            3,
             38,
-            5,
+            7,
             &format!("Formador: {}", data.trainer.to_uppercase()),
-            &box_val_fmt,
+            &footer_fmt,
         );
         if let Some(raw_tsig) = data.trainer_signature.as_deref() {
             let trimmed = trim_signature_png(raw_tsig);
             let sig_buf = trimmed.as_deref().unwrap_or(raw_tsig);
             if let Ok(img) = XlsxImage::new_from_buffer(sig_buf) {
-                let _ = ws.insert_image_fit_to_cell(38, 4, &img, true);
+                let _ = ws.insert_image_fit_to_cell(38, 5, &img, true);
             }
         }
-        let _ = ws.write_string_with_format(40, 0, "FOR 99 HRS 103 (es)", &sec_fmt);
+
+        let _ = ws.set_row_height(39, 6.0);
+        let _ = ws.merge_range(40, 0, 40, 2, "FOR 99 HRS 103 (es)", &code_fmt);
     }
 
     wb.save_to_buffer()
