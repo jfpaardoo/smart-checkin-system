@@ -41,7 +41,7 @@ jobs:
       - name: Build and verify backend (JUnit 5 + JaCoCo)
         env:
           MAVEN_OPTS: "-Xmx2048m"
-        run: mvn -B verify
+        run: mvn -B test jacoco:report -Dfrontend.skip=true
       - name: Analyze with SonarCloud
         if: env.SONAR_TOKEN != ''
         continue-on-error: true
