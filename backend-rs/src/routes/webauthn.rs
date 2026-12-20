@@ -639,7 +639,7 @@ async fn verify_login_inner(
         ))
     })?;
 
-    let verifying_key = parse_p256_verifying_key(&passkey.public_key).map_err(|e| {
+    let verifying_key = parse_webauthn_public_key(&passkey.public_key).map_err(|e| {
         PasskeyLoginError::Failed(format!(
             "Verificacion criptografica de Passkey fallida: {e}"
         ))
@@ -655,7 +655,7 @@ async fn verify_login_inner(
                 "Verificacion criptografica de Passkey fallida: {e}"
             ))
         })?;
-    verify_assertion_signature(
+    verify_webauthn_assertion_signature(
         &verifying_key,
         &auth_data_bytes,
         &client_data_bytes,
@@ -910,6 +910,153 @@ pub fn normalize_public_key(raw_key: &str) -> String {
             Err(_) => raw_key.to_string(),
         },
         Err(_) => raw_key.to_string(),
+    }
+}
+
+pub enum WebAuthnPublicKey {
+    EcP256(VerifyingKey),
+    RsaPkcs1Der(Vec<u8>),
+    Ed25519(Vec<u8>),
+}
+
+const RSA_ENCRYPTION_OID: &[u8] = &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01];
+const ED25519_OID: &[u8] = &[0x2b, 0x65, 0x70];
+
+fn read_der_tlv<'a>(data: &'a [u8], pos: &mut usize) -> Option<(u8, &'a [u8])> {
+    let tag = *data.get(*pos)?;
+    *pos += 1;
+    let first_len = *data.get(*pos)?;
+    *pos += 1;
+    let len = if first_len & 0x80 == 0 {
+        usize::from(first_len)
+    } else {
+        let count = usize::from(first_len & 0x7f);
+        if count == 0 || count > 2 {
+            return None;
+        }
+        let mut acc = 0usize;
+        for _ in 0..count {
+            let b = *data.get(*pos)?;
+            *pos += 1;
+            acc = (acc << 8) | usize::from(b);
+        }
+        acc
+    };
+    let end = pos.checked_add(len)?;
+    let value = data.get(*pos..end)?;
+    *pos = end;
+    Some((tag, value))
+}
+
+fn extract_spki_key(der: &[u8]) -> Option<WebAuthnPublicKey> {
+    let mut outer_pos = 0;
+    let (seq_tag, seq_val) = read_der_tlv(der, &mut outer_pos)?;
+    if seq_tag != 0x30 || outer_pos != der.len() {
+        return None;
+    }
+
+    let mut inner_pos = 0;
+    let (alg_tag, alg_val) = read_der_tlv(seq_val, &mut inner_pos)?;
+    let (bit_tag, bit_val) = read_der_tlv(seq_val, &mut inner_pos)?;
+    if alg_tag != 0x30 || bit_tag != 0x03 || inner_pos != seq_val.len() {
+        return None;
+    }
+
+    let payload = bit_val.strip_prefix(&[0x00])?;
+
+    let mut alg_pos = 0;
+    let (oid_tag, oid_val) = read_der_tlv(alg_val, &mut alg_pos)?;
+    if oid_tag != 0x06 {
+        return None;
+    }
+
+    if oid_val == RSA_ENCRYPTION_OID {
+        return Some(WebAuthnPublicKey::RsaPkcs1Der(payload.to_vec()));
+    }
+    if oid_val == ED25519_OID && payload.len() == 32 {
+        return Some(WebAuthnPublicKey::Ed25519(payload.to_vec()));
+    }
+
+    None
+}
+
+fn is_raw_rsa_pkcs1_der(bytes: &[u8]) -> bool {
+    let mut outer_pos = 0;
+    let Some((0x30, seq_val)) = read_der_tlv(bytes, &mut outer_pos) else {
+        return false;
+    };
+    if outer_pos != bytes.len() {
+        return false;
+    }
+    let mut inner_pos = 0;
+    let Some((0x02, _n)) = read_der_tlv(seq_val, &mut inner_pos) else {
+        return false;
+    };
+    let Some((0x02, _e)) = read_der_tlv(seq_val, &mut inner_pos) else {
+        return false;
+    };
+    inner_pos == seq_val.len()
+}
+
+pub fn parse_webauthn_public_key(pub_key_b64: &str) -> Result<WebAuthnPublicKey, String> {
+    if let Ok(vk) = parse_p256_verifying_key(pub_key_b64) {
+        return Ok(WebAuthnPublicKey::EcP256(vk));
+    }
+
+    let bytes = decode_b64_flexible(pub_key_b64)?;
+    if let Some(key) = extract_spki_key(&bytes) {
+        return Ok(key);
+    }
+
+    if is_raw_rsa_pkcs1_der(&bytes) {
+        return Ok(WebAuthnPublicKey::RsaPkcs1Der(bytes));
+    }
+
+    Err(
+        "Formato de clave pública WebAuthn no soportado (se esperaba P-256, RSA RS256 o Ed25519)"
+            .to_string(),
+    )
+}
+
+fn verify_webauthn_assertion_signature(
+    public_key: &WebAuthnPublicKey,
+    auth_data: &[u8],
+    client_data_json: &[u8],
+    signature_bytes: &[u8],
+) -> Result<(), String> {
+    match public_key {
+        WebAuthnPublicKey::EcP256(vk) => {
+            verify_assertion_signature(vk, auth_data, client_data_json, signature_bytes)
+        }
+        WebAuthnPublicKey::RsaPkcs1Der(pkcs1_der) => {
+            if signature_bytes.is_empty() {
+                return Err("Firma WebAuthn vacía".to_string());
+            }
+            let client_data_hash = Sha256::digest(client_data_json);
+            let mut signed_data = Vec::with_capacity(auth_data.len() + client_data_hash.len());
+            signed_data.extend_from_slice(auth_data);
+            signed_data.extend_from_slice(&client_data_hash);
+
+            ring::signature::UnparsedPublicKey::new(
+                &ring::signature::RSA_PKCS1_2048_8192_SHA256,
+                pkcs1_der.as_slice(),
+            )
+            .verify(&signed_data, signature_bytes)
+            .map_err(|_| "Firma criptográfica RSA (RS256) WebAuthn inválida".to_string())
+        }
+        WebAuthnPublicKey::Ed25519(raw) => {
+            if signature_bytes.is_empty() {
+                return Err("Firma WebAuthn vacía".to_string());
+            }
+            let client_data_hash = Sha256::digest(client_data_json);
+            let mut signed_data = Vec::with_capacity(auth_data.len() + client_data_hash.len());
+            signed_data.extend_from_slice(auth_data);
+            signed_data.extend_from_slice(&client_data_hash);
+
+            ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, raw.as_slice())
+                .verify(&signed_data, signature_bytes)
+                .map_err(|_| "Firma criptográfica Ed25519 WebAuthn inválida".to_string())
+        }
     }
 }
 
@@ -1260,5 +1407,51 @@ mod tests {
         );
         assert_eq!(extract_host_from_origin("invalid-origin"), None);
         assert_eq!(extract_host_from_origin(""), None);
+    }
+
+    #[test]
+    fn extract_spki_key_supports_rsa_and_ed25519_with_ring_verification() {
+        use ring::signature::{Ed25519KeyPair, KeyPair};
+
+        // Synthetic RSA SPKI DER: SEQUENCE { SEQUENCE { OID rsaEncryption, NULL }, BIT STRING (0x00 || PKCS#1) }
+        let rsa_spki = vec![
+            0x30, 0x18, 0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01,
+            0x01, 0x05, 0x00, 0x03, 0x07, 0x00, 0x30, 0x04, 0x02, 0x00, 0x02, 0x00,
+        ];
+        match extract_spki_key(&rsa_spki) {
+            Some(WebAuthnPublicKey::RsaPkcs1Der(der)) => {
+                assert_eq!(der, vec![0x30, 0x04, 0x02, 0x00, 0x02, 0x00]);
+            }
+            _ => panic!("expected RSA PKCS#1 key"),
+        }
+
+        // Real Ed25519 keypair wrapped in SPKI DER
+        let kp = Ed25519KeyPair::from_seed_unchecked(&[7u8; 32]).unwrap();
+        let pub_bytes = kp.public_key().as_ref();
+        let mut ed_spki = vec![
+            0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00,
+        ];
+        ed_spki.extend_from_slice(pub_bytes);
+
+        let parsed =
+            parse_webauthn_public_key(&URL_SAFE_NO_PAD.encode(&ed_spki)).expect("ed25519 spki");
+        let auth_data = b"authenticator-data-sample-37-bytes-ok";
+        let client_data_json =
+            br#"{"type":"webauthn.get","challenge":"abc","origin":"https://smart-checkin-system.onrender.com"}"#;
+        let client_hash = Sha256::digest(client_data_json);
+        let mut signed = Vec::with_capacity(auth_data.len() + client_hash.len());
+        signed.extend_from_slice(auth_data);
+        signed.extend_from_slice(&client_hash);
+        let sig = kp.sign(&signed);
+
+        verify_webauthn_assertion_signature(&parsed, auth_data, client_data_json, sig.as_ref())
+            .expect("valid Ed25519 assertion should verify");
+        assert!(verify_webauthn_assertion_signature(
+            &parsed,
+            auth_data,
+            br#"{"type":"webauthn.get","challenge":"tampered"}"#,
+            sig.as_ref()
+        )
+        .is_err());
     }
 }
