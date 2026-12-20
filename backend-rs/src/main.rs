@@ -53,6 +53,9 @@ async fn run_server() -> anyhow::Result<()> {
     let config = AppConfig::from_env();
     let port = config.port;
     let pool = db::create_pool(&config.database_url, config.db_max_pool_size).await?;
+    if let Err(err) = db::ensure_hibernate_id_defaults(&pool).await {
+        tracing::warn!(error = %err, "Failed to verify/attach Hibernate id sequence defaults");
+    }
     let state = AppState::new(pool, config)?;
     ws::spawn_totp_broadcaster(state.clone());
     scheduler::spawn_background_schedulers(state.clone());

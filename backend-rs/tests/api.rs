@@ -552,6 +552,7 @@ async fn phase1_end_to_end_auth_2fa_and_companies() {
     run_final_parity_tests(&state, &app).await;
     run_qr_checkout_regression_tests(&state, &app).await;
     run_phase2_tests(app).await;
+    run_hibernate_id_default_tests(&state).await;
     let _ = fs::remove_dir_all(&state.config.upload_dir);
 }
 
@@ -5414,6 +5415,51 @@ async fn run_qr_checkout_regression_tests(state: &AppState, app: &axum::Router) 
         .await
         .unwrap();
     sqlx::query("DELETE FROM audit_logs")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+}
+
+async fn run_hibernate_id_default_tests(state: &AppState) {
+    let max_before: i64 =
+        sqlx::query_scalar("SELECT COALESCE(MAX(id)::BIGINT, 0) FROM user_sessions")
+            .fetch_one(&state.pool)
+            .await
+            .unwrap();
+
+    // Simulate a Hibernate-managed table whose id column has no PostgreSQL DEFAULT
+    sqlx::query("ALTER TABLE user_sessions ALTER COLUMN id DROP DEFAULT")
+        .execute(&state.pool)
+        .await
+        .unwrap();
+
+    let patched = smartcheckin_api::db::ensure_hibernate_id_defaults(&state.pool)
+        .await
+        .unwrap();
+    assert!(
+        patched >= 1,
+        "Expected user_sessions id default to be patched"
+    );
+
+    let inserted_id: i32 = sqlx::query_scalar(
+        "INSERT INTO user_sessions (username, token_hash, last_activity_at, is_active) \
+         VALUES ('hib_seq_test', 'hib_hash_test', NOW(), TRUE) RETURNING id",
+    )
+    .fetch_one(&state.pool)
+    .await
+    .unwrap();
+    assert!(
+        i64::from(inserted_id) > max_before,
+        "Expected inserted id ({inserted_id}) > max_before ({max_before})"
+    );
+
+    // Second run must be a fast idempotent no-op
+    let patched_again = smartcheckin_api::db::ensure_hibernate_id_defaults(&state.pool)
+        .await
+        .unwrap();
+    assert_eq!(patched_again, 0);
+
+    sqlx::query("DELETE FROM user_sessions WHERE token_hash = 'hib_hash_test'")
         .execute(&state.pool)
         .await
         .unwrap();
