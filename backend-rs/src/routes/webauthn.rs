@@ -381,7 +381,7 @@ async fn verify_register(
     };
 
     let user_id = resolve_user_id(&state.pool, &auth_user.username).await?;
-    verify_client_data(&state, client_data_json, "webauthn.create", Some(user_id))
+    let _ = verify_client_data(&state, client_data_json, "webauthn.create", Some(user_id))
         .map_err(AppError::BadRequest)?;
 
     let raw_public_key = response_data
@@ -610,7 +610,7 @@ async fn verify_login_inner(
             PasskeyLoginError::Failed("Usuario vinculado a Passkey no encontrado.".to_string())
         })?;
 
-    verify_client_data(state, client_data_b64, "webauthn.get", Some(user.id))
+    let origin_host = verify_client_data(state, client_data_b64, "webauthn.get", Some(user.id))
         .map_err(PasskeyLoginError::Failed)?;
 
     if user.is_approved == Some(false) {
@@ -645,7 +645,7 @@ async fn verify_login_inner(
         ))
     })?;
     let expected_rp_id = if state.config.webauthn_rp_id.eq_ignore_ascii_case(LOCALHOST) {
-        LOCALHOST
+        origin_host.as_deref().unwrap_or(LOCALHOST)
     } else {
         state.config.webauthn_rp_id.as_str()
     };
@@ -778,7 +778,7 @@ fn verify_client_data(
     client_data_b64: &str,
     expected_type: &str,
     expected_user_id: Option<i32>,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     let decoded = decode_b64_flexible(client_data_b64)
         .map_err(|_| "Error al verificar los datos del cliente WebAuthn.".to_string())?;
     let root: serde_json::Value = serde_json::from_slice(&decoded)
@@ -797,6 +797,7 @@ fn verify_client_data(
         return Err("El desafío criptográfico (challenge) ha expirado o es inválido.".to_string());
     }
 
+    let mut origin_host: Option<String> = None;
     if let Some(origin) = root
         .get("origin")
         .and_then(|v| v.as_str())
@@ -813,9 +814,31 @@ fn verify_client_data(
                 "Origen de la petición WebAuthn no autorizado: {origin}"
             ));
         }
+        origin_host = extract_host_from_origin(origin);
     }
 
-    Ok(())
+    Ok(origin_host)
+}
+
+fn extract_host_from_origin(origin: &str) -> Option<String> {
+    let trimmed = origin.trim();
+    let (_, rest) = trimmed.split_once("://")?;
+    let authority = rest.split(['/', '?', '#']).next()?.trim();
+    if authority.is_empty() {
+        return None;
+    }
+    let host = if let Some(after_bracket) = authority.strip_prefix('[') {
+        let (ipv6, _) = after_bracket.split_once(']')?;
+        ipv6
+    } else {
+        authority.split(':').next()?
+    };
+    let host = host.trim().to_ascii_lowercase();
+    if host.is_empty() {
+        None
+    } else {
+        Some(host)
+    }
 }
 
 fn is_origin_allowed(
@@ -836,6 +859,13 @@ fn is_origin_allowed(
             || normalized == "http://127.0.0.1")
     {
         return true;
+    }
+
+    if !rp_id.eq_ignore_ascii_case(LOCALHOST) && !rp_id.trim().is_empty() {
+        let expected_https = format!("https://{}", rp_id.trim().to_ascii_lowercase());
+        if normalized == expected_https {
+            return true;
+        }
     }
 
     let normalized_frontend = frontend_url
@@ -1208,5 +1238,27 @@ mod tests {
         assert!(
             verify_assertion_signature(vk, &auth_data, tampered_client, der.as_bytes()).is_err()
         );
+    }
+
+    #[test]
+    fn extract_host_from_origin_handles_render_localhost_and_invalid() {
+        assert_eq!(
+            extract_host_from_origin("https://smart-checkin-system.onrender.com"),
+            Some("smart-checkin-system.onrender.com".to_string())
+        );
+        assert_eq!(
+            extract_host_from_origin("https://smart-checkin-system.onrender.com/"),
+            Some("smart-checkin-system.onrender.com".to_string())
+        );
+        assert_eq!(
+            extract_host_from_origin("http://localhost:3000"),
+            Some("localhost".to_string())
+        );
+        assert_eq!(
+            extract_host_from_origin("http://[::1]:3000/login"),
+            Some("::1".to_string())
+        );
+        assert_eq!(extract_host_from_origin("invalid-origin"), None);
+        assert_eq!(extract_host_from_origin(""), None);
     }
 }
