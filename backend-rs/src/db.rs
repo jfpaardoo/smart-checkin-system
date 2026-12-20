@@ -77,14 +77,27 @@ pub fn build_connect_options(database_url: &str) -> Result<(PgConnectOptions, bo
 
 pub async fn create_pool(database_url: &str, max_connections: u32) -> Result<PgPool, sqlx::Error> {
     let (opts, disable_prepared) = build_connect_options(database_url)?;
-    // On transaction poolers (e.g. Supabase :6543), avoid pinning idle connections forever.
+    // On transaction poolers (e.g. Supabase :6543), avoid pinning idle connections forever
+    // and skip extra pre-acquire ping round-trips.
     let min_connections = if disable_prepared { 0 } else { 1 };
+    let max_conns = max_connections.max(1);
+    tracing::info!(
+        host = %opts.get_host(),
+        port = opts.get_port(),
+        database = opts.get_database().unwrap_or(""),
+        ssl_mode = ?opts.get_ssl_mode(),
+        disable_prepared,
+        min_connections,
+        max_connections = max_conns,
+        "Initializing PostgreSQL connection pool"
+    );
     PgPoolOptions::new()
-        .max_connections(max_connections.max(1))
+        .max_connections(max_conns)
         .min_connections(min_connections)
         .idle_timeout(Duration::from_secs(30))
         .max_lifetime(Duration::from_secs(600))
-        .acquire_timeout(Duration::from_secs(10))
+        .acquire_timeout(Duration::from_secs(15))
+        .test_before_acquire(!disable_prepared)
         .connect_with(opts)
         .await
 }
