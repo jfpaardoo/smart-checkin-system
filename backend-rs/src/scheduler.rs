@@ -97,7 +97,7 @@ pub async fn run_maintenance_tick(pool: &PgPool) -> Result<MaintenanceSummary, s
         100.0
     };
 
-    sqlx::query(
+    if let Err(err) = sqlx::query(
         r"
         INSERT INTO platform_statistics (
             date, total_users, total_checkins, active_formations,
@@ -117,7 +117,13 @@ pub async fn run_maintenance_tick(pool: &PgPool) -> Result<MaintenanceSummary, s
     .bind(active_formations)
     .bind(formation_attendance_rate)
     .execute(pool)
-    .await?;
+    .await
+    {
+        tracing::warn!(
+            error = %err,
+            "Skipping platform_statistics snapshot update (legacy schema mismatch or unavailable)"
+        );
+    }
 
     Ok(MaintenanceSummary {
         expired_reset_tokens,

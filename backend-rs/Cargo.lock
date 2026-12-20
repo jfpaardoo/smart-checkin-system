@@ -2311,6 +2311,7 @@ dependencies = [
  "p256",
  "rand 0.9.5",
  "reqwest",
+ "ring",
  "rust_xlsxwriter",
  "serde",
  "serde_json",

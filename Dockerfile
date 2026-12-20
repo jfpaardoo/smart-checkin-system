@@ -17,7 +17,7 @@ COPY frontend ./
 RUN npm run build
 
 # STAGE 2: Build Rust Backend Binary
-FROM rust:1-bookworm AS backend-builder
+FROM rust:1-trixie AS backend-builder
 
 WORKDIR /app
 
@@ -35,7 +35,7 @@ RUN touch src/lib.rs src/main.rs && \
     mkdir -p /app/uploads/signatures
 
 # STAGE 3: Minimal Distroless Runtime (non-root)
-FROM gcr.io/distroless/cc-debian12:nonroot AS runner
+FROM gcr.io/distroless/cc-debian13:nonroot AS runner
 
 WORKDIR /app
 

@@ -1,5 +1,5 @@
 # Stage 1: Build release binary with cargo
-FROM rust:1-bookworm AS builder
+FROM rust:1-trixie AS builder
 
 WORKDIR /app
 
@@ -16,7 +16,7 @@ RUN touch src/lib.rs src/main.rs && \
     strip target/release/smartcheckin-api
 
 # Stage 2: Minimal distroless runtime image (non-root)
-FROM gcr.io/distroless/cc-debian12:nonroot
+FROM gcr.io/distroless/cc-debian13:nonroot
 
 WORKDIR /app
 COPY --from=builder /app/target/release/smartcheckin-api /usr/local/bin/smartcheckin-api
