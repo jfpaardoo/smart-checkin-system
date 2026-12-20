@@ -1,6 +1,5 @@
 use axum::{
-    body::Bytes,
-    extract::{Path, State},
+    extract::{rejection::JsonRejection, Path, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::{delete, get, post},
@@ -448,18 +447,18 @@ async fn verify_register(
 
 async fn get_login_options(
     State(state): State<AppState>,
-    body: Bytes,
+    payload: Result<Json<LoginOptionsRequest>, JsonRejection>,
 ) -> Result<Json<LoginOptionsResponse>, AppError> {
-    if body.len() > 4096 {
-        return Err(AppError::BadRequest(
-            "Payload de inicio WebAuthn demasiado grande.".to_string(),
-        ));
-    }
-    let req: LoginOptionsRequest = if body.is_empty() {
-        LoginOptionsRequest::default()
-    } else {
-        serde_json::from_slice(&body)
-            .map_err(|_| AppError::BadRequest("JSON inválido en opciones WebAuthn.".to_string()))?
+    let req = match payload {
+        Ok(Json(req)) => req,
+        Err(JsonRejection::MissingJsonContentType(_) | JsonRejection::JsonSyntaxError(_)) => {
+            LoginOptionsRequest::default()
+        }
+        Err(_) => {
+            return Err(AppError::BadRequest(
+                "JSON inválido en opciones WebAuthn.".to_string(),
+            ));
+        }
     };
 
     let mut target_user_id: Option<i32> = None;

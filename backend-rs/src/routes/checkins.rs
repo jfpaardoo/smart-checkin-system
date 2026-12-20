@@ -646,7 +646,7 @@ async fn offline_batch(
     .await?
     .unwrap_or(false);
 
-    let mut processed = Vec::with_capacity(sorted.len().min(MAX_OFFLINE_BATCH));
+    let mut processed = Vec::new();
 
     for req in sorted {
         let ts = req.offline_timestamp.ok_or_else(|| {
