@@ -2089,28 +2089,19 @@ fn assemble_pdf_document_with_images(
     // 6: Helvetica-BoldOblique (/F4)
     // 7..: Optional /SMask (/DeviceGray) + Image XObjects (/Im0..Im{N-1})
     // Remaining pairs: Page + Content stream
-    let mut objects: Vec<Vec<u8>> = Vec::new();
-    objects.push(b"<< /Type /Catalog /Pages 2 0 R >>".to_vec());
-
-    // Placeholder for Pages object (index 1, obj id 2); filled once page_base_id is known
-    objects.push(Vec::new());
-
-    objects.push(
+    let mut objects: Vec<Vec<u8>> = vec![
+        b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+        // Placeholder for Pages object (index 1, obj id 2); filled once page_base_id is known
+        Vec::new(),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
             .to_vec(),
-    );
-    objects.push(
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"
             .to_vec(),
-    );
-    objects.push(
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>"
             .to_vec(),
-    );
-    objects.push(
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>"
             .to_vec(),
-    );
+    ];
 
     let mut image_obj_ids: Vec<usize> = Vec::with_capacity(images.len());
     for img in images {
@@ -2211,7 +2202,7 @@ fn assemble_pdf_document_with_images(
 }
 
 #[cfg(test)]
-mod tests {
+mod for99_pdf_tests {
     use super::*;
 
     #[test]
