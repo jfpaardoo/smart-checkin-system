@@ -1862,8 +1862,8 @@ fn render_official_for99_excel(data: &OfficialFor99Data) -> Result<Vec<u8>, AppE
         // 1. Header (white BA circle logo + title)
         let _ = ws.set_row_height(0, 48.0);
         let _ = ws.merge_range(0, 0, 0, 1, "", &hdr_box_fmt);
-        if let Ok(mut logo_img) = XlsxImage::new_from_buffer(&ba_logo_png) {
-            logo_img.set_scale_width(0.32).set_scale_height(0.32);
+        if let Ok(logo_img) = XlsxImage::new_from_buffer(&ba_logo_png) {
+            let logo_img = logo_img.set_scale_width(0.32).set_scale_height(0.32);
             let _ = ws.insert_image_with_offset(0, 0, &logo_img, 65, 6);
         }
         let _ = ws.merge_range(0, 2, 0, 6, "Sumario y Registro de presencias", &title_fmt);
@@ -1898,7 +1898,10 @@ fn render_official_for99_excel(data: &OfficialFor99Data) -> Result<Vec<u8>, AppE
             2,
             4,
             3,
-            &format!("De las:  {}   hasta las  {}", data.start_time, data.end_time),
+            &format!(
+                "De las:  {}   hasta las  {}",
+                data.start_time, data.end_time
+            ),
             &id_r2_mid_fmt,
         );
         let _ = ws.write_string_with_format(
@@ -1979,13 +1982,21 @@ fn render_official_for99_excel(data: &OfficialFor99Data) -> Result<Vec<u8>, AppE
                 let _ = ws.write_string_with_format(
                     r,
                     5,
-                    if att.within_working_hours { "☒" } else { "☐" },
+                    if att.within_working_hours {
+                        "☒"
+                    } else {
+                        "☐"
+                    },
                     &td_check_fmt,
                 );
                 let _ = ws.write_string_with_format(
                     r,
                     6,
-                    if !att.within_working_hours { "☒" } else { "☐" },
+                    if !att.within_working_hours {
+                        "☒"
+                    } else {
+                        "☐"
+                    },
                     &td_check_fmt,
                 );
             } else {

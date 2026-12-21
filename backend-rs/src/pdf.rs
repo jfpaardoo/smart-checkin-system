@@ -1981,7 +1981,11 @@ fn estimate_helvetica_char_width(ch: char, bold: bool) -> f32 {
         '+' | '=' | '_' | '#' => 0.60,
         _ => 0.56,
     };
-    if bold { base * 1.06 } else { base }
+    if bold {
+        base * 1.06
+    } else {
+        base
+    }
 }
 
 fn estimate_helvetica_width(text: &str, font_size: f32, bold: bool) -> f32 {
@@ -2132,8 +2136,8 @@ pub fn build_ba_logo_png() -> Vec<u8> {
     }
 
     let mut out = Vec::new();
-    let _ = image::DynamicImage::ImageRgba8(img)
-        .write_to(&mut Cursor::new(&mut out), ImageFormat::Png);
+    let _ =
+        image::DynamicImage::ImageRgba8(img).write_to(&mut Cursor::new(&mut out), ImageFormat::Png);
     out
 }
 
