@@ -1352,32 +1352,56 @@ pub fn build_official_for99_pdf(data: &OfficialFor99Data) -> Vec<u8> {
         );
 
         let id_box_top = id_sec_y - 4.0;
-        let id_box_h = 54.0;
+        let inner_x = ML + 4.0;
+        let inner_w = USABLE_W - 8.0;
+        // Row 1: Curso (70%) | Registro (30%)
+        let c1_w = inner_w * 0.70;
+        let course_max_w = c1_w - 30.0 - 8.0;
+        let course_lines = if estimate_helvetica_width(&course_upper, 7.5, true) <= course_max_w {
+            vec![(7.5f32, course_upper.clone())]
+        } else if estimate_helvetica_width(&course_upper, 6.5, true) <= course_max_w {
+            vec![(6.5f32, course_upper.clone())]
+        } else {
+            wrap_text_by_width(&course_upper, course_max_w, 6.2, true, 2)
+                .into_iter()
+                .map(|line| (6.2f32, line))
+                .collect()
+        };
+        let extra_h = if course_lines.len() > 1 { 7.0 } else { 0.0 };
+
+        // 2. Identificación Curso (resized only if Curso wraps to 2 lines)
+        let id_box_h = 54.0 + extra_h;
         let id_box_bot = id_box_top - id_box_h;
         s.extend_from_slice(b"0.75 w\n");
         push_stroke_rgb(&mut s, 0, 0, 0);
         push_rect_stroke(&mut s, ML, id_box_bot, USABLE_W, id_box_h);
 
-        let inner_x = ML + 4.0;
-        let inner_w = USABLE_W - 8.0;
-
-        // Row 1: Curso (70%) | Registro (30%)
         let r1_y = id_box_top - 13.0;
-        let c1_w = inner_w * 0.70;
-        draw_dotted_field(
-            &mut s,
-            inner_x,
-            r1_y,
-            c1_w,
-            30.0,
-            "Curso:  ",
-            &course_upper,
-            true,
-        );
+        if course_lines.len() <= 1 {
+            let (sz, ref text) = course_lines[0];
+            draw_dotted_line(&mut s, inner_x + 30.0, r1_y - 2.0, inner_x + c1_w - 3.0);
+            push_text_at(&mut s, "/F1", 7.5, (0, 0, 0), inner_x, r1_y, "Curso:  ");
+            if !text.is_empty() {
+                push_text_at(&mut s, "/F2", sz, (0, 0, 0), inner_x + 30.0, r1_y, text);
+            }
+        } else {
+            let line1_y = r1_y + 2.5;
+            let line2_y = line1_y - 7.5;
+            draw_dotted_line(&mut s, inner_x + 30.0, line2_y - 2.0, inner_x + c1_w - 3.0);
+            push_text_at(&mut s, "/F1", 7.5, (0, 0, 0), inner_x, line1_y, "Curso:  ");
+            for (idx, (sz, line)) in course_lines.iter().enumerate() {
+                let ly = if idx == 0 { line1_y } else { line2_y };
+                push_text_at(&mut s, "/F2", *sz, (0, 0, 0), inner_x + 30.0, ly, line);
+            }
+        }
         draw_dotted_field(
             &mut s,
             inner_x + c1_w,
-            r1_y,
+            if course_lines.len() > 1 {
+                r1_y - 5.0
+            } else {
+                r1_y
+            },
             inner_w * 0.30,
             40.0,
             "Registro:  ",
@@ -1386,7 +1410,7 @@ pub fn build_official_for99_pdf(data: &OfficialFor99Data) -> Vec<u8> {
         );
 
         // Row 2: Fecha (22%) | De las (16%) | hasta las (16%) | Lugar (30%) | Duración (16%)
-        let r2_y = id_box_top - 30.0;
+        let r2_y = id_box_top - 30.0 - extra_h;
         let w2_1 = inner_w * 0.22;
         let w2_2 = inner_w * 0.16;
         let w2_3 = inner_w * 0.16;
@@ -1440,7 +1464,7 @@ pub fn build_official_for99_pdf(data: &OfficialFor99Data) -> Vec<u8> {
         draw_dotted_field(&mut s, x2, r2_y, w2_5, 40.0, "Duración:  ", "1 H.", false);
 
         // Row 3: N.º Acción (20%) | Formador (55%) | Duración Total (25%)
-        let r3_y = id_box_top - 47.0;
+        let r3_y = id_box_top - 47.0 - extra_h;
         let w3_1 = inner_w * 0.20;
         let w3_2 = inner_w * 0.55;
         let w3_3 = inner_w * 0.25;
@@ -1948,6 +1972,175 @@ fn draw_dotted_line(buf: &mut Vec<u8>, x1: f32, y: f32, x2: f32) {
     buf.extend_from_slice(format!("{x1:.2} {y:.2} m {x2:.2} {y:.2} l S\nQ\n").as_bytes());
 }
 
+fn estimate_helvetica_char_width(ch: char, bold: bool) -> f32 {
+    let base = match ch {
+        ' ' | '.' | ',' | ':' | ';' | '!' | '|' | '\'' | 'i' | 'l' | 'j' | 'I' => 0.30,
+        'f' | 'r' | 't' | '-' | '(' | ')' | '[' | ']' | '/' | '\\' => 0.36,
+        'M' | 'W' | 'm' | 'w' | '%' | '@' | '&' => 0.84,
+        'A'..='Z' | 'Á' | 'É' | 'Í' | 'Ó' | 'Ú' | 'Ñ' | 'Ü' | 'Ç' => 0.69,
+        '+' | '=' | '_' | '#' => 0.60,
+        _ => 0.56,
+    };
+    if bold {
+        base * 1.06
+    } else {
+        base
+    }
+}
+
+fn estimate_helvetica_width(text: &str, font_size: f32, bold: bool) -> f32 {
+    text.chars()
+        .map(|c| estimate_helvetica_char_width(c, bold))
+        .sum::<f32>()
+        * font_size
+}
+
+fn truncate_by_width(text: &str, max_width: f32, font_size: f32, bold: bool) -> String {
+    if max_width <= 0.0 {
+        return String::new();
+    }
+    let mut out = String::new();
+    let mut acc = 0.0f32;
+    for ch in text.chars() {
+        let cw = estimate_helvetica_char_width(ch, bold) * font_size;
+        if acc + cw > max_width {
+            break;
+        }
+        out.push(ch);
+        acc += cw;
+    }
+    out
+}
+
+fn wrap_text_by_width(
+    text: &str,
+    max_width: f32,
+    font_size: f32,
+    bold: bool,
+    max_lines: usize,
+) -> Vec<String> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() || max_lines == 0 {
+        return vec![String::new()];
+    }
+    let mut lines: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for word in trimmed.split_whitespace() {
+        let candidate = if current.is_empty() {
+            word.to_string()
+        } else {
+            format!("{current} {word}")
+        };
+        if estimate_helvetica_width(&candidate, font_size, bold) <= max_width {
+            current = candidate;
+            continue;
+        }
+        if !current.is_empty() {
+            lines.push(std::mem::take(&mut current));
+            if lines.len() == max_lines {
+                break;
+            }
+        }
+        if estimate_helvetica_width(word, font_size, bold) <= max_width {
+            current = word.to_string();
+        } else if lines.len() + 1 == max_lines {
+            current = truncate_by_width(word, max_width, font_size, bold);
+            break;
+        } else {
+            let first = truncate_by_width(word, max_width, font_size, bold);
+            let consumed = first.chars().count();
+            let rest: String = word.chars().skip(consumed).collect();
+            lines.push(first);
+            current = rest;
+        }
+    }
+    if !current.is_empty() && lines.len() < max_lines {
+        let final_line = if estimate_helvetica_width(&current, font_size, bold) <= max_width {
+            current
+        } else {
+            truncate_by_width(&current, max_width, font_size, bold)
+        };
+        lines.push(final_line);
+    }
+    if lines.is_empty() {
+        lines.push(truncate_by_width(trimmed, max_width, font_size, bold));
+    }
+    lines
+}
+
+/// Renders a crisp 160x160 transparent RGBA PNG with a black circle and bold white "BA"
+/// matching the FOR 99 PDF header badge.
+pub fn build_ba_logo_png() -> Vec<u8> {
+    const SIZE: u32 = 160;
+    const CX: f32 = 80.0;
+    const CY: f32 = 80.0;
+    const R: f32 = 72.0;
+
+    fn dist_to_segment(px: f32, py: f32, x1: f32, y1: f32, x2: f32, y2: f32) -> f32 {
+        let dx = x2 - x1;
+        let dy = y2 - y1;
+        let len_sq = dx * dx + dy * dy;
+        let t = if len_sq > 0.0 {
+            (((px - x1) * dx + (py - y1) * dy) / len_sq).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let proj_x = x1 + t * dx;
+        let proj_y = y1 + t * dy;
+        ((px - proj_x).powi(2) + (py - proj_y).powi(2)).sqrt()
+    }
+
+    fn is_ba_glyph(px: f32, py: f32) -> bool {
+        // Letter B (x: 38..74, y: 52..108)
+        let b_stem = (38.0..=48.0).contains(&px) && (52.0..=108.0).contains(&py);
+        let b_top_bar = (38.0..=60.0).contains(&px) && (52.0..=61.0).contains(&py);
+        let b_mid_bar = (38.0..=61.0).contains(&px) && (75.0..=84.0).contains(&py);
+        let b_bot_bar = (38.0..=62.0).contains(&px) && (99.0..=108.0).contains(&py);
+        let d_top = ((px - 59.0).powi(2) + (py - 67.5).powi(2)).sqrt();
+        let b_top_arc = px >= 58.0 && (6.5..=15.5).contains(&d_top);
+        let d_bot = ((px - 61.0).powi(2) + (py - 92.0).powi(2)).sqrt();
+        let b_bot_arc = px >= 60.0 && (7.0..=16.0).contains(&d_bot);
+
+        // Letter A (apex: (103, 52), feet: (82, 108) and (124, 108))
+        let a_left = dist_to_segment(px, py, 103.0, 56.0, 86.0, 104.0) <= 5.2;
+        let a_right = dist_to_segment(px, py, 103.0, 56.0, 120.0, 104.0) <= 5.2;
+        let a_bar = (89.0..=117.0).contains(&px) && (86.0..=94.5).contains(&py);
+
+        b_stem
+            || b_top_bar
+            || b_mid_bar
+            || b_bot_bar
+            || b_top_arc
+            || b_bot_arc
+            || a_left
+            || a_right
+            || a_bar
+    }
+
+    let mut img = image::RgbaImage::new(SIZE, SIZE);
+    for y in 0..SIZE {
+        for x in 0..SIZE {
+            let px = x as f32 + 0.5;
+            let py = y as f32 + 0.5;
+            let dist = ((px - CX).powi(2) + (py - CY).powi(2)).sqrt();
+            let circle_cov = (R + 0.75 - dist).clamp(0.0, 1.0);
+            if circle_cov <= 0.0 {
+                img.put_pixel(x, y, image::Rgba([0, 0, 0, 0]));
+            } else if is_ba_glyph(px, py) {
+                img.put_pixel(x, y, image::Rgba([255, 255, 255, 255]));
+            } else {
+                let a = (circle_cov * 255.0) as u8;
+                img.put_pixel(x, y, image::Rgba([0, 0, 0, a]));
+            }
+        }
+    }
+
+    let mut out = Vec::new();
+    let _ =
+        image::DynamicImage::ImageRgba8(img).write_to(&mut Cursor::new(&mut out), ImageFormat::Png);
+    out
+}
+
 #[allow(clippy::too_many_arguments)]
 fn draw_dotted_field(
     buf: &mut Vec<u8>,
@@ -1961,10 +2154,11 @@ fn draw_dotted_field(
 ) {
     draw_dotted_line(buf, x + label_width, y_base - 2.0, x + width - 3.0);
     push_text_at(buf, "/F1", 7.5, (0, 0, 0), x, y_base, label);
-    if !value.trim().is_empty() {
+    let trimmed = value.trim();
+    if !trimmed.is_empty() {
         let font = if bold_val { "/F2" } else { "/F1" };
-        let max_chars = (((width - label_width - 4.0) / 4.1).max(4.0)) as usize;
-        let clipped = truncate_chars(value.trim(), max_chars);
+        let available_w = (width - label_width - 6.0).max(12.0);
+        let clipped = truncate_by_width(trimmed, available_w, 7.5, bold_val);
         push_text_at(buf, font, 7.5, (0, 0, 0), x + label_width, y_base, &clipped);
     }
 }
@@ -2240,5 +2434,34 @@ mod for99_pdf_tests {
         let pdf_text = String::from_utf8_lossy(&pdf);
         assert!(pdf_text.contains("/SMask"));
         assert!(pdf_text.contains("/DeviceGray"));
+    }
+
+    #[test]
+    fn pdf_wraps_long_course_name_and_builds_ba_logo_png() {
+        let long_course = "202611_SAFETY TALK NOV 26. HANDS PROTECTION + 202611_GESTIÓN DE MATERIAL DE EMBALAJE_ISSUE 800003721+ RECLAMACIÓN";
+        let max_w = 340.0;
+        let wrapped = wrap_text_by_width(long_course, max_w, 6.2, true, 2);
+        assert_eq!(wrapped.len(), 2);
+        for line in &wrapped {
+            assert!(estimate_helvetica_width(line, 6.2, true) <= max_w + 1.0);
+        }
+
+        let data = OfficialFor99Data {
+            course_name: long_course.to_string(),
+            date_label: "24-nov-26".to_string(),
+            start_time: "13:45".to_string(),
+            end_time: "14:45".to_string(),
+            location: "BA VILLAFRANCA".to_string(),
+            trainer: "VICTOR PARDO".to_string(),
+            summary: "Enclosed document.".to_string(),
+            observations: String::new(),
+            trainer_signature: None,
+            attendees: vec![],
+        };
+        let pdf = build_official_for99_pdf(&data);
+        assert!(pdf.starts_with(b"%PDF-1.4"));
+
+        let logo = build_ba_logo_png();
+        assert!(logo.starts_with(&[0x89, 0x50, 0x4E, 0x47]));
     }
 }
