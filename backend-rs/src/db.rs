@@ -20,9 +20,7 @@ pub fn build_connect_options(database_url: &str) -> Result<(PgConnectOptions, bo
         None => (database_url, None),
     };
 
-    let mut disable_prepared = base.to_ascii_lowercase().contains("pooler.supabase.com")
-        || base.contains(":6543/")
-        || base.ends_with(":6543");
+    let mut disable_prepared = base.contains(":6543/") || base.ends_with(":6543");
 
     let cleaned_url = match rest {
         Some(query_and_frag) => {
@@ -77,9 +75,8 @@ pub fn build_connect_options(database_url: &str) -> Result<(PgConnectOptions, bo
 
 pub async fn create_pool(database_url: &str, max_connections: u32) -> Result<PgPool, sqlx::Error> {
     let (opts, disable_prepared) = build_connect_options(database_url)?;
-    // On transaction poolers (e.g. Supabase :6543), avoid pinning idle connections forever
-    // and skip extra pre-acquire ping round-trips.
-    let min_connections = if disable_prepared { 0 } else { 1 };
+    // Keep 1 warm TLS connection alive to avoid 200–300ms TLS reconnect spikes on Render <-> Supabase.
+    let min_connections = 1;
     let max_conns = max_connections.max(1);
     tracing::info!(
         host = %opts.get_host(),
@@ -94,7 +91,7 @@ pub async fn create_pool(database_url: &str, max_connections: u32) -> Result<PgP
     PgPoolOptions::new()
         .max_connections(max_conns)
         .min_connections(min_connections)
-        .idle_timeout(Duration::from_secs(30))
+        .idle_timeout(Duration::from_secs(300))
         .max_lifetime(Duration::from_secs(600))
         .acquire_timeout(Duration::from_secs(15))
         .test_before_acquire(!disable_prepared)
@@ -299,5 +296,13 @@ mod tests {
         let url = "postgres://user:pass@db.example.com:5432/mydb?pgbouncer=true&sslmode=require";
         let (_opts, disabled) = build_connect_options(url).expect("should parse pgbouncer url");
         assert!(disabled);
+    }
+
+    #[test]
+    fn supabase_session_mode_5432_keeps_statement_cache_enabled() {
+        let url = "postgresql://user:pass@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require";
+        let (opts, disabled) = build_connect_options(url).expect("should parse session mode url");
+        assert!(!disabled);
+        assert_eq!(opts.get_port(), 5432);
     }
 }

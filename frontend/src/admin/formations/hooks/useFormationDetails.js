@@ -143,8 +143,10 @@ export function useFormationDetails(id) {
       const safeName = (formation?.name || 'FORMACION').toUpperCase().replace(/[\\/:*?"<>|~#%&{}]/g, '_').trim();
       
       const isPdf = targetFormat === 'pdf';
-      const extension = isPdf ? 'pdf' : 'xls';
-      const mimeType = isPdf ? 'application/pdf' : 'application/vnd.ms-excel';
+      const extension = isPdf ? 'pdf' : 'xlsx';
+      const mimeType = isPdf
+        ? 'application/pdf'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       const filename = `${yearMonth}_${formationWord}_${safeName}_${summaryWord}_FOR_99 HRS.${extension}`;
 
       const res = await api.get(`/exports/formations/${id}/official-sheet`, {

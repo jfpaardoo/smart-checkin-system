@@ -1141,10 +1141,12 @@ struct PdfEmbeddedImage {
     width: u32,
     height: u32,
     flate_rgb: Vec<u8>,
+    flate_alpha: Option<Vec<u8>>,
 }
 
-/// Trims transparent/white margins of a PNG/JPEG signature identically to Java `SignatureImageHelper`.
-pub fn trim_signature_png(image_bytes: &[u8]) -> Option<Vec<u8>> {
+/// Decodes a PNG/JPEG signature once, crops transparent/white margins with 2px padding,
+/// and converts near-white pixels to transparent (`alpha = 0`) so signatures overlay cleanly.
+fn trim_signature_rgba(image_bytes: &[u8]) -> Option<image::RgbaImage> {
     let img = image::load_from_memory(image_bytes).ok()?;
     let rgba = img.to_rgba8();
     let (w, h) = rgba.dimensions();
@@ -1169,50 +1171,81 @@ pub fn trim_signature_png(image_bytes: &[u8]) -> Option<Vec<u8>> {
         }
     }
 
-    if !found {
-        return Some(image_bytes.to_vec());
+    let (crop_x, crop_y, crop_w, crop_h) = if found {
+        let cx = min_x.saturating_sub(2);
+        let cy = min_y.saturating_sub(2);
+        let cw = (max_x - min_x + 1 + 4).min(w - cx);
+        let ch = (max_y - min_y + 1 + 4).min(h - cy);
+        (cx, cy, cw, ch)
+    } else {
+        (0, 0, w, h)
+    };
+
+    let mut out = image::RgbaImage::new(crop_w, crop_h);
+    for y in 0..crop_h {
+        for x in 0..crop_w {
+            let mut px = *rgba.get_pixel(crop_x + x, crop_y + y);
+            let [r, g, b, a] = px.0;
+            if a <= 20 || (r > 240 && g > 240 && b > 240) {
+                px.0 = [r, g, b, 0];
+            }
+            out.put_pixel(x, y, px);
+        }
     }
+    Some(out)
+}
 
-    let crop_x = min_x.saturating_sub(2);
-    let crop_y = min_y.saturating_sub(2);
-    let crop_w = (max_x - min_x + 1 + 4).min(w - crop_x);
-    let crop_h = (max_y - min_y + 1 + 4).min(h - crop_y);
-    let cropped = img.crop_imm(crop_x, crop_y, crop_w, crop_h);
-
+/// Trims transparent/white margins of a PNG/JPEG signature identically to Java `SignatureImageHelper`,
+/// preserving alpha transparency for Excel embedding.
+pub fn trim_signature_png(image_bytes: &[u8]) -> Option<Vec<u8>> {
+    let trimmed = trim_signature_rgba(image_bytes)?;
     let mut out = Vec::new();
-    cropped
+    image::DynamicImage::ImageRgba8(trimmed)
         .write_to(&mut Cursor::new(&mut out), ImageFormat::Png)
         .ok()?;
     Some(out)
 }
 
 fn prepare_pdf_image(image_bytes: &[u8]) -> Option<PdfEmbeddedImage> {
-    let trimmed = trim_signature_png(image_bytes);
-    let source = trimmed.as_deref().unwrap_or(image_bytes);
-    let img = image::load_from_memory(source).ok()?;
-    let rgba = img.to_rgba8();
+    let rgba = trim_signature_rgba(image_bytes)?;
     let (width, height) = rgba.dimensions();
     if width == 0 || height == 0 {
         return None;
     }
 
-    let mut rgb = Vec::with_capacity((width * height * 3) as usize);
+    let px_count = (width * height) as usize;
+    let mut rgb = Vec::with_capacity(px_count * 3);
+    let mut alpha = Vec::with_capacity(px_count);
+    let mut has_transparency = false;
+
     for px in rgba.pixels() {
         let [r, g, b, a] = px.0;
-        let alpha = u16::from(a);
-        let inv = 255 - alpha;
-        rgb.push(((u16::from(r) * alpha + 255 * inv) / 255) as u8);
-        rgb.push(((u16::from(g) * alpha + 255 * inv) / 255) as u8);
-        rgb.push(((u16::from(b) * alpha + 255 * inv) / 255) as u8);
+        if a < 255 {
+            has_transparency = true;
+        }
+        rgb.push(r);
+        rgb.push(g);
+        rgb.push(b);
+        alpha.push(a);
     }
 
-    let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
-    encoder.write_all(&rgb).ok()?;
-    let flate_rgb = encoder.finish().ok()?;
+    let mut rgb_encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+    rgb_encoder.write_all(&rgb).ok()?;
+    let flate_rgb = rgb_encoder.finish().ok()?;
+
+    let flate_alpha = if has_transparency {
+        let mut alpha_encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+        alpha_encoder.write_all(&alpha).ok()?;
+        Some(alpha_encoder.finish().ok()?)
+    } else {
+        None
+    };
+
     Some(PdfEmbeddedImage {
         width,
         height,
         flate_rgb,
+        flate_alpha,
     })
 }
 
@@ -2054,59 +2087,44 @@ fn assemble_pdf_document_with_images(
     // 4: Helvetica-Bold (/F2)
     // 5: Helvetica-Oblique (/F3)
     // 6: Helvetica-BoldOblique (/F4)
-    // 7..(7+N-1): Image XObjects (/Im0..Im{N-1})
+    // 7..: Optional /SMask (/DeviceGray) + Image XObjects (/Im0..Im{N-1})
     // Remaining pairs: Page + Content stream
-    let img_base_id = 7usize;
-    let page_base_id = img_base_id + images.len();
-
-    let mut xobject_entries = String::new();
-    for i in 0..images.len() {
-        let obj_id = img_base_id + i;
-        let _ = write!(&mut xobject_entries, "/Im{i} {obj_id} 0 R ");
-    }
-    let xobject_dict = if xobject_entries.is_empty() {
-        String::new()
-    } else {
-        format!(" /XObject << {xobject_entries}>>")
-    };
-
-    let mut objects: Vec<Vec<u8>> = Vec::new();
-    objects.push(b"<< /Type /Catalog /Pages 2 0 R >>".to_vec());
-
-    let mut kids = String::new();
-    for i in 0..page_streams.len() {
-        let page_obj_id = page_base_id + i * 2;
-        let _ = write!(&mut kids, "{page_obj_id} 0 R ");
-    }
-    objects.push(
-        format!(
-            "<< /Type /Pages /Kids [{}] /Count {} >>",
-            kids.trim_end(),
-            page_streams.len()
-        )
-        .into_bytes(),
-    );
-
-    objects.push(
+    let mut objects: Vec<Vec<u8>> = vec![
+        b"<< /Type /Catalog /Pages 2 0 R >>".to_vec(),
+        // Placeholder for Pages object (index 1, obj id 2); filled once page_base_id is known
+        Vec::new(),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
             .to_vec(),
-    );
-    objects.push(
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"
             .to_vec(),
-    );
-    objects.push(
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>"
             .to_vec(),
-    );
-    objects.push(
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>"
             .to_vec(),
-    );
+    ];
 
+    let mut image_obj_ids: Vec<usize> = Vec::with_capacity(images.len());
     for img in images {
+        let smask_entry = if let Some(alpha_bytes) = &img.flate_alpha {
+            let smask_obj_id = objects.len() + 1;
+            let mut smask_obj = format!(
+                "<< /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length {} >>\nstream\n",
+                img.width,
+                img.height,
+                alpha_bytes.len()
+            )
+            .into_bytes();
+            smask_obj.extend_from_slice(alpha_bytes);
+            smask_obj.extend_from_slice(b"\nendstream");
+            objects.push(smask_obj);
+            format!(" /SMask {smask_obj_id} 0 R")
+        } else {
+            String::new()
+        };
+
+        let img_obj_id = objects.len() + 1;
         let mut obj = format!(
-            "<< /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {} >>\nstream\n",
+            "<< /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode{smask_entry} /Length {} >>\nstream\n",
             img.width,
             img.height,
             img.flate_rgb.len()
@@ -2115,7 +2133,31 @@ fn assemble_pdf_document_with_images(
         obj.extend_from_slice(&img.flate_rgb);
         obj.extend_from_slice(b"\nendstream");
         objects.push(obj);
+        image_obj_ids.push(img_obj_id);
     }
+
+    let mut xobject_entries = String::new();
+    for (i, obj_id) in image_obj_ids.iter().enumerate() {
+        let _ = write!(&mut xobject_entries, "/Im{i} {obj_id} 0 R ");
+    }
+    let xobject_dict = if xobject_entries.is_empty() {
+        String::new()
+    } else {
+        format!(" /XObject << {xobject_entries}>>")
+    };
+
+    let page_base_id = objects.len() + 1;
+    let mut kids = String::new();
+    for i in 0..page_streams.len() {
+        let page_obj_id = page_base_id + i * 2;
+        let _ = write!(&mut kids, "{page_obj_id} 0 R ");
+    }
+    objects[1] = format!(
+        "<< /Type /Pages /Kids [{}] /Count {} >>",
+        kids.trim_end(),
+        page_streams.len()
+    )
+    .into_bytes();
 
     for (i, stream) in page_streams.iter().enumerate() {
         let page_obj_id = page_base_id + i * 2;
@@ -2157,4 +2199,46 @@ fn assemble_pdf_document_with_images(
         .as_bytes(),
     );
     pdf
+}
+
+#[cfg(test)]
+mod for99_pdf_tests {
+    use super::*;
+
+    #[test]
+    fn pdf_embeds_transparent_signature_with_smask() {
+        let mut img = image::RgbaImage::new(20, 10);
+        for y in 0..10 {
+            for x in 0..20 {
+                let px = if (4..16).contains(&x) && y == 5 {
+                    image::Rgba([0, 0, 0, 255])
+                } else {
+                    image::Rgba([255, 255, 255, 0])
+                };
+                img.put_pixel(x, y, px);
+            }
+        }
+        let mut png_bytes = Vec::new();
+        image::DynamicImage::ImageRgba8(img)
+            .write_to(&mut Cursor::new(&mut png_bytes), ImageFormat::Png)
+            .unwrap();
+
+        let data = OfficialFor99Data {
+            course_name: "TEST".to_string(),
+            date_label: "10-oct-26".to_string(),
+            start_time: "18:23".to_string(),
+            end_time: "19:23".to_string(),
+            location: "BA VILLAFRANCA".to_string(),
+            trainer: "VICTOR PARDO".to_string(),
+            summary: "Test".to_string(),
+            observations: String::new(),
+            trainer_signature: Some(png_bytes),
+            attendees: vec![],
+        };
+
+        let pdf = build_official_for99_pdf(&data);
+        let pdf_text = String::from_utf8_lossy(&pdf);
+        assert!(pdf_text.contains("/SMask"));
+        assert!(pdf_text.contains("/DeviceGray"));
+    }
 }
