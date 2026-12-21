@@ -1767,7 +1767,14 @@ fn render_official_for99_excel(data: &OfficialFor99Data) -> Result<Vec<u8>, AppE
         let _ = ws.merge_range(3, 6, 3, 7, "Registro:", &box_lbl_fmt);
 
         let _ = ws.set_row_height(4, 21.0);
-        let _ = ws.merge_range(4, 0, 4, 1, &format!("Fecha: {}", data.date_label), &box_lbl_fmt);
+        let _ = ws.merge_range(
+            4,
+            0,
+            4,
+            1,
+            &format!("Fecha: {}", data.date_label),
+            &box_lbl_fmt,
+        );
         let _ = ws.merge_range(
             4,
             2,
@@ -1882,7 +1889,14 @@ fn render_official_for99_excel(data: &OfficialFor99Data) -> Result<Vec<u8>, AppE
 
         // 6. Footer
         let _ = ws.set_row_height(38, 36.0);
-        let _ = ws.merge_range(38, 0, 38, 2, &format!("Fecha: {}", data.date_label), &footer_fmt);
+        let _ = ws.merge_range(
+            38,
+            0,
+            38,
+            2,
+            &format!("Fecha: {}", data.date_label),
+            &footer_fmt,
+        );
         let _ = ws.merge_range(
             38,
             3,
