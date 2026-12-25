@@ -11,7 +11,7 @@
     "@marsidev/react-turnstile": "^1.1.0",
     "@stomp/stompjs": "^7.3.0",
     "@yudiel/react-qr-scanner": "^2.6.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "dayjs": "^1.11.21",
     "framer-motion": "^13.1.1",
     "i18next": "^27.2.6",
